@@ -1,61 +1,38 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { decodeJwtUser, useSessionStore, type MessageRecord, type ThreadSummary } from "@social-crm/api/common";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSessionStore, type ThreadSummary } from "@social-crm/api/common";
 import { inboxApi } from "@social-crm/api/inbox";
-import { Badge, Button, EmptyState, Input, useImeSafeInput } from "@social-crm/ui";
+import { Conversation } from "./conversation";
+import { initials, threadTitle } from "./format";
+import { LoginScreen } from "./login-screen";
+import { ThreadList } from "./thread-list";
 import "../styles/inbox.css";
 
-const ZALO_TEXT_MAX_LENGTH = 2000;
-const CRM_APP_URL =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_CRM_APP_URL) || "http://localhost:5173";
+const THREAD_PAGE = 50;
+const SEARCH_DEBOUNCE_MS = 300;
 
-function requestError(error: unknown): string {
-  const response = (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
-  if (typeof response === "string") return response;
-  if (response && typeof response === "object" && "message" in response) {
-    const nested = (response as { message?: unknown }).message;
-    if (typeof nested === "string") return nested;
-  }
-  if (Array.isArray(response)) return response.map(String).join(", ");
-  return "The request failed.";
-}
-
-function threadTitle(thread: ThreadSummary) {
-  return thread.lead?.displayName || thread.lead?.fullName || thread.externalId || "Zalo contact";
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "Z";
-}
-
-function formatWhen(value?: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const sameDay = date.toDateString() === new Date().toDateString();
-  return new Intl.DateTimeFormat(
-    "vi-VN",
-    sameDay ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
-  ).format(date);
-}
+const LOGOUT_NOTICES: Record<string, string> = {
+  idle: "You were signed out after a period of inactivity.",
+  expired: "Your session expired. Sign in again to continue.",
+  remote: "You were signed out in another tab."
+};
 
 const sessionBoot = inboxApi.bootstrapSession();
 
+function useDebounced<T>(value: T, delay: number) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
 export function InboxPage() {
-  const queryClient = useQueryClient();
   const user = useSessionStore((state) => state.user);
   const accessToken = useSessionStore((state) => state.accessToken);
+  const logoutReason = useSessionStore((state) => state.logoutReason);
   const [booting, setBooting] = useState(true);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState("");
-  const [sendError, setSendError] = useState<string | null>(null);
-  const draftIme = useImeSafeInput<HTMLTextAreaElement>(draft, (event) => setDraft(event.target.value));
-  const messagePane = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -67,299 +44,122 @@ export function InboxPage() {
     };
   }, []);
 
-  const signedIn = Boolean(accessToken && user);
-  const isAdmin = Boolean(user?.roles?.includes("admin"));
-
-  const threads = useQuery({
-    queryKey: ["inbox-threads", search],
-    enabled: signedIn,
-    refetchInterval: 8000,
-    queryFn: () => inboxApi.listZaloThreads({ offset: 0, limit: 50, search: search.trim() || undefined })
-  });
-
-  const messages = useQuery({
-    queryKey: ["inbox-messages", selectedId],
-    enabled: signedIn && Boolean(selectedId),
-    refetchInterval: 5000,
-    queryFn: () => inboxApi.listThreadMessages(selectedId as string, { offset: 0, limit: 50 })
-  });
-
-  const selected = useMemo(
-    () => threads.data?.data.find((thread) => thread.id === selectedId) ?? null,
-    [threads.data, selectedId]
-  );
-
-  const orderedMessages = useMemo(() => {
-    const rows = messages.data?.data ?? [];
-    return [...rows].reverse();
-  }, [messages.data]);
-
-  useEffect(() => {
-    const pane = messagePane.current;
-    if (pane) pane.scrollTop = pane.scrollHeight;
-  }, [orderedMessages, selectedId]);
-
-  const login = useMutation({
-    mutationFn: () => inboxApi.login(username.trim(), password),
-    onSuccess: () => {
-      setPassword("");
-      setLoginError(null);
-    },
-    onError: (error) => setLoginError(requestError(error))
-  });
-
-  const send = useMutation({
-    mutationFn: (text: string) => inboxApi.sendZaloMessage({ threadId: selectedId as string, text }),
-    onSuccess: async () => {
-      setDraft("");
-      setSendError(null);
-      await queryClient.invalidateQueries({ queryKey: ["inbox-messages", selectedId] });
-      await queryClient.invalidateQueries({ queryKey: ["inbox-threads"] });
-    },
-    onError: (error) => setSendError(requestError(error))
-  });
-
-  function onLogin(event: FormEvent) {
-    event.preventDefault();
-    login.mutate();
-  }
-
-  function onSend(event: FormEvent) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || !selectedId) return;
-    send.mutate(text);
-  }
-
   if (booting) {
-    return <main className="inbox-status">Loading session…</main>;
-  }
-
-  if (!signedIn) {
     return (
-      <main className="inbox-login">
-        <div className="inbox-login-shell">
-          <section className="inbox-login-brand">
-            <div className="inbox-brand-row">
-              <div className="inbox-brand-mark">
-                <img src="/sao-mai-logo.png" alt="" />
-              </div>
-              <div>
-                <div className="inbox-kicker">Social CRM</div>
-                <div className="inbox-rail-title" style={{ color: "rgb(var(--crm-slate-900))" }}>
-                  Inbox
-                </div>
-              </div>
-            </div>
-            <h1>Every customer conversation in one place.</h1>
-            <p className="lead">
-              Read and reply without leaving the same staff account the CRM already uses. Zalo is connected. Facebook and TikTok join this screen next.
-            </p>
-            <div className="inbox-feature-grid">
-              <article className="inbox-feature is-live">
-                <strong>Zalo OA</strong>
-                <span>Live threads from the CRM webhook, with replies on the same connection.</span>
-              </article>
-              <article className="inbox-feature is-next">
-                <strong>Facebook</strong>
-                <span>Messenger for the business Page, once the app review is in place.</span>
-              </article>
-              <article className="inbox-feature is-next">
-                <strong>TikTok</strong>
-                <span>Direct messages after TikTok approves Business Messaging.</span>
-              </article>
-            </div>
-          </section>
-          <section className="inbox-login-card">
-            <div className="inbox-kicker">Staff sign in</div>
-            <h2>Welcome back</h2>
-            <p className="sub">Use your CRM username. This inbox does not create a separate account.</p>
-            <form className="inbox-login-form" onSubmit={onLogin}>
-              <Input label="Username" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" />
-              <Input
-                label="Password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
-              />
-              {loginError ? <p className="inbox-error">{loginError}</p> : null}
-              <Button type="submit" disabled={login.isPending || !username.trim() || !password}>
-                {login.isPending ? "Signing in…" : "Sign in"}
-              </Button>
-            </form>
-          </section>
-        </div>
+      <main className="inbox-boot" aria-busy="true">
+        <img src="/sao-mai-logo.png" alt="" />
+        <span>Loading…</span>
       </main>
     );
   }
 
-  const sessionUser = user ?? (accessToken ? decodeJwtUser(accessToken) : null);
-  const rows = threads.data?.data ?? [];
+  if (!accessToken || !user) {
+    return <LoginScreen notice={logoutReason ? LOGOUT_NOTICES[logoutReason] ?? null : null} />;
+  }
 
-  return (
-    <div className="inbox-app">
-      <aside className="inbox-rail">
-        <div className="inbox-brand-row">
-          <div className="inbox-brand-mark">
-            <img src="/sao-mai-logo.png" alt="" />
-          </div>
-          <div>
-            <div className="inbox-kicker">Social CRM</div>
-            <div className="inbox-rail-title">Inbox</div>
-            <p className="inbox-rail-text">Customer conversations</p>
-          </div>
-        </div>
-        <div>
-          <div className="inbox-rail-label">Channels</div>
-          <div className="inbox-channel-list" style={{ marginTop: 10 }}>
-            <button type="button" className="inbox-channel is-active">
-              Zalo
-              <span className="inbox-channel-meta">{threads.data?.total ?? rows.length}</span>
-            </button>
-            <button type="button" className="inbox-channel" disabled>
-              Facebook
-              <span className="inbox-channel-meta">Soon</span>
-            </button>
-            <button type="button" className="inbox-channel" disabled>
-              TikTok
-              <span className="inbox-channel-meta">Soon</span>
-            </button>
-          </div>
-        </div>
-        <div className="inbox-rail-user">
-          <div>
-            <strong>{sessionUser?.username}</strong>
-            <span>{isAdmin ? "Admin" : "Staff"}</span>
-          </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              void inboxApi.logout();
-            }}
-          >
-            Sign out
-          </Button>
-        </div>
-      </aside>
-
-      <div className="inbox-stage">
-        <div className={`inbox-panes ${selected ? "is-reading" : ""}`}>
-          <section className="inbox-panel inbox-list">
-            <div className="inbox-list-head">
-              <div className="inbox-kicker">Zalo OA</div>
-              <h2 style={{ margin: "6px 0 12px", fontSize: 22, letterSpacing: "-0.03em" }}>Conversations</h2>
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name or phone" />
-            </div>
-            <div className="inbox-list-scroll">
-              {threads.isLoading ? <p className="inbox-status">Loading conversations…</p> : null}
-              {threads.isError ? <p className="inbox-error" style={{ margin: 16 }}>{requestError(threads.error)}</p> : null}
-              {rows.map((thread) => (
-                <button
-                  key={thread.id}
-                  type="button"
-                  className={`inbox-thread-row ${thread.id === selectedId ? "is-selected" : ""}`}
-                  onClick={() => {
-                    setSelectedId(thread.id);
-                    setSendError(null);
-                  }}
-                >
-                  <span className="inbox-avatar">{initials(threadTitle(thread))}</span>
-                  <span className="inbox-thread-copy">
-                    <span className="inbox-thread-top">
-                      <strong>{threadTitle(thread)}</strong>
-                      <time>{formatWhen(thread.lastMessageAt)}</time>
-                    </span>
-                    <span className="inbox-preview">{thread.lastMessage?.content || "No message yet"}</span>
-                  </span>
-                </button>
-              ))}
-              {threads.data && rows.length === 0 ? (
-                <div className="inbox-empty">
-                  <EmptyState title="No Zalo conversations" description="Messages already stored by the CRM webhook will show up here." />
-                </div>
-              ) : null}
-            </div>
-          </section>
-
-          <section className="inbox-panel inbox-thread">
-            {!selected ? (
-              <div className="inbox-empty">
-                <EmptyState title="Select a conversation" description="Replies go out on the same Zalo Official Account the CRM already uses." />
-              </div>
-            ) : (
-              <>
-                <header className="inbox-thread-head">
-                  <div className="inbox-thread-title">
-                    <Button className="inbox-back" variant="ghost" size="sm" onClick={() => setSelectedId(null)}>
-                      Back
-                    </Button>
-                    <span className="inbox-avatar">{initials(threadTitle(selected))}</span>
-                    <div>
-                      <h2>{threadTitle(selected)}</h2>
-                      <p>{selected.lead?.phone || selected.lead?.fullName || "Zalo"}</p>
-                    </div>
-                  </div>
-                  <div className="inbox-thread-actions">
-                    <Badge tone="accent">Zalo</Badge>
-                    {selected.lead?.id ? (
-                      <a className="inbox-crm-link" href={`${CRM_APP_URL}/leads/${selected.lead.id}`}>
-                        Open in CRM
-                      </a>
-                    ) : null}
-                  </div>
-                </header>
-                <div className="inbox-messages" ref={messagePane}>
-                  {messages.isLoading ? <p className="inbox-status">Loading messages…</p> : null}
-                  {messages.isError ? <p className="inbox-error">{requestError(messages.error)}</p> : null}
-                  {orderedMessages.map((message) => (
-                    <MessageBubble key={message.id} message={message} />
-                  ))}
-                </div>
-                <form className="inbox-composer" onSubmit={onSend}>
-                  {isAdmin ? (
-                    <>
-                      <textarea
-                        rows={3}
-                        maxLength={ZALO_TEXT_MAX_LENGTH}
-                        value={draftIme.value}
-                        onChange={draftIme.onChange}
-                        onCompositionStart={draftIme.onCompositionStart}
-                        onCompositionEnd={draftIme.onCompositionEnd}
-                        placeholder="Reply on Zalo"
-                      />
-                      <div className="inbox-composer-bar">
-                        <span>
-                          {draft.length}/{ZALO_TEXT_MAX_LENGTH}
-                        </span>
-                        <Button type="submit" disabled={send.isPending || !draft.trim()}>
-                          {send.isPending ? "Sending…" : "Send"}
-                        </Button>
-                      </div>
-                      {sendError ? <p className="inbox-error" style={{ marginTop: 10 }}>{sendError}</p> : null}
-                    </>
-                  ) : (
-                    <p className="inbox-status" style={{ padding: 0 }}>
-                      You can read this conversation. Sending a Zalo reply is limited to admins, same as the CRM.
-                    </p>
-                  )}
-                </form>
-              </>
-            )}
-          </section>
-        </div>
-      </div>
-    </div>
-  );
+  return <InboxShell username={user.username} isAdmin={Boolean(user.roles?.includes("admin"))} />;
 }
 
-function MessageBubble({ message }: { message: MessageRecord }) {
-  const outbound = message.direction === "outbound";
+function InboxShell(props: { username: string; isAdmin: boolean }) {
+  const [search, setSearch] = useState("");
+  const query = useDebounced(search.trim(), SEARCH_DEBOUNCE_MS);
+  const [threadLimit, setThreadLimit] = useState(THREAD_PAGE);
+  // Kept separately from the list so a search that no longer matches the open
+  // conversation does not close it.
+  const [selected, setSelected] = useState<ThreadSummary | null>(null);
+
+  useEffect(() => setThreadLimit(THREAD_PAGE), [query]);
+
+  const threads = useQuery({
+    queryKey: ["inbox-threads", query, threadLimit],
+    refetchInterval: 8000,
+    placeholderData: keepPreviousData,
+    queryFn: () => inboxApi.listZaloThreads({ offset: 0, limit: threadLimit, search: query || undefined })
+  });
+
+  const rows = threads.data?.data ?? [];
+  const total = threads.data?.total ?? 0;
+  // The channel badge counts every Zalo conversation, not just the search results.
+  const [channelTotal, setChannelTotal] = useState(0);
+  useEffect(() => {
+    if (!query && threads.data && !threads.isPlaceholderData) setChannelTotal(threads.data.total);
+  }, [query, threads.data, threads.isPlaceholderData]);
+
+  // Refresh the open conversation's header (name, phone) from the latest list.
+  useEffect(() => {
+    if (!selected) return;
+    const fresh = rows.find((thread) => thread.id === selected.id);
+    if (fresh && fresh !== selected) setSelected(fresh);
+  }, [rows, selected]);
+
+  useEffect(() => {
+    document.title = selected ? `${threadTitle(selected)} · Inbox` : "Inbox";
+    return () => {
+      document.title = "Inbox";
+    };
+  }, [selected]);
+
   return (
-    <div className={`inbox-bubble ${outbound ? "is-out" : ""}`}>
-      <p>{message.content || (message.type !== "text" ? `[${message.type}]` : "")}</p>
-      <time>{formatWhen(message.createdAt)}</time>
+    <div className={`inbox-app${selected ? " is-reading" : ""}`}>
+      <header className="inbox-topbar">
+        <div className="inbox-topbar-brand">
+          <img src="/sao-mai-logo.png" alt="" />
+          <span>Inbox</span>
+        </div>
+        <nav className="inbox-channels" aria-label="Channels">
+          <button type="button" className="inbox-channel is-active" aria-current="page">
+            Zalo
+            {channelTotal ? <span className="inbox-channel-count">{channelTotal}</span> : null}
+          </button>
+          <button type="button" className="inbox-channel is-soon" disabled title="Coming soon">
+            Facebook
+          </button>
+          <button type="button" className="inbox-channel is-soon" disabled title="Coming soon">
+            TikTok
+          </button>
+        </nav>
+        <div className="inbox-user">
+          <span className="inbox-user-avatar" aria-hidden="true">
+            {initials(props.username)}
+          </span>
+          <span className="inbox-user-name">
+            <strong>{props.username}</strong>
+            <span>{props.isAdmin ? "Admin" : "Staff"}</span>
+          </span>
+          <button type="button" className="inbox-signout" onClick={() => void inboxApi.logout()}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <div className="inbox-main">
+        <ThreadList
+          rows={rows}
+          total={total}
+          loading={threads.isLoading}
+          error={threads.isError ? threads.error : null}
+          search={search}
+          onSearch={setSearch}
+          selectedId={selected?.id ?? null}
+          onSelect={setSelected}
+          canLoadMore={rows.length < total}
+          loadingMore={threads.isFetching && threads.isPlaceholderData}
+          onLoadMore={() => setThreadLimit((value) => value + THREAD_PAGE)}
+        />
+        {selected ? (
+          <Conversation key={selected.id} thread={selected} isAdmin={props.isAdmin} onBack={() => setSelected(null)} />
+        ) : (
+          <section className="inbox-convo is-empty" aria-label="No conversation selected">
+            <div className="inbox-placeholder">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.5 5.25A2.25 2.25 0 0 1 6.75 3h10.5a2.25 2.25 0 0 1 2.25 2.25v8.5A2.25 2.25 0 0 1 17.25 16H9.6l-3.86 3.2A.75.75 0 0 1 4.5 18.62V5.25Z" />
+              </svg>
+              <strong>Select a conversation</strong>
+              <span>Replies go out from the same Zalo Official Account the CRM uses.</span>
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
