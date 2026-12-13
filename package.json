@@ -10,6 +10,7 @@
   "scripts": {
     "dev:admin": "npm run dev --workspace @social-crm/crm-admin",
     "dev:candidate": "npm run dev --workspace @social-crm/candidate-portal",
+    "dev:inbox": "npm run dev --workspace @social-crm/inbox",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test"

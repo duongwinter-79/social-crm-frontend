@@ -31,6 +31,20 @@ export function useTriggerZaloEnrichmentWorkerMutation() {
   });
 }
 
+// ── Zalo outbound send (admin) ───────────────────────────────────────
+
+export function useSendZaloMessageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { threadId: string; text: string }) => apiClient.sendZaloMessage(input),
+    onSuccess: () => {
+      // Refresh the open thread's messages and the thread list's last-message preview.
+      void queryClient.invalidateQueries({ queryKey: ["threads"] });
+    },
+    meta: { successMessage: { en: "Zalo message sent", vi: "Đã gửi tin nhắn Zalo" } }
+  });
+}
+
 // ── AI extraction worker (admin) ──────────────────────────────────────
 
 export function useAiExtractionWorkerStatusQuery(opts: { pollWhileRunning?: boolean } = {}) {
