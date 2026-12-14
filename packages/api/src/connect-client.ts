@@ -2,12 +2,12 @@ import { AuthenticatedHttp, unwrapEnvelope } from "./http";
 import type { ApiEnvelope, MessageListResponse, MessageRecord, ThreadListResponse } from "./types";
 
 /**
- * HTTP client for the inbox app. It shares login and token refresh with the
+ * HTTP client for the Sao Mai Connect app. It shares login and token refresh with the
  * CRM client, and it does not import CRM hooks.
  */
-export class InboxApiClient extends AuthenticatedHttp {
+export class ConnectApiClient extends AuthenticatedHttp {
   async listZaloThreads(params: { offset: number; limit: number; search?: string }) {
-    const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/inbox/threads", {
+    const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/connect/threads", {
       params
     });
     return unwrapEnvelope(response.data);
@@ -15,7 +15,7 @@ export class InboxApiClient extends AuthenticatedHttp {
 
   async listThreadMessages(threadId: string, params: { offset: number; limit: number }) {
     const response = await this.http.get<ApiEnvelope<MessageListResponse> | MessageListResponse>(
-      `/inbox/threads/${encodeURIComponent(threadId)}/messages`,
+      `/connect/threads/${encodeURIComponent(threadId)}/messages`,
       { params }
     );
     return unwrapEnvelope(response.data);
@@ -24,9 +24,9 @@ export class InboxApiClient extends AuthenticatedHttp {
   async sendZaloMessage(input: { threadId: string; text: string }): Promise<{ ok: boolean; messageId: string; message: MessageRecord }> {
     const response = await this.http.post<
       ApiEnvelope<{ ok: boolean; messageId: string; message: MessageRecord }> | { ok: boolean; messageId: string; message: MessageRecord }
-    >("/inbox/zalo/send", input);
+    >("/connect/zalo/send", input);
     return unwrapEnvelope(response.data);
   }
 }
 
-export const inboxApi = new InboxApiClient();
+export const connectApi = new ConnectApiClient();

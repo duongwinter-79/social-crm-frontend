@@ -16,13 +16,13 @@ export function ThreadList(props: {
 }) {
   const { rows, search } = props;
   return (
-    <section className="inbox-list" aria-label="Conversations">
-      <header className="inbox-list-head">
-        <div className="inbox-list-title">
+    <section className="connect-list" aria-label="Conversations">
+      <header className="connect-list-head">
+        <div className="connect-list-title">
           <h2>Conversations</h2>
-          {props.total ? <span className="inbox-count">{props.total}</span> : null}
+          {props.total ? <span className="connect-count">{props.total}</span> : null}
         </div>
-        <div className="inbox-search">
+        <div className="connect-search">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M8.5 3a5.5 5.5 0 1 0 3.4 9.83l3.64 3.63a.75.75 0 1 0 1.06-1.06l-3.63-3.64A5.5 5.5 0 0 0 8.5 3Zm-4 5.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" />
           </svg>
@@ -34,22 +34,22 @@ export function ThreadList(props: {
             aria-label="Search conversations by name or phone"
           />
           {search ? (
-            <button type="button" className="inbox-search-clear" onClick={() => props.onSearch("")} aria-label="Clear search">
+            <button type="button" className="connect-search-clear" onClick={() => props.onSearch("")} aria-label="Clear search">
               ×
             </button>
           ) : null}
         </div>
       </header>
 
-      <div className="inbox-list-scroll">
+      <div className="connect-list-scroll">
         {props.loading && rows.length === 0 ? <ListSkeleton /> : null}
         {props.error ? (
-          <p className="inbox-alert inbox-list-alert" role="alert">
+          <p className="connect-alert connect-list-alert" role="alert">
             {requestError(props.error)}
           </p>
         ) : null}
 
-        <ul className="inbox-thread-rows">
+        <ul className="connect-thread-rows">
           {rows.map((thread) => {
             const title = threadTitle(thread);
             const selected = thread.id === props.selectedId;
@@ -57,19 +57,19 @@ export function ThreadList(props: {
               <li key={thread.id}>
                 <button
                   type="button"
-                  className={`inbox-thread-row${selected ? " is-selected" : ""}`}
+                  className={`connect-thread-row${selected ? " is-selected" : ""}`}
                   aria-current={selected ? "true" : undefined}
                   onClick={() => props.onSelect(thread)}
                 >
-                  <span className={`inbox-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
+                  <span className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
                     {initials(title)}
                   </span>
-                  <span className="inbox-thread-copy">
-                    <span className="inbox-thread-top">
+                  <span className="connect-thread-copy">
+                    <span className="connect-thread-top">
                       <strong>{title}</strong>
                       <time dateTime={thread.lastMessageAt ?? undefined}>{listTime(thread.lastMessageAt)}</time>
                     </span>
-                    <span className="inbox-preview">{messagePreview(thread.lastMessage)}</span>
+                    <span className="connect-preview">{messagePreview(thread.lastMessage)}</span>
                   </span>
                 </button>
               </li>
@@ -78,7 +78,7 @@ export function ThreadList(props: {
         </ul>
 
         {!props.loading && !props.error && rows.length === 0 ? (
-          <div className="inbox-list-empty">
+          <div className="connect-list-empty">
             <strong>{search.trim() ? "No matches" : "No Zalo conversations yet"}</strong>
             <span>
               {search.trim()
@@ -89,7 +89,7 @@ export function ThreadList(props: {
         ) : null}
 
         {props.canLoadMore ? (
-          <div className="inbox-list-more">
+          <div className="connect-list-more">
             <button type="button" onClick={props.onLoadMore} disabled={props.loadingMore}>
               {props.loadingMore ? "Loading…" : `Show more (${rows.length} of ${props.total})`}
             </button>
@@ -102,13 +102,13 @@ export function ThreadList(props: {
 
 function ListSkeleton() {
   return (
-    <ul className="inbox-thread-rows" aria-hidden="true">
+    <ul className="connect-thread-rows" aria-hidden="true">
       {Array.from({ length: 7 }, (_, i) => (
-        <li key={i} className="inbox-thread-row is-skeleton">
-          <span className="inbox-avatar" />
-          <span className="inbox-thread-copy">
-            <span className="inbox-skel inbox-skel-title" />
-            <span className="inbox-skel inbox-skel-line" />
+        <li key={i} className="connect-thread-row is-skeleton">
+          <span className="connect-avatar" />
+          <span className="connect-thread-copy">
+            <span className="connect-skel connect-skel-title" />
+            <span className="connect-skel connect-skel-line" />
           </span>
         </li>
       ))}

@@ -7,7 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./common": "./src/common.ts",
-    "./inbox": "./src/inbox-client.ts"
+    "./connect": "./src/connect-client.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.0",

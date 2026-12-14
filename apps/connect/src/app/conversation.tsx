@@ -1,7 +1,7 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
-import { inboxApi } from "@social-crm/api/inbox";
+import { connectApi } from "@social-crm/api/connect";
 import { useImeSafeInput } from "@social-crm/ui";
 import {
   avatarTone,
@@ -37,10 +37,10 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
   const earlierAnchor = useRef<{ id: string; offset: number } | null>(null);
 
   const messages = useQuery({
-    queryKey: ["inbox-messages", thread.id, limit],
+    queryKey: ["connect-messages", thread.id, limit],
     refetchInterval: 5000,
     placeholderData: keepPreviousData,
-    queryFn: () => inboxApi.listThreadMessages(thread.id, { offset: 0, limit })
+    queryFn: () => connectApi.listThreadMessages(thread.id, { offset: 0, limit })
   });
 
   const ordered = useMemo(() => [...(messages.data?.data ?? [])].reverse(), [messages.data]);
@@ -48,10 +48,10 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
   const hasEarlier = total > ordered.length;
 
   const send = useMutation({
-    mutationFn: (text: string) => inboxApi.sendZaloMessage({ threadId: thread.id, text }),
+    mutationFn: (text: string) => connectApi.sendZaloMessage({ threadId: thread.id, text }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["inbox-messages", thread.id] });
-      void queryClient.invalidateQueries({ queryKey: ["inbox-threads"] });
+      await queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
+      void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
     }
   });
 
@@ -115,24 +115,24 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
   const leadId = thread.lead?.id;
 
   return (
-    <section className="inbox-convo" aria-label={`Conversation with ${title}`}>
-      <header className="inbox-convo-head">
-        <button type="button" className="inbox-back" onClick={props.onBack} aria-label="Back to conversations">
+    <section className="connect-convo" aria-label={`Conversation with ${title}`}>
+      <header className="connect-convo-head">
+        <button type="button" className="connect-back" onClick={props.onBack} aria-label="Back to conversations">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" />
           </svg>
         </button>
-        <span className={`inbox-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
+        <span className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
           {initials(title)}
         </span>
-        <div className="inbox-convo-title">
+        <div className="connect-convo-title">
           <h2>{title}</h2>
           <p>{threadSubtitle(thread)}</p>
         </div>
         {leadId ? (
-          <a className="inbox-crm-link" href={`${CRM_APP_URL}/leads/${leadId}`} target="_blank" rel="noopener noreferrer">
-            <span className="inbox-crm-link-long">Open lead in CRM</span>
-            <span className="inbox-crm-link-short">CRM</span>
+          <a className="connect-crm-link" href={`${CRM_APP_URL}/leads/${leadId}`} target="_blank" rel="noopener noreferrer">
+            <span className="connect-crm-link-long">Open lead in CRM</span>
+            <span className="connect-crm-link-short">CRM</span>
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d="M11 3.75a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0V5.56l-6.22 6.22a.75.75 0 1 1-1.06-1.06l6.22-6.22h-2.69a.75.75 0 0 1-.75-.75ZM4.5 6.25c0-.41.34-.75.75-.75h3a.75.75 0 0 0 0-1.5h-3A2.25 2.25 0 0 0 3 6.25v8.5A2.25 2.25 0 0 0 5.25 17h8.5A2.25 2.25 0 0 0 16 14.75v-3a.75.75 0 0 0-1.5 0v3c0 .41-.34.75-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5Z" />
             </svg>
@@ -140,36 +140,36 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
         ) : null}
       </header>
 
-      <div className="inbox-messages-wrap">
-        <div className="inbox-messages" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions">
-          <div className="inbox-messages-inner">
+      <div className="connect-messages-wrap">
+        <div className="connect-messages" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions">
+          <div className="connect-messages-inner">
             {hasEarlier ? (
               limit < MAX_WINDOW ? (
-                <button type="button" className="inbox-earlier" onClick={loadEarlier} disabled={messages.isPlaceholderData}>
+                <button type="button" className="connect-earlier" onClick={loadEarlier} disabled={messages.isPlaceholderData}>
                   {messages.isPlaceholderData ? "Loading…" : "Load earlier messages"}
                 </button>
               ) : (
-                <p className="inbox-earlier-note">Showing the latest {ordered.length} of {total} messages. Open the lead in the CRM for the full history.</p>
+                <p className="connect-earlier-note">Showing the latest {ordered.length} of {total} messages. Open the lead in the CRM for the full history.</p>
               )
             ) : null}
 
             {messages.isLoading ? <MessagesSkeleton /> : null}
             {messages.isError && ordered.length === 0 ? (
-              <p className="inbox-alert" role="alert">
+              <p className="connect-alert" role="alert">
                 {requestError(messages.error)}
               </p>
             ) : null}
             {!messages.isLoading && !messages.isError && ordered.length === 0 ? (
-              <p className="inbox-earlier-note">No messages in this conversation yet.</p>
+              <p className="connect-earlier-note">No messages in this conversation yet.</p>
             ) : null}
 
             <MessageRows messages={ordered} />
 
             {send.isPending && typeof send.variables === "string" ? (
-              <div className="inbox-row is-out is-pending">
-                <div className="inbox-bubble">
+              <div className="connect-row is-out is-pending">
+                <div className="connect-bubble">
                   <p>{send.variables}</p>
-                  <span className="inbox-bubble-meta">Sending…</span>
+                  <span className="connect-bubble-meta">Sending…</span>
                 </div>
               </div>
             ) : null}
@@ -177,7 +177,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
         </div>
 
         {unseen > 0 ? (
-          <button type="button" className="inbox-jump" onClick={() => scrollToBottom("smooth")}>
+          <button type="button" className="connect-jump" onClick={() => scrollToBottom("smooth")}>
             {unseen === 1 ? "1 new message" : `${unseen} new messages`} ↓
           </button>
         ) : null}
@@ -192,7 +192,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
           onSend={(text, done) => send.mutate(text, { onSuccess: done })}
         />
       ) : (
-        <p className="inbox-readonly">Read only. Only admins can reply on Zalo, the same as in the CRM.</p>
+        <p className="connect-readonly">Read only. Only admins can reply on Zalo, the same as in the CRM.</p>
       )}
     </section>
   );
@@ -206,14 +206,14 @@ function MessageRows(props: { messages: MessageRecord[] }) {
     const newDay = !previous || dayKey(previous.createdAt) !== day;
     if (newDay) {
       rows.push(
-        <div key={`day-${day}-${message.id}`} className="inbox-day" role="separator">
+        <div key={`day-${day}-${message.id}`} className="connect-day" role="separator">
           <span>{dayLabel(message.createdAt)}</span>
         </div>
       );
     }
     if (message.type === "event") {
       rows.push(
-        <p key={message.id} className="inbox-event" data-message-id={message.id}>
+        <p key={message.id} className="connect-event" data-message-id={message.id}>
           {message.content?.trim() || "Zalo event"} · {bubbleTime(message.createdAt)}
         </p>
       );
@@ -226,18 +226,18 @@ function MessageRows(props: { messages: MessageRecord[] }) {
         previous.direction === message.direction &&
         Math.abs(new Date(message.createdAt ?? 0).getTime() - new Date(previous.createdAt ?? 0).getTime()) < 5 * 60_000;
       rows.push(
-        <div key={message.id} data-message-id={message.id} className={`inbox-row${outbound ? " is-out" : ""}${continued ? " is-cont" : ""}`}>
-          <div className="inbox-bubble" title={fullTime(message.createdAt)}>
+        <div key={message.id} data-message-id={message.id} className={`connect-row${outbound ? " is-out" : ""}${continued ? " is-cont" : ""}`}>
+          <div className="connect-bubble" title={fullTime(message.createdAt)}>
             {message.type === "text" ? (
               <p>{message.content}</p>
             ) : (
-              <p className="inbox-attachment">
+              <p className="connect-attachment">
                 {nonTextLabel(message.type)}
                 {message.content?.trim() ? ` · ${message.content.trim()}` : ""}
                 <span> (view in the CRM)</span>
               </p>
             )}
-            <span className="inbox-bubble-meta">{bubbleTime(message.createdAt)}</span>
+            <span className="connect-bubble-meta">{bubbleTime(message.createdAt)}</span>
           </div>
         </div>
       );
@@ -251,8 +251,8 @@ function MessagesSkeleton() {
   return (
     <div aria-hidden="true">
       {[62, 40, 75, 30, 55].map((width, i) => (
-        <div key={i} className={`inbox-row${i % 2 ? " is-out" : ""}`}>
-          <span className="inbox-skel inbox-skel-bubble" style={{ width: `${width}%` }} />
+        <div key={i} className={`connect-row${i % 2 ? " is-out" : ""}`}>
+          <span className="connect-skel connect-skel-bubble" style={{ width: `${width}%` }} />
         </div>
       ))}
     </div>
@@ -303,16 +303,16 @@ function Composer(props: {
   }
 
   return (
-    <form className="inbox-composer" onSubmit={submit}>
+    <form className="connect-composer" onSubmit={submit}>
       {props.error ? (
-        <div className="inbox-alert inbox-composer-alert" role="alert">
+        <div className="connect-alert connect-composer-alert" role="alert">
           <span>{props.error}</span>
           <button type="button" onClick={props.onDismissError} aria-label="Dismiss error">
             ×
           </button>
         </div>
       ) : null}
-      <div className="inbox-composer-box">
+      <div className="connect-composer-box">
         <textarea
           ref={area}
           rows={1}
@@ -326,13 +326,13 @@ function Composer(props: {
           aria-label="Reply on Zalo"
           readOnly={props.sending}
         />
-        <button type="submit" className="inbox-send" disabled={!canSend} aria-label="Send">
+        <button type="submit" className="connect-send" disabled={!canSend} aria-label="Send">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M3.1 2.3a.75.75 0 0 0-1.02.9l1.95 6.05H11a.75.75 0 0 1 0 1.5H4.03l-1.95 6.05a.75.75 0 0 0 1.02.9l15-7a.75.75 0 0 0 0-1.36l-15-7Z" />
           </svg>
         </button>
       </div>
-      <div className="inbox-composer-hint">
+      <div className="connect-composer-hint">
         <span>{touch ? "Zalo only delivers to people who messaged the OA in the last 7 days." : "Enter to send · Shift+Enter for a new line"}</span>
         {draft.length >= COUNTER_FROM ? (
           <span className={draft.length >= ZALO_TEXT_MAX_LENGTH ? "is-limit" : undefined}>
