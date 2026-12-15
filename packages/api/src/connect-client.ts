@@ -1,6 +1,9 @@
 import { AuthenticatedHttp, unwrapEnvelope } from "./http";
 import type { ApiEnvelope, MessageListResponse, MessageRecord, ThreadListResponse } from "./types";
 
+/** Well above the server's own limit for a platform call. Connect then asks what happened. */
+const SEND_TIMEOUT_MS = 30_000;
+
 export type ConnectChannel = "zalo" | "facebook";
 
 /** A message the server has just stored, in either direction. */
@@ -10,10 +13,37 @@ export interface ConnectMessageEvent {
   message: MessageRecord;
 }
 
+/**
+ * A reply on its way out. `unconfirmed` means the platform gave no clear answer,
+ * so the customer may already have it.
+ */
+export interface OutboxItem {
+  clientId: string;
+  text: string;
+  status: "sending" | "sent" | "failed" | "unconfirmed" | "discarded";
+  error: string | null;
+  attemptedAt: string;
+}
+
+export interface ConnectOutboxEvent {
+  channel: ConnectChannel;
+  threadId: string;
+  item: OutboxItem;
+}
+
+export interface ChannelProblem {
+  channel: ConnectChannel;
+  kind: "not_arriving" | "access_lost" | "not_processed";
+  since: string;
+  count?: number;
+}
+
 export interface ConnectStreamHandlers {
   /** The server is now sending live events. */
   onReady: () => void;
   onMessage: (event: ConnectMessageEvent) => void;
+  /** A reply being sent changed state. */
+  onOutbox: (event: ConnectOutboxEvent) => void;
   /** Anything arrived, including the server's keep-alive pings. */
   onActivity: () => void;
 }
@@ -40,11 +70,30 @@ export class ConnectApiClient extends AuthenticatedHttp {
 
   async sendMessage(
     channel: ConnectChannel,
-    input: { threadId: string; text: string }
+    /** The same `clientId` never sends twice, so retrying with it is always safe. */
+    input: { threadId: string; text: string; clientId: string }
   ): Promise<{ ok: boolean; messageId: string; message: MessageRecord }> {
     const response = await this.http.post<
       ApiEnvelope<{ ok: boolean; messageId: string; message: MessageRecord }> | { ok: boolean; messageId: string; message: MessageRecord }
-    >(`/connect/${channel}/send`, input);
+    >(`/connect/${channel}/send`, input, { timeout: SEND_TIMEOUT_MS });
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Replies in this conversation that are being sent, failed or were not confirmed. */
+  async listOutbox(threadId: string): Promise<OutboxItem[]> {
+    const response = await this.http.get<ApiEnvelope<OutboxItem[]> | OutboxItem[]>(
+      `/connect/threads/${encodeURIComponent(threadId)}/outbox`
+    );
+    return unwrapEnvelope(response.data);
+  }
+
+  async discardReply(clientId: string): Promise<void> {
+    await this.http.delete(`/connect/outbox/${encodeURIComponent(clientId)}`);
+  }
+
+  /** Channels whose messages are not getting through. Empty when all is well. */
+  async listProblems(): Promise<ChannelProblem[]> {
+    const response = await this.http.get<ApiEnvelope<ChannelProblem[]> | ChannelProblem[]>("/connect/health");
     return unwrapEnvelope(response.data);
   }
 
@@ -77,6 +126,7 @@ export class ConnectApiClient extends AuthenticatedHttp {
           const data = /^data: (.+)$/m.exec(frame)?.[1];
           if (type === "ready") on.onReady();
           else if (type === "message" && data) on.onMessage(JSON.parse(data) as ConnectMessageEvent);
+          else if (type === "outbox" && data) on.onOutbox(JSON.parse(data) as ConnectOutboxEvent);
         }
       }
     } finally {

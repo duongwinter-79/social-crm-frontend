@@ -74,7 +74,10 @@ export function ThreadList(props: {
                       <strong>{title}</strong>
                       <time dateTime={thread.lastMessageAt ?? undefined}>{listTime(thread.lastMessageAt)}</time>
                     </span>
-                    <span className="connect-preview">{messagePreview(thread.lastMessage)}</span>
+                    <span className="connect-preview-line">
+                      <span className="connect-preview">{messagePreview(thread.lastMessage)}</span>
+                      {thread.unsentCount ? <span className="connect-unsent-tag">Reply not sent</span> : null}
+                    </span>
                   </span>
                 </button>
               </li>

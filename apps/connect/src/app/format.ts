@@ -71,6 +71,11 @@ export function messagePreview(message: MessageRecord | null | undefined) {
   return message.direction === "outbound" ? `You: ${body}` : body;
 }
 
+/** When a message was sent, in milliseconds. Older servers only know when it was stored. */
+export function messageTime(message: MessageRecord) {
+  return new Date(message.sentAt ?? message.createdAt ?? 0).getTime();
+}
+
 function parse(value?: string | null) {
   if (!value) return null;
   const date = new Date(value);

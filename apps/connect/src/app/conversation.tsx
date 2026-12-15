@@ -1,7 +1,7 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { MessageListResponse, MessageRecord, ThreadSummary } from "@social-crm/api/common";
-import { connectApi } from "@social-crm/api/connect";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
+import { connectApi, type OutboxItem } from "@social-crm/api/connect";
 import { useImeSafeInput } from "@social-crm/ui";
 import { channelOf } from "./channels";
 import {
@@ -11,12 +11,13 @@ import {
   dayLabel,
   fullTime,
   initials,
+  messageTime,
   nonTextLabel,
   requestError,
   threadSubtitle,
   threadTitle
 } from "./format";
-import { sendMutationKey } from "./live";
+import { useOutbox } from "./outbox";
 
 const PAGE_SIZE = 50;
 /** New messages arrive live. Polling is the fallback, and a slow safety net while live. */
@@ -33,7 +34,6 @@ const CRM_APP_URL =
 export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; live: boolean; onBack: () => void }) {
   const { thread } = props;
   const channel = channelOf(thread);
-  const queryClient = useQueryClient();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [unseen, setUnseen] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -53,23 +53,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
   const total = messages.data?.total ?? 0;
   const hasEarlier = total > ordered.length;
 
-  const send = useMutation({
-    mutationKey: sendMutationKey(thread.id),
-    mutationFn: (text: string) => connectApi.sendMessage(channel.id, { threadId: thread.id, text }),
-    onSuccess: ({ message }) => {
-      // Show the stored message straight away; the refetch below then confirms it.
-      queryClient.setQueriesData<MessageListResponse>({ queryKey: ["connect-messages", thread.id] }, (page) =>
-        page && !page.data.some((row) => row.id === message.id)
-          ? { ...page, data: [message, ...page.data], total: page.total + 1 }
-          : page
-      );
-      void queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
-      void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
-    },
-    // Live replies in this conversation are held back while one is being sent, so
-    // pick up a colleague's reply that arrived meanwhile.
-    onError: () => void queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] })
-  });
+  const outbox = useOutbox({ threadId: thread.id, channel: channel.id, live: props.live, messages: ordered });
 
   function scrollToBottom(behavior: ScrollBehavior = "auto") {
     const el = scroller.current;
@@ -106,9 +90,21 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
     lastRenderedId.current = newest.id;
   }, [ordered]);
 
+  // A reply just sent, or one that grew a notice, stays in view.
   useLayoutEffect(() => {
-    if (send.isPending) scrollToBottom();
-  }, [send.isPending]);
+    if (outbox.items.length > 0 && (outbox.sending || nearBottom.current)) scrollToBottom();
+  }, [outbox.items, outbox.sending]);
+
+  // The warning bar or a phone keyboard can shrink the view. Keep the newest message in sight.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (nearBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   function onScroll() {
     const el = scroller.current;
@@ -181,14 +177,17 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
 
             <MessageRows messages={ordered} />
 
-            {send.isPending && typeof send.variables === "string" ? (
-              <div className="connect-row is-out is-pending">
-                <div className="connect-bubble">
-                  <p>{send.variables}</p>
-                  <span className="connect-bubble-meta">Sending…</span>
-                </div>
-              </div>
-            ) : null}
+            {outbox.items.map((item) => (
+              <OutgoingRow
+                key={item.clientId}
+                item={item}
+                channelLabel={channel.label}
+                canAct={props.isAdmin}
+                canRetry={!outbox.sending}
+                onRetry={() => void outbox.retry(item)}
+                onRemove={() => outbox.remove(item)}
+              />
+            ))}
           </div>
         </div>
 
@@ -205,10 +204,8 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
           channelLabel={channel.label}
           maxLength={channel.textMaxLength}
           replyWindow={channel.replyWindow}
-          sending={send.isPending}
-          error={send.isError ? requestError(send.error) : null}
-          onDismissError={() => send.reset()}
-          onSend={(text, onFailed) => send.mutate(text, { onError: onFailed })}
+          sending={outbox.sending}
+          onSend={outbox.send}
         />
       ) : (
         <p className="connect-readonly">Read only. Only admins can reply on {channel.label}.</p>
@@ -217,23 +214,68 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
   );
 }
 
+/** A reply that is not a message yet: on its way, refused, or without a clear answer. */
+function OutgoingRow(props: {
+  item: OutboxItem;
+  channelLabel: string;
+  canAct: boolean;
+  canRetry: boolean;
+  onRetry: () => void;
+  onRemove: () => void;
+}) {
+  const { item } = props;
+  const failed = item.status === "failed";
+  const unconfirmed = item.status === "unconfirmed";
+  return (
+    <div className={`connect-row is-out ${failed || unconfirmed ? "is-unsent" : "is-pending"}`}>
+      <div className="connect-outgoing">
+        <div className="connect-bubble" title={fullTime(item.attemptedAt)}>
+          <p>{item.text}</p>
+          <span className="connect-bubble-meta">{failed || unconfirmed ? bubbleTime(item.attemptedAt) : "Sending…"}</span>
+        </div>
+        {failed || unconfirmed ? (
+          <div className={`connect-unsent-note${unconfirmed ? " is-unconfirmed" : ""}`}>
+            <span role="alert">
+              {failed
+                ? `Not sent. ${item.error ?? ""}`
+                : `${props.channelLabel} did not confirm this reply. The customer may already have it, so check before sending it again.`}
+            </span>
+            {props.canAct ? (
+              <span className="connect-unsent-actions">
+                <button type="button" onClick={props.onRetry} disabled={!props.canRetry}>
+                  {failed ? "Try again" : "Send again"}
+                </button>
+                <button type="button" onClick={props.onRemove}>
+                  Remove
+                </button>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function MessageRows(props: { messages: MessageRecord[] }) {
   const rows: ReactNode[] = [];
   let previous: MessageRecord | null = null;
+  let previousDay = "";
   for (const message of props.messages) {
-    const day = dayKey(message.createdAt);
-    const newDay = !previous || dayKey(previous.createdAt) !== day;
+    const sentAt = message.sentAt ?? message.createdAt;
+    const day = dayKey(sentAt);
+    const newDay = day !== previousDay;
     if (newDay) {
       rows.push(
         <div key={`day-${day}-${message.id}`} className="connect-day" role="separator">
-          <span>{dayLabel(message.createdAt)}</span>
+          <span>{dayLabel(sentAt)}</span>
         </div>
       );
     }
     if (message.type === "event") {
       rows.push(
         <p key={message.id} className="connect-event" data-message-id={message.id}>
-          {message.content?.trim() || nonTextLabel("event")} · {bubbleTime(message.createdAt)}
+          {message.content?.trim() || nonTextLabel("event")} · {bubbleTime(sentAt)}
         </p>
       );
     } else {
@@ -243,10 +285,10 @@ function MessageRows(props: { messages: MessageRecord[] }) {
         previous !== null &&
         previous.type !== "event" &&
         previous.direction === message.direction &&
-        Math.abs(new Date(message.createdAt ?? 0).getTime() - new Date(previous.createdAt ?? 0).getTime()) < 5 * 60_000;
+        Math.abs(messageTime(message) - messageTime(previous)) < 5 * 60_000;
       rows.push(
         <div key={message.id} data-message-id={message.id} className={`connect-row${outbound ? " is-out" : ""}${continued ? " is-cont" : ""}`}>
-          <div className="connect-bubble" title={fullTime(message.createdAt)}>
+          <div className="connect-bubble" title={fullTime(sentAt)}>
             {message.type === "text" ? (
               <p>{message.content}</p>
             ) : (
@@ -256,12 +298,13 @@ function MessageRows(props: { messages: MessageRecord[] }) {
                 <span> (view in the CRM)</span>
               </p>
             )}
-            <span className="connect-bubble-meta">{bubbleTime(message.createdAt)}</span>
+            <span className="connect-bubble-meta">{bubbleTime(sentAt)}</span>
           </div>
         </div>
       );
     }
     previous = message;
+    previousDay = day;
   }
   return <>{rows}</>;
 }
@@ -283,16 +326,11 @@ function Composer(props: {
   maxLength: number;
   replyWindow: string;
   sending: boolean;
-  error: string | null;
-  onDismissError: () => void;
-  onSend: (text: string, onFailed: () => void) => void;
+  onSend: (text: string) => void;
 }) {
   const [draft, setDraft] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const ime = useImeSafeInput<HTMLTextAreaElement>(draft, (event) => setDraft(event.target.value));
-  const composing = useRef(false);
-  /** A refused message waiting for the IME to finish before it goes back in the box. */
-  const refused = useRef<string | null>(null);
   const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches, []);
   const text = draft.trim();
   const canSend = text.length > 0 && !props.sending;
@@ -312,18 +350,10 @@ function Composer(props: {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (!canSend) return;
-    // The text moves to the "Sending…" bubble. It only comes back if the send fails.
+    // The text moves to the conversation, which also shows it if the send fails.
     setDraft("");
     area.current?.focus();
-    props.onSend(text, () => {
-      if (composing.current) refused.current = text;
-      else putBack(text);
-    });
-  }
-
-  /** Return a refused message to the box, above anything typed since. */
-  function putBack(message: string) {
-    setDraft((current) => (current.trim() ? `${message}\n${current}` : message));
+    props.onSend(text);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -337,14 +367,6 @@ function Composer(props: {
 
   return (
     <form className="connect-composer" onSubmit={submit}>
-      {props.error ? (
-        <div className="connect-alert connect-composer-alert" role="alert">
-          <span>{props.error}</span>
-          <button type="button" onClick={props.onDismissError} aria-label="Dismiss error">
-            ×
-          </button>
-        </div>
-      ) : null}
       <div className="connect-composer-box">
         <textarea
           ref={area}
@@ -352,16 +374,8 @@ function Composer(props: {
           maxLength={props.maxLength}
           value={ime.value}
           onChange={ime.onChange}
-          onCompositionStart={() => {
-            composing.current = true;
-            ime.onCompositionStart();
-          }}
-          onCompositionEnd={(event) => {
-            composing.current = false;
-            ime.onCompositionEnd(event);
-            if (refused.current !== null) putBack(refused.current);
-            refused.current = null;
-          }}
+          onCompositionStart={ime.onCompositionStart}
+          onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={onKeyDown}
           placeholder={`Reply on ${props.channelLabel}…`}
           aria-label={`Reply on ${props.channelLabel}`}

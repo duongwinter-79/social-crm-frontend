@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { MessageListResponse, ThreadListResponse } from "@social-crm/api/common";
-import { connectApi, type ConnectMessageEvent } from "@social-crm/api/connect";
+import type { ThreadListResponse } from "@social-crm/api/common";
+import { connectApi, type ConnectMessageEvent, type ConnectOutboxEvent } from "@social-crm/api/connect";
+import { messageTime } from "./format";
+import { addMessage, applyOutboxItem } from "./outbox";
 
 /** The server pings every 20 s. Silence for longer than this means the connection is dead. */
 const SILENCE_LIMIT_MS = 45_000;
@@ -11,9 +13,6 @@ const RETRY_MAX_MS = 30_000;
 const STABLE_MS = 10_000;
 /** Short gaps are normal (token renewal, a deploy). Only mention longer ones. */
 const NOTICE_AFTER_MS = 5_000;
-
-/** Pending replies, so a live event does not show one while "Sending…" still does. */
-export const sendMutationKey = (threadId: string) => ["connect-send", threadId];
 
 /**
  * Keeps one live connection to the server while Connect is open and applies each
@@ -32,8 +31,11 @@ export function useLiveUpdates() {
         setLive(true);
         void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
         void queryClient.invalidateQueries({ queryKey: ["connect-messages"] });
+        void queryClient.invalidateQueries({ queryKey: ["connect-outbox"] });
+        void queryClient.invalidateQueries({ queryKey: ["connect-health"] });
       },
       onMessage: (event) => applyMessage(queryClient, event),
+      onOutbox: (event) => applyOutbox(queryClient, event),
       onDown: () => setLive(false)
     });
     return () => stop.abort();
@@ -53,7 +55,12 @@ export function useLiveUpdates() {
 
 async function keepConnected(
   stop: AbortSignal,
-  on: { onReady: () => void; onMessage: (event: ConnectMessageEvent) => void; onDown: () => void }
+  on: {
+    onReady: () => void;
+    onMessage: (event: ConnectMessageEvent) => void;
+    onOutbox: (event: ConnectOutboxEvent) => void;
+    onDown: () => void;
+  }
 ) {
   let failures = 0;
   while (!stop.aborted) {
@@ -72,7 +79,8 @@ async function keepConnected(
           readyAt = Date.now();
           on.onReady();
         },
-        onMessage: on.onMessage
+        onMessage: on.onMessage,
+        onOutbox: on.onOutbox
       });
     } catch {
       // Offline, refused or cut. Handled like a normal end: wait, then retry.
@@ -110,21 +118,11 @@ function waitToRetry(ms: number, stop: AbortSignal) {
 
 function applyMessage(queryClient: QueryClient, { channel, threadId, message }: ConnectMessageEvent) {
   const messagesKey = ["connect-messages", threadId];
-  // Our own reply: the send response is about to add it, in step with removing
-  // the "Sending…" bubble.
-  const sendingHere =
-    message.direction === "outbound" && queryClient.isMutating({ mutationKey: sendMutationKey(threadId) }) > 0;
-  if (!sendingHere) {
-    queryClient.setQueriesData<MessageListResponse>({ queryKey: messagesKey }, (page) =>
-      page && !page.data.some((row) => row.id === message.id)
-        ? { ...page, data: [message, ...page.data], total: page.total + 1 }
-        : page
-    );
-    // A reload already on its way may have been answered before this message was
-    // stored, and would remove it again. Restart it.
-    if (queryClient.isFetching({ queryKey: messagesKey }) > 0) {
-      void queryClient.invalidateQueries({ queryKey: messagesKey });
-    }
+  addMessage(queryClient, threadId, message);
+  // A reload already on its way may have been answered before this message was
+  // stored, and would remove it again. Restart it.
+  if (queryClient.isFetching({ queryKey: messagesKey }) > 0) {
+    void queryClient.invalidateQueries({ queryKey: messagesKey });
   }
 
   const threadsKey = ["connect-threads", channel];
@@ -137,13 +135,20 @@ function applyMessage(queryClient: QueryClient, { channel, threadId, message }: 
       return page;
     }
     if (thread.lastMessage?.id === message.id) return page;
+    const late = thread.lastMessage && messageTime(message) < messageTime(thread.lastMessage);
     const updated = {
       ...thread,
-      lastMessage: message,
+      lastMessage: late ? thread.lastMessage : message,
       lastMessageAt: message.createdAt ?? thread.lastMessageAt,
       messageCount: thread.messageCount + 1
     };
     return { ...page, data: [updated, ...page.data.filter((row) => row.id !== threadId)] };
   });
   if (reload) void queryClient.invalidateQueries({ queryKey: threadsKey });
+}
+
+function applyOutbox(queryClient: QueryClient, { channel, threadId, item }: ConnectOutboxEvent) {
+  applyOutboxItem(queryClient, threadId, item);
+  // The list marks conversations with a reply that did not go through.
+  if (item.status !== "sending") void queryClient.invalidateQueries({ queryKey: ["connect-threads", channel] });
 }

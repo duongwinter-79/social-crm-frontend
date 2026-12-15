@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSessionStore, type ThreadSummary } from "@social-crm/api/common";
-import { connectApi, type ConnectChannel } from "@social-crm/api/connect";
+import { connectApi, type ChannelProblem, type ConnectChannel } from "@social-crm/api/connect";
 import { CHANNELS } from "./channels";
 import { Conversation } from "./conversation";
-import { initials, threadTitle } from "./format";
+import { fullTime, initials, threadTitle } from "./format";
 import { useLiveUpdates } from "./live";
 import { LoginScreen } from "./login-screen";
 import { ThreadList } from "./thread-list";
@@ -15,6 +15,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** The live connection delivers changes. Polling is the fallback, and a slow safety net while live. */
 const POLL_MS = 8_000;
 const POLL_LIVE_MS = 60_000;
+const HEALTH_POLL_MS = 60_000;
 
 const LOGOUT_NOTICES: Record<string, string> = {
   idle: "You were signed out after a period of inactivity.",
@@ -87,6 +88,12 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
     queryFn: () => connectApi.listThreads({ channel, offset: 0, limit: threadLimit, search: query || undefined })
   });
 
+  const problems = useQuery({
+    queryKey: ["connect-health"],
+    queryFn: () => connectApi.listProblems(),
+    refetchInterval: HEALTH_POLL_MS
+  });
+
   const rows = threads.data?.data ?? [];
   const total = threads.data?.total ?? 0;
   // A channel badge counts every conversation, not just the search results. A
@@ -157,6 +164,14 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
         </div>
       </header>
 
+      {problems.data?.length ? (
+        <div className="connect-problems" role="alert">
+          {problems.data.map((problem) => (
+            <p key={`${problem.channel}-${problem.kind}`}>{problemText(problem)}</p>
+          ))}
+        </div>
+      ) : null}
+
       <div className="connect-main">
         <ThreadList
           key={channel}
@@ -190,4 +205,16 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
       </div>
     </div>
   );
+}
+
+function problemText({ channel, kind, since, count }: ChannelProblem) {
+  const { label } = CHANNELS[channel];
+  const from = fullTime(since);
+  if (kind === "access_lost") {
+    return `Connect lost access to ${label} (${from}). Replies cannot be sent until an admin reconnects it.`;
+  }
+  if (kind === "not_processed") {
+    return `${count} ${label} update${count === 1 ? "" : "s"} could not be saved (${from}). Some messages may be missing here. Tell an admin.`;
+  }
+  return `${label} messages are not arriving (since ${from}). Check the conversations on ${label} itself and tell an admin.`;
 }
