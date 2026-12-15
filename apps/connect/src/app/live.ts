@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { ThreadListResponse } from "@social-crm/api/common";
-import { connectApi, type ConnectMessageEvent, type ConnectOutboxEvent } from "@social-crm/api/connect";
+import { connectApi, type ConnectAvatarEvent, type ConnectMessageEvent, type ConnectOutboxEvent } from "@social-crm/api/connect";
 import { messageTime } from "./format";
 import { addMessage, applyOutboxItem } from "./outbox";
 
@@ -36,6 +36,7 @@ export function useLiveUpdates() {
       },
       onMessage: (event) => applyMessage(queryClient, event),
       onOutbox: (event) => applyOutbox(queryClient, event),
+      onAvatar: (event) => applyAvatar(queryClient, event),
       onDown: () => setLive(false)
     });
     return () => stop.abort();
@@ -59,6 +60,7 @@ async function keepConnected(
     onReady: () => void;
     onMessage: (event: ConnectMessageEvent) => void;
     onOutbox: (event: ConnectOutboxEvent) => void;
+    onAvatar: (event: ConnectAvatarEvent) => void;
     onDown: () => void;
   }
 ) {
@@ -80,7 +82,8 @@ async function keepConnected(
           on.onReady();
         },
         onMessage: on.onMessage,
-        onOutbox: on.onOutbox
+        onOutbox: on.onOutbox,
+        onAvatar: on.onAvatar
       });
     } catch {
       // Offline, refused or cut. Handled like a normal end: wait, then retry.
@@ -151,4 +154,17 @@ function applyOutbox(queryClient: QueryClient, { channel, threadId, item }: Conn
   applyOutboxItem(queryClient, threadId, item);
   // The list marks conversations with a reply that did not go through.
   if (item.status !== "sending") void queryClient.invalidateQueries({ queryKey: ["connect-threads", channel] });
+}
+
+function applyAvatar(queryClient: QueryClient, { channel, threadId, avatar }: ConnectAvatarEvent) {
+  const threadsKey = ["connect-threads", channel];
+  // As with messages: a reload already on its way may not know the photo yet.
+  if (queryClient.isFetching({ queryKey: threadsKey }) > 0) {
+    void queryClient.invalidateQueries({ queryKey: threadsKey });
+  }
+  queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) =>
+    page?.data.some((row) => row.id === threadId)
+      ? { ...page, data: page.data.map((row) => (row.id === threadId ? { ...row, avatar } : row)) }
+      : page
+  );
 }

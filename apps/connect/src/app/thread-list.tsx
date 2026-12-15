@@ -1,5 +1,6 @@
 import type { ThreadSummary } from "@social-crm/api/common";
-import { avatarTone, initials, listTime, messagePreview, requestError, threadTitle } from "./format";
+import { Avatar } from "./avatar";
+import { listTime, messagePreview, requestError, threadTitle } from "./format";
 
 export function ThreadList(props: {
   channelLabel: string;
@@ -66,9 +67,7 @@ export function ThreadList(props: {
                   aria-current={selected ? "true" : undefined}
                   onClick={() => props.onSelect(thread)}
                 >
-                  <span className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
-                    {initials(title)}
-                  </span>
+                  <Avatar thread={thread} />
                   <span className="connect-thread-copy">
                     <span className="connect-thread-top">
                       <strong>{title}</strong>

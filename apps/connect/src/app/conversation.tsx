@@ -2,16 +2,15 @@ import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMem
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi, type OutboxItem } from "@social-crm/api/connect";
+import { Avatar } from "./avatar";
 import { useImeSafeInput } from "@social-crm/ui";
 import { channelOf, type ChannelInfo } from "./channels";
 import {
   attachmentParts,
-  avatarTone,
   bubbleTime,
   dayKey,
   dayLabel,
   fullTime,
-  initials,
   messageTime,
   nonTextLabel,
   requestError,
@@ -136,9 +135,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
             <path d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" />
           </svg>
         </button>
-        <span className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
-          {initials(title)}
-        </span>
+        <Avatar key={thread.id} thread={thread} />
         <div className="connect-convo-title">
           <h2>{title}</h2>
           <p>{threadSubtitle(thread)}</p>

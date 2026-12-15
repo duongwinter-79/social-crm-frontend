@@ -2,6 +2,13 @@
 
 ## 2026-12-15
 
+### Sao Mai Connect: profile photos
+
+- the conversation list and the open conversation show the contact's Zalo or Facebook photo. The coloured initials stay while it loads and when there is no photo
+- a new contact's photo appears by itself a moment after their first message
+- photos load only when they come into view, and the browser keeps them for a week
+- needs the backend from the same date, with its migration. Zalo photos also need `ENABLE_ZALO_AVATARS` there
+
 ### Sao Mai Connect: safe sending, correct order, and a warning when messages stop
 
 - a reply can no longer reach the customer twice: each one gets its own id, and the server never sends the same id again, even after a lost connection or a double retry

@@ -31,6 +31,13 @@ export interface ConnectOutboxEvent {
   item: OutboxItem;
 }
 
+/** A contact's photo was fetched or replaced. */
+export interface ConnectAvatarEvent {
+  channel: ConnectChannel;
+  threadId: string;
+  avatar: string;
+}
+
 export interface ChannelProblem {
   channel: ConnectChannel;
   kind: "not_arriving" | "access_lost" | "not_processed";
@@ -44,6 +51,7 @@ export interface ConnectStreamHandlers {
   onMessage: (event: ConnectMessageEvent) => void;
   /** A reply being sent changed state. */
   onOutbox: (event: ConnectOutboxEvent) => void;
+  onAvatar: (event: ConnectAvatarEvent) => void;
   /** Anything arrived, including the server's keep-alive pings. */
   onActivity: () => void;
 }
@@ -91,6 +99,15 @@ export class ConnectApiClient extends AuthenticatedHttp {
     await this.http.delete(`/connect/outbox/${encodeURIComponent(clientId)}`);
   }
 
+  /** The contact's photo. `version` only keeps browser copies apart; the server sends the current one. */
+  async getAvatar(threadId: string, version: string): Promise<Blob> {
+    const response = await this.http.get<Blob>(`/connect/threads/${encodeURIComponent(threadId)}/avatar`, {
+      params: { v: version },
+      responseType: "blob"
+    });
+    return response.data;
+  }
+
   /** Channels whose messages are not getting through. Empty when all is well. */
   async listProblems(): Promise<ChannelProblem[]> {
     const response = await this.http.get<ApiEnvelope<ChannelProblem[]> | ChannelProblem[]>("/connect/health");
@@ -127,6 +144,7 @@ export class ConnectApiClient extends AuthenticatedHttp {
           if (type === "ready") on.onReady();
           else if (type === "message" && data) on.onMessage(JSON.parse(data) as ConnectMessageEvent);
           else if (type === "outbox" && data) on.onOutbox(JSON.parse(data) as ConnectOutboxEvent);
+          else if (type === "avatar" && data) on.onAvatar(JSON.parse(data) as ConnectAvatarEvent);
         }
       }
     } finally {

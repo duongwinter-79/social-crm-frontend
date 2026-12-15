@@ -378,6 +378,8 @@ export interface ThreadSummary extends Thread {
   unscannedTextCount: number;
   /** Connect replies that failed or were never confirmed. */
   unsentCount?: number;
+  /** Version of the contact's photo. Null when there is none. Only in Connect's lists. */
+  avatar?: string | null;
 }
 
 export interface ThreadListResponse {
