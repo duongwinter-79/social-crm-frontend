@@ -249,6 +249,56 @@
   color: #fff;
 }
 
+.connect-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.connect-bell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-bell:hover {
+  background: rgb(var(--crm-slate-50));
+}
+
+.connect-bell.is-ask {
+  border-color: rgb(var(--crm-indigo-200));
+  background: rgb(var(--crm-indigo-50));
+  color: rgb(var(--crm-indigo-700));
+}
+
+.connect-bell.is-blocked {
+  cursor: help;
+}
+
+.connect-bell svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.connect-bell-slash {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
 .connect-user {
   display: flex;
   flex: none;
@@ -524,6 +574,27 @@
 
 .connect-preview-line .connect-preview {
   flex: 1;
+}
+
+.connect-unread {
+  flex: none;
+  min-width: 18px;
+  border-radius: 999px;
+  background: rgb(var(--crm-indigo-600));
+  padding: 1px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.connect-thread-row.is-unread .connect-thread-top strong {
+  font-weight: 800;
+}
+
+.connect-thread-row.is-unread .connect-preview {
+  font-weight: 600;
+  color: rgb(var(--crm-slate-800));
 }
 
 .connect-unsent-tag {
@@ -1053,7 +1124,8 @@
     grid-template-columns: 280px minmax(0, 1fr);
   }
 
-  .connect-user-name {
+  .connect-user-name,
+  .connect-bell:not(.is-ask) span {
     display: none;
   }
 }
@@ -1085,7 +1157,8 @@
     display: none;
   }
 
-  .connect-user-avatar {
+  .connect-user-avatar,
+  .connect-bell span {
     display: none;
   }
 

@@ -31,6 +31,20 @@ export interface ConnectOutboxEvent {
   item: OutboxItem;
 }
 
+/** The signed-in person read a conversation, here or on another screen. */
+export interface ConnectReadEvent {
+  channel: ConnectChannel;
+  threadId: string;
+  unreadCount: number;
+}
+
+export interface ChannelSummary {
+  channel: ConnectChannel;
+  total: number;
+  /** Conversations with something the signed-in person has not read. */
+  unread: number;
+}
+
 /** A contact's photo was fetched or replaced. */
 export interface ConnectAvatarEvent {
   channel: ConnectChannel;
@@ -52,6 +66,7 @@ export interface ConnectStreamHandlers {
   /** A reply being sent changed state. */
   onOutbox: (event: ConnectOutboxEvent) => void;
   onAvatar: (event: ConnectAvatarEvent) => void;
+  onRead: (event: ConnectReadEvent) => void;
   /** Anything arrived, including the server's keep-alive pings. */
   onActivity: () => void;
 }
@@ -65,6 +80,21 @@ export class ConnectApiClient extends AuthenticatedHttp {
     const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/connect/threads", {
       params
     });
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Conversations and unread conversations of every channel. */
+  async getSummary(): Promise<ChannelSummary[]> {
+    const response = await this.http.get<ApiEnvelope<ChannelSummary[]> | ChannelSummary[]>("/connect/summary");
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Read up to and including `messageId`, for the signed-in person only. */
+  async markRead(threadId: string, messageId: string): Promise<{ unreadCount: number }> {
+    const response = await this.http.post<ApiEnvelope<{ unreadCount: number }> | { unreadCount: number }>(
+      `/connect/threads/${encodeURIComponent(threadId)}/read`,
+      { messageId }
+    );
     return unwrapEnvelope(response.data);
   }
 
@@ -145,6 +175,7 @@ export class ConnectApiClient extends AuthenticatedHttp {
           else if (type === "message" && data) on.onMessage(JSON.parse(data) as ConnectMessageEvent);
           else if (type === "outbox" && data) on.onOutbox(JSON.parse(data) as ConnectOutboxEvent);
           else if (type === "avatar" && data) on.onAvatar(JSON.parse(data) as ConnectAvatarEvent);
+          else if (type === "read" && data) on.onRead(JSON.parse(data) as ConnectReadEvent);
         }
       }
     } finally {

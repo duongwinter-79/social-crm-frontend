@@ -18,6 +18,7 @@ import {
   threadTitle
 } from "./format";
 import { useOutbox } from "./outbox";
+import { useMarkRead } from "./read-state";
 
 const PAGE_SIZE = 50;
 /** New messages arrive live. Polling is the fallback, and a slow safety net while live. */
@@ -54,6 +55,8 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
   const hasEarlier = total > ordered.length;
 
   const outbox = useOutbox({ threadId: thread.id, channel: channel.id, live: props.live, messages: ordered });
+
+  useMarkRead({ threadId: thread.id, channel: channel.id, messages: ordered, atNewest: () => nearBottom.current, unseen });
 
   function scrollToBottom() {
     const el = scroller.current;

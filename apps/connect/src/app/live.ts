@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { ThreadListResponse } from "@social-crm/api/common";
-import { connectApi, type ConnectAvatarEvent, type ConnectMessageEvent, type ConnectOutboxEvent } from "@social-crm/api/connect";
+import {
+  connectApi,
+  type ConnectAvatarEvent,
+  type ConnectMessageEvent,
+  type ConnectOutboxEvent,
+  type ConnectReadEvent
+} from "@social-crm/api/connect";
 import { messageTime } from "./format";
 import { addMessage, applyOutboxItem } from "./outbox";
+import { applyRead, isBeingRead, isCustomerMessage } from "./read-state";
 
 /** The server pings every 20 s. Silence for longer than this means the connection is dead. */
 const SILENCE_LIMIT_MS = 45_000;
@@ -19,8 +26,10 @@ const NOTICE_AFTER_MS = 5_000;
  * new message to the cached lists. Every (re)connect reloads what is on screen,
  * which is how messages missed while disconnected appear.
  */
-export function useLiveUpdates() {
+export function useLiveUpdates(onCustomerMessage: (event: ConnectMessageEvent) => void) {
   const queryClient = useQueryClient();
+  const notify = useRef(onCustomerMessage);
+  notify.current = onCustomerMessage;
   const [live, setLive] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
 
@@ -33,10 +42,15 @@ export function useLiveUpdates() {
         void queryClient.invalidateQueries({ queryKey: ["connect-messages"] });
         void queryClient.invalidateQueries({ queryKey: ["connect-outbox"] });
         void queryClient.invalidateQueries({ queryKey: ["connect-health"] });
+        void queryClient.invalidateQueries({ queryKey: ["connect-summary"] });
       },
-      onMessage: (event) => applyMessage(queryClient, event),
+      onMessage: (event) => {
+        applyMessage(queryClient, event);
+        if (isCustomerMessage(event.message)) notify.current(event);
+      },
       onOutbox: (event) => applyOutbox(queryClient, event),
       onAvatar: (event) => applyAvatar(queryClient, event),
+      onRead: (event) => applyRead(queryClient, event),
       onDown: () => setLive(false)
     });
     return () => stop.abort();
@@ -61,6 +75,7 @@ async function keepConnected(
     onMessage: (event: ConnectMessageEvent) => void;
     onOutbox: (event: ConnectOutboxEvent) => void;
     onAvatar: (event: ConnectAvatarEvent) => void;
+    onRead: (event: ConnectReadEvent) => void;
     onDown: () => void;
   }
 ) {
@@ -83,7 +98,8 @@ async function keepConnected(
         },
         onMessage: on.onMessage,
         onOutbox: on.onOutbox,
-        onAvatar: on.onAvatar
+        onAvatar: on.onAvatar,
+        onRead: on.onRead
       });
     } catch {
       // Offline, refused or cut. Handled like a normal end: wait, then retry.
@@ -128,6 +144,9 @@ function applyMessage(queryClient: QueryClient, { channel, threadId, message }: 
     void queryClient.invalidateQueries({ queryKey: messagesKey });
   }
 
+  const unread = isCustomerMessage(message) && !isBeingRead(threadId) ? 1 : 0;
+  if (unread) void queryClient.invalidateQueries({ queryKey: ["connect-summary"] });
+
   const threadsKey = ["connect-threads", channel];
   let reload = queryClient.isFetching({ queryKey: threadsKey }) > 0;
   queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) => {
@@ -143,7 +162,8 @@ function applyMessage(queryClient: QueryClient, { channel, threadId, message }: 
       ...thread,
       lastMessage: late ? thread.lastMessage : message,
       lastMessageAt: message.createdAt ?? thread.lastMessageAt,
-      messageCount: thread.messageCount + 1
+      messageCount: thread.messageCount + 1,
+      unreadCount: (thread.unreadCount ?? 0) + unread
     };
     return { ...page, data: [updated, ...page.data.filter((row) => row.id !== threadId)] };
   });

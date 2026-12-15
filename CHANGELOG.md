@@ -2,6 +2,15 @@
 
 ## 2026-12-15
 
+### Sao Mai Connect: unread messages and notifications
+
+- every channel is loaded at sign-in, not only the open tab. The number on a channel tab is now the **unread** conversations; before, it was the total, and only after opening that tab
+- conversations with new messages are bold with a count, and the browser tab shows the number, for example "(2) Sao Mai Connect"
+- **Turn on notifications**: a desktop notification when a customer writes while you are in another tab or program. Clicking it opens the conversation. One per conversation, and it closes once the conversation is read
+- a conversation is read when its newest message is on screen in a window you are using, on all your devices at once
+- notifications need Connect to be open in a computer's browser. They do not work on phones or when Connect is closed
+- needs the backend from the same date, with its migration
+
 ### Sao Mai Connect: profile photos
 
 - the conversation list and the open conversation show the contact's Zalo or Facebook photo. The coloured initials stay while it loads and when there is no photo

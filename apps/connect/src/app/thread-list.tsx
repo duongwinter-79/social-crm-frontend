@@ -59,11 +59,12 @@ export function ThreadList(props: {
           {rows.map((thread) => {
             const title = threadTitle(thread);
             const selected = thread.id === props.selectedId;
+            const unread = thread.unreadCount ?? 0;
             return (
               <li key={thread.id}>
                 <button
                   type="button"
-                  className={`connect-thread-row${selected ? " is-selected" : ""}`}
+                  className={`connect-thread-row${selected ? " is-selected" : ""}${unread ? " is-unread" : ""}`}
                   aria-current={selected ? "true" : undefined}
                   onClick={() => props.onSelect(thread)}
                 >
@@ -76,6 +77,12 @@ export function ThreadList(props: {
                     <span className="connect-preview-line">
                       <span className="connect-preview">{messagePreview(thread.lastMessage)}</span>
                       {thread.unsentCount ? <span className="connect-unsent-tag">Reply not sent</span> : null}
+                      {unread ? (
+                        <span className="connect-unread">
+                          {unread > 99 ? "99+" : unread}
+                          <span className="connect-sr-only"> unread</span>
+                        </span>
+                      ) : null}
                     </span>
                   </span>
                 </button>
