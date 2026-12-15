@@ -9,7 +9,9 @@
 - a reply the platform did not answer is marked as not confirmed, because the customer may have it. It settles by itself when the platform reports the message. **Send again** first withdraws it, and sends nothing if it turns out to be delivered
 - the list marks conversations that hold a reply that was not sent
 - messages are shown in the order they were sent, with that time, also when one arrives late. The CRM's conversation views show the same time
-- a bar at the top warns when Facebook messages stop arriving, when access to the Page is lost, or when messages could not be saved
+- a bar at the top warns when Facebook messages stop arriving, when access to the Page is lost, or when messages could not be saved, and says what to do meanwhile
+- the newest reply says "Sent". A reply refused because the reply time has passed explains that in plain words instead of the platform's error
+- photos, stickers and files show a plain name instead of "[Image]"; "1 new message" now always goes to the newest message
 - needs the backend from the same date, with its migration
 
 ### Sao Mai Connect: live updates

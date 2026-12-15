@@ -4,7 +4,7 @@ import { useSessionStore, type ThreadSummary } from "@social-crm/api/common";
 import { connectApi, type ChannelProblem, type ConnectChannel } from "@social-crm/api/connect";
 import { CHANNELS } from "./channels";
 import { Conversation } from "./conversation";
-import { fullTime, initials, threadTitle } from "./format";
+import { bubbleTime, dayKey, fullTime, initials, threadTitle } from "./format";
 import { useLiveUpdates } from "./live";
 import { LoginScreen } from "./login-screen";
 import { ThreadList } from "./thread-list";
@@ -166,9 +166,19 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
 
       {problems.data?.length ? (
         <div className="connect-problems" role="alert">
-          {problems.data.map((problem) => (
-            <p key={`${problem.channel}-${problem.kind}`}>{problemText(problem)}</p>
-          ))}
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 2.5a1.5 1.5 0 0 1 1.3.75l6.5 11.25A1.5 1.5 0 0 1 16.5 16.75h-13A1.5 1.5 0 0 1 2.2 14.5L8.7 3.25A1.5 1.5 0 0 1 10 2.5Zm0 4.25a.75.75 0 0 0-.75.75v3.25a.75.75 0 0 0 1.5 0V7.5a.75.75 0 0 0-.75-.75Zm0 7.5a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z" />
+          </svg>
+          <div>
+            {/* One line per channel. The server lists the most serious problem first. */}
+            {problems.data
+              .filter((problem, index, all) => all.findIndex((other) => other.channel === problem.channel) === index)
+              .map((problem) => (
+                <p key={problem.channel}>
+                  {problemText(problem)} {props.isAdmin ? "Please tell your technical team." : "Please tell your admin."}
+                </p>
+              ))}
+          </div>
         </div>
       ) : null}
 
@@ -207,14 +217,14 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
   );
 }
 
-function problemText({ channel, kind, since, count }: ChannelProblem) {
+function problemText({ channel, kind, since }: ChannelProblem) {
   const { label } = CHANNELS[channel];
-  const from = fullTime(since);
+  const from = dayKey(since) === dayKey(new Date().toISOString()) ? bubbleTime(since) : fullTime(since);
   if (kind === "access_lost") {
-    return `Connect lost access to ${label} (${from}). Replies cannot be sent until an admin reconnects it.`;
+    return `Connect is disconnected from ${label}, so replies can't be sent from here. Reply on ${label} itself for now.`;
   }
   if (kind === "not_processed") {
-    return `${count} ${label} update${count === 1 ? "" : "s"} could not be saved (${from}). Some messages may be missing here. Tell an admin.`;
+    return `Some ${label} messages from ${from} are missing here. Check ${label} itself so you don't miss a customer.`;
   }
-  return `${label} messages are not arriving (since ${from}). Check the conversations on ${label} itself and tell an admin.`;
+  return `New ${label} messages have not reached Connect since ${from}. Read and reply on ${label} itself for now.`;
 }

@@ -3,8 +3,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi, type OutboxItem } from "@social-crm/api/connect";
 import { useImeSafeInput } from "@social-crm/ui";
-import { channelOf } from "./channels";
+import { channelOf, type ChannelInfo } from "./channels";
 import {
+  attachmentParts,
   avatarTone,
   bubbleTime,
   dayKey,
@@ -55,10 +56,11 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
 
   const outbox = useOutbox({ threadId: thread.id, channel: channel.id, live: props.live, messages: ordered });
 
-  function scrollToBottom(behavior: ScrollBehavior = "auto") {
+  function scrollToBottom() {
     const el = scroller.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
+    // At once: a smooth scroll can stop short when the list changes or the tab is hidden.
+    el.scrollTop = el.scrollHeight;
     nearBottom.current = true;
     setUnseen(0);
   }
@@ -181,7 +183,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
               <OutgoingRow
                 key={item.clientId}
                 item={item}
-                channelLabel={channel.label}
+                channel={channel}
                 canAct={props.isAdmin}
                 canRetry={!outbox.sending}
                 onRetry={() => void outbox.retry(item)}
@@ -192,7 +194,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
         </div>
 
         {unseen > 0 ? (
-          <button type="button" className="connect-jump" onClick={() => scrollToBottom("smooth")}>
+          <button type="button" className="connect-jump" onClick={scrollToBottom}>
             {unseen === 1 ? "1 new message" : `${unseen} new messages`} ↓
           </button>
         ) : null}
@@ -217,7 +219,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
 /** A reply that is not a message yet: on its way, refused, or without a clear answer. */
 function OutgoingRow(props: {
   item: OutboxItem;
-  channelLabel: string;
+  channel: ChannelInfo;
   canAct: boolean;
   canRetry: boolean;
   onRetry: () => void;
@@ -226,6 +228,8 @@ function OutgoingRow(props: {
   const { item } = props;
   const failed = item.status === "failed";
   const unconfirmed = item.status === "unconfirmed";
+  const { label, windowClosed } = props.channel;
+  const error = item.error ?? "";
   return (
     <div className={`connect-row is-out ${failed || unconfirmed ? "is-unsent" : "is-pending"}`}>
       <div className="connect-outgoing">
@@ -235,11 +239,12 @@ function OutgoingRow(props: {
         </div>
         {failed || unconfirmed ? (
           <div className={`connect-unsent-note${unconfirmed ? " is-unconfirmed" : ""}`}>
-            <span role="alert">
+            <p role="alert">
+              <strong>{failed ? "Not sent" : "Not sure this was delivered"}</strong>
               {failed
-                ? `Not sent. ${item.error ?? ""}`
-                : `${props.channelLabel} did not confirm this reply. The customer may already have it, so check before sending it again.`}
-            </span>
+                ? windowClosed.pattern.test(error) ? windowClosed.reason : error
+                : `Check the chat on ${label} before you send it again, so the customer doesn't get it twice.`}
+            </p>
             {props.canAct ? (
               <span className="connect-unsent-actions">
                 <button type="button" onClick={props.onRetry} disabled={!props.canRetry}>
@@ -261,6 +266,7 @@ function MessageRows(props: { messages: MessageRecord[] }) {
   const rows: ReactNode[] = [];
   let previous: MessageRecord | null = null;
   let previousDay = "";
+  const last = props.messages[props.messages.length - 1];
   for (const message of props.messages) {
     const sentAt = message.sentAt ?? message.createdAt;
     const day = dayKey(sentAt);
@@ -280,6 +286,7 @@ function MessageRows(props: { messages: MessageRecord[] }) {
       );
     } else {
       const outbound = message.direction === "outbound";
+      const attachment = attachmentParts(message);
       const continued =
         !newDay &&
         previous !== null &&
@@ -293,12 +300,14 @@ function MessageRows(props: { messages: MessageRecord[] }) {
               <p>{message.content}</p>
             ) : (
               <p className="connect-attachment">
-                {nonTextLabel(message.type)}
-                {message.content?.trim() ? ` · ${message.content.trim()}` : ""}
+                {[attachment.label, attachment.detail].filter(Boolean).join(" · ")}
                 <span> (view in the CRM)</span>
               </p>
             )}
-            <span className="connect-bubble-meta">{bubbleTime(sentAt)}</span>
+            <span className="connect-bubble-meta">
+              {bubbleTime(sentAt)}
+              {outbound && message === last ? " · Sent" : ""}
+            </span>
           </div>
         </div>
       );
