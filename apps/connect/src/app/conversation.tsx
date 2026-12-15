@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi } from "@social-crm/api/connect";
 import { useImeSafeInput } from "@social-crm/ui";
+import { channelOf } from "./channels";
 import {
   avatarTone,
   bubbleTime,
@@ -19,14 +20,15 @@ import {
 const PAGE_SIZE = 50;
 /** Polling re-reads the whole window every 5 s, so keep it bounded. Older history lives in the CRM. */
 const MAX_WINDOW = 300;
-const ZALO_TEXT_MAX_LENGTH = 2000;
-const COUNTER_FROM = 1500;
+/** Show the character counter for the last stretch before the limit. */
+const COUNTER_LAST = 500;
 const NEAR_BOTTOM_PX = 96;
 const CRM_APP_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_CRM_APP_URL) || "http://localhost:5173";
 
 export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; onBack: () => void }) {
   const { thread } = props;
+  const channel = channelOf(thread);
   const queryClient = useQueryClient();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [unseen, setUnseen] = useState(0);
@@ -48,7 +50,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
   const hasEarlier = total > ordered.length;
 
   const send = useMutation({
-    mutationFn: (text: string) => connectApi.sendZaloMessage({ threadId: thread.id, text }),
+    mutationFn: (text: string) => connectApi.sendMessage(channel.id, { threadId: thread.id, text }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
       void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
@@ -186,13 +188,16 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
       {props.isAdmin ? (
         <Composer
           key={thread.id}
+          channelLabel={channel.label}
+          maxLength={channel.textMaxLength}
+          replyWindow={channel.replyWindow}
           sending={send.isPending}
           error={send.isError ? requestError(send.error) : null}
           onDismissError={() => send.reset()}
           onSend={(text, done) => send.mutate(text, { onSuccess: done })}
         />
       ) : (
-        <p className="connect-readonly">Read only. Only admins can reply on Zalo, the same as in the CRM.</p>
+        <p className="connect-readonly">Read only. Only admins can reply on {channel.label}.</p>
       )}
     </section>
   );
@@ -214,7 +219,7 @@ function MessageRows(props: { messages: MessageRecord[] }) {
     if (message.type === "event") {
       rows.push(
         <p key={message.id} className="connect-event" data-message-id={message.id}>
-          {message.content?.trim() || "Zalo event"} · {bubbleTime(message.createdAt)}
+          {message.content?.trim() || nonTextLabel("event")} · {bubbleTime(message.createdAt)}
         </p>
       );
     } else {
@@ -260,6 +265,9 @@ function MessagesSkeleton() {
 }
 
 function Composer(props: {
+  channelLabel: string;
+  maxLength: number;
+  replyWindow: string;
   sending: boolean;
   error: string | null;
   onDismissError: () => void;
@@ -316,14 +324,14 @@ function Composer(props: {
         <textarea
           ref={area}
           rows={1}
-          maxLength={ZALO_TEXT_MAX_LENGTH}
+          maxLength={props.maxLength}
           value={ime.value}
           onChange={ime.onChange}
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={onKeyDown}
-          placeholder="Reply on Zalo…"
-          aria-label="Reply on Zalo"
+          placeholder={`Reply on ${props.channelLabel}…`}
+          aria-label={`Reply on ${props.channelLabel}`}
           readOnly={props.sending}
         />
         <button type="submit" className="connect-send" disabled={!canSend} aria-label="Send">
@@ -333,10 +341,10 @@ function Composer(props: {
         </button>
       </div>
       <div className="connect-composer-hint">
-        <span>{touch ? "Zalo only delivers to people who messaged the OA in the last 7 days." : "Enter to send · Shift+Enter for a new line"}</span>
-        {draft.length >= COUNTER_FROM ? (
-          <span className={draft.length >= ZALO_TEXT_MAX_LENGTH ? "is-limit" : undefined}>
-            {draft.length}/{ZALO_TEXT_MAX_LENGTH}
+        <span>{touch ? props.replyWindow : `Enter to send · Shift+Enter for a new line · ${props.replyWindow}`}</span>
+        {draft.length >= props.maxLength - COUNTER_LAST ? (
+          <span className={draft.length >= props.maxLength ? "is-limit" : undefined}>
+            {draft.length}/{props.maxLength}
           </span>
         ) : null}
       </div>

@@ -31,7 +31,7 @@ export function LoginScreen(props: { notice?: string | null }) {
           <img src="/sao-mai-logo.png" alt="" />
           <div>
             <h1 id="connect-login-title">Sao Mai Connect</h1>
-            <p>Zalo conversations from the Social CRM</p>
+            <p>Customer conversations from the Social CRM</p>
           </div>
         </div>
         {props.notice ? <p className="connect-notice">{props.notice}</p> : null}

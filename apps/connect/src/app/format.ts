@@ -1,4 +1,5 @@
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
+import { channelOf } from "./channels";
 
 export function requestError(error: unknown): string {
   const response = (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
@@ -11,15 +12,15 @@ export function requestError(error: unknown): string {
   return "The request failed. Check your connection and try again.";
 }
 
-/** A placeholder display name the webhook sets before the real Zalo name is fetched. */
+/** A placeholder display name the webhook sets before the real name is fetched. */
 function isPlaceholderName(name: string) {
-  return /^Zalo:\d+$/.test(name);
+  return /^(Zalo|Facebook):\d+$/.test(name);
 }
 
 export function threadTitle(thread: ThreadSummary) {
   const display = thread.lead?.displayName;
   if (display && !isPlaceholderName(display)) return display;
-  return thread.lead?.fullName || display || "Zalo contact";
+  return thread.lead?.fullName || display || `${channelOf(thread).label} contact`;
 }
 
 export function threadSubtitle(thread: ThreadSummary) {
@@ -35,7 +36,7 @@ export function initials(name: string) {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  if (words.length === 0) return "Z";
+  if (words.length === 0) return "?";
   // Vietnamese names put the given name last: "Nguyễn Thị Hồng Nhung" → "HN".
   const picked = words.length === 1 ? [words[0]] : words.slice(-2);
   return picked.map((word) => word[0]!.toUpperCase()).join("");
@@ -52,7 +53,7 @@ const NON_TEXT_LABELS: Record<string, string> = {
   image: "Photo",
   file: "File",
   location: "Location",
-  event: "Zalo event",
+  event: "Event",
   sticker: "Sticker",
   gif: "GIF",
   audio: "Voice message",

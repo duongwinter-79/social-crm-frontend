@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15
+
+### Sao Mai Connect: Facebook tab
+
+- the **Facebook** tab is live beside Zalo, with its own conversations, count and search. Replies go through the Facebook Page; a reply Facebook refuses shows the reason and keeps the draft
+- the reply hint names each channel's limit (Zalo 7 days, Facebook 24 hours)
+- on phones the top bar shows only the logo, so both channel tabs fit
+- needs the backend from the same date; with Facebook off on the server the tab is empty
+
 ## 2026-11-10 (2)
 
 ### Lead workbench — "Rớt đơn" returns to "Đang ghép đơn" (customer correction)

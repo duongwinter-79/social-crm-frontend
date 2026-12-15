@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSessionStore, type ThreadSummary } from "@social-crm/api/common";
-import { connectApi } from "@social-crm/api/connect";
+import { connectApi, type ConnectChannel } from "@social-crm/api/connect";
+import { CHANNELS } from "./channels";
 import { Conversation } from "./conversation";
 import { initials, threadTitle } from "./format";
 import { LoginScreen } from "./login-screen";
@@ -61,6 +62,7 @@ export function ConnectPage() {
 }
 
 function ConnectShell(props: { username: string; isAdmin: boolean }) {
+  const [channel, setChannel] = useState<ConnectChannel>("zalo");
   const [search, setSearch] = useState("");
   const query = useDebounced(search.trim(), SEARCH_DEBOUNCE_MS);
   const [threadLimit, setThreadLimit] = useState(THREAD_PAGE);
@@ -68,22 +70,34 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
   // conversation does not close it.
   const [selected, setSelected] = useState<ThreadSummary | null>(null);
 
-  useEffect(() => setThreadLimit(THREAD_PAGE), [query]);
+  useEffect(() => setThreadLimit(THREAD_PAGE), [query, channel]);
 
   const threads = useQuery({
-    queryKey: ["connect-threads", query, threadLimit],
+    queryKey: ["connect-threads", channel, query, threadLimit],
     refetchInterval: 8000,
-    placeholderData: keepPreviousData,
-    queryFn: () => connectApi.listZaloThreads({ offset: 0, limit: threadLimit, search: query || undefined })
+    // Keep rows on screen while searching or loading more, but never show one
+    // channel's conversations under another channel's tab.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === channel ? previous : undefined),
+    queryFn: () => connectApi.listThreads({ channel, offset: 0, limit: threadLimit, search: query || undefined })
   });
 
   const rows = threads.data?.data ?? [];
   const total = threads.data?.total ?? 0;
-  // The channel badge counts every Zalo conversation, not just the search results.
-  const [channelTotal, setChannelTotal] = useState(0);
+  // A channel badge counts every conversation, not just the search results. A
+  // channel that has not been opened yet has no badge.
+  const [channelTotals, setChannelTotals] = useState<Partial<Record<ConnectChannel, number>>>({});
   useEffect(() => {
-    if (!query && threads.data && !threads.isPlaceholderData) setChannelTotal(threads.data.total);
-  }, [query, threads.data, threads.isPlaceholderData]);
+    if (query || !threads.data || threads.isPlaceholderData) return;
+    const { total: count } = threads.data;
+    setChannelTotals((totals) => (totals[channel] === count ? totals : { ...totals, [channel]: count }));
+  }, [channel, query, threads.data, threads.isPlaceholderData]);
+
+  function openChannel(next: ConnectChannel) {
+    if (next === channel) return;
+    setChannel(next);
+    setSelected(null);
+    setSearch("");
+  }
 
   // Refresh the open conversation's header (name, phone) from the latest list.
   useEffect(() => {
@@ -107,13 +121,18 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
           <span>Sao Mai Connect</span>
         </div>
         <nav className="connect-channels" aria-label="Channels">
-          <button type="button" className="connect-channel is-active" aria-current="page">
-            Zalo
-            {channelTotal ? <span className="connect-channel-count">{channelTotal}</span> : null}
-          </button>
-          <button type="button" className="connect-channel is-soon" disabled title="Coming soon">
-            Facebook
-          </button>
+          {Object.values(CHANNELS).map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              className={`connect-channel${id === channel ? " is-active" : ""}`}
+              aria-current={id === channel ? "page" : undefined}
+              onClick={() => openChannel(id)}
+            >
+              {label}
+              {channelTotals[id] ? <span className="connect-channel-count">{channelTotals[id]}</span> : null}
+            </button>
+          ))}
           <button type="button" className="connect-channel is-soon" disabled title="Coming soon">
             TikTok
           </button>
@@ -134,6 +153,8 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
 
       <div className="connect-main">
         <ThreadList
+          key={channel}
+          channelLabel={CHANNELS[channel].label}
           rows={rows}
           total={total}
           loading={threads.isLoading}
@@ -155,7 +176,7 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
                 <path d="M4.5 5.25A2.25 2.25 0 0 1 6.75 3h10.5a2.25 2.25 0 0 1 2.25 2.25v8.5A2.25 2.25 0 0 1 17.25 16H9.6l-3.86 3.2A.75.75 0 0 1 4.5 18.62V5.25Z" />
               </svg>
               <strong>Select a conversation</strong>
-              <span>Replies go out from the same Zalo Official Account the CRM uses.</span>
+              <span>{CHANNELS[channel].sender}</span>
             </div>
           </section>
         )}

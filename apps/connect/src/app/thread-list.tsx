@@ -2,6 +2,7 @@ import type { ThreadSummary } from "@social-crm/api/common";
 import { avatarTone, initials, listTime, messagePreview, requestError, threadTitle } from "./format";
 
 export function ThreadList(props: {
+  channelLabel: string;
   rows: ThreadSummary[];
   total: number;
   loading: boolean;
@@ -79,11 +80,11 @@ export function ThreadList(props: {
 
         {!props.loading && !props.error && rows.length === 0 ? (
           <div className="connect-list-empty">
-            <strong>{search.trim() ? "No matches" : "No Zalo conversations yet"}</strong>
+            <strong>{search.trim() ? "No matches" : `No ${props.channelLabel} conversations yet`}</strong>
             <span>
               {search.trim()
                 ? `Nothing matches “${search.trim()}”. Try a name or the last digits of a phone number.`
-                : "New Zalo messages appear here as soon as the CRM receives them."}
+                : `New ${props.channelLabel} messages appear here as soon as the CRM receives them.`}
             </span>
           </div>
         ) : null}

@@ -941,8 +941,20 @@
     padding: 0 12px;
   }
 
+  /* The logo alone names the app here, so every channel tab fits. */
+  .connect-topbar-brand span {
+    display: none;
+  }
+
   .connect-channels {
+    flex: 1;
+    overflow-x: auto;
     padding-left: 10px;
+    scrollbar-width: none;
+  }
+
+  .connect-channel {
+    flex: none;
   }
 
   .connect-channel.is-soon {
