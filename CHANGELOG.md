@@ -7,6 +7,8 @@
 - the **Facebook** tab is live beside Zalo, with its own conversations, count and search. Replies go through the Facebook Page; a reply Facebook refuses shows the reason and keeps the draft
 - the reply hint names each channel's limit (Zalo 7 days, Facebook 24 hours)
 - on phones the top bar shows only the logo, so both channel tabs fit
+- new messages show as soon as you return to the Connect tab (Zalo and Facebook); before, they waited for the next check, up to 8 seconds later
+- a sent reply leaves the box at once and shows only as the "Sending…" message; it returns to the box if the send fails. You can type the next reply while one is sending
 - needs the backend from the same date; with Facebook off on the server the tab is empty
 
 ## 2026-11-10 (2)

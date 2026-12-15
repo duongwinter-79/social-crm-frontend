@@ -1,6 +1,6 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
+import type { MessageListResponse, MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi } from "@social-crm/api/connect";
 import { useImeSafeInput } from "@social-crm/ui";
 import { channelOf } from "./channels";
@@ -51,8 +51,14 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
 
   const send = useMutation({
     mutationFn: (text: string) => connectApi.sendMessage(channel.id, { threadId: thread.id, text }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
+    onSuccess: ({ message }) => {
+      // Show the stored message straight away; the refetch below then confirms it.
+      queryClient.setQueriesData<MessageListResponse>({ queryKey: ["connect-messages", thread.id] }, (page) =>
+        page && !page.data.some((row) => row.id === message.id)
+          ? { ...page, data: [message, ...page.data], total: page.total + 1 }
+          : page
+      );
+      void queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
       void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
     }
   });
@@ -194,7 +200,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
           sending={send.isPending}
           error={send.isError ? requestError(send.error) : null}
           onDismissError={() => send.reset()}
-          onSend={(text, done) => send.mutate(text, { onSuccess: done })}
+          onSend={(text, onFailed) => send.mutate(text, { onError: onFailed })}
         />
       ) : (
         <p className="connect-readonly">Read only. Only admins can reply on {channel.label}.</p>
@@ -271,11 +277,14 @@ function Composer(props: {
   sending: boolean;
   error: string | null;
   onDismissError: () => void;
-  onSend: (text: string, done: () => void) => void;
+  onSend: (text: string, onFailed: () => void) => void;
 }) {
   const [draft, setDraft] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const ime = useImeSafeInput<HTMLTextAreaElement>(draft, (event) => setDraft(event.target.value));
+  const composing = useRef(false);
+  /** A refused message waiting for the IME to finish before it goes back in the box. */
+  const refused = useRef<string | null>(null);
   const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches, []);
   const text = draft.trim();
   const canSend = text.length > 0 && !props.sending;
@@ -295,10 +304,18 @@ function Composer(props: {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (!canSend) return;
+    // The text moves to the "Sending…" bubble. It only comes back if the send fails.
+    setDraft("");
+    area.current?.focus();
     props.onSend(text, () => {
-      setDraft("");
-      area.current?.focus();
+      if (composing.current) refused.current = text;
+      else putBack(text);
     });
+  }
+
+  /** Return a refused message to the box, above anything typed since. */
+  function putBack(message: string) {
+    setDraft((current) => (current.trim() ? `${message}\n${current}` : message));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -327,12 +344,19 @@ function Composer(props: {
           maxLength={props.maxLength}
           value={ime.value}
           onChange={ime.onChange}
-          onCompositionStart={ime.onCompositionStart}
-          onCompositionEnd={ime.onCompositionEnd}
+          onCompositionStart={() => {
+            composing.current = true;
+            ime.onCompositionStart();
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            ime.onCompositionEnd(event);
+            if (refused.current !== null) putBack(refused.current);
+            refused.current = null;
+          }}
           onKeyDown={onKeyDown}
           placeholder={`Reply on ${props.channelLabel}…`}
           aria-label={`Reply on ${props.channelLabel}`}
-          readOnly={props.sending}
         />
         <button type="submit" className="connect-send" disabled={!canSend} aria-label="Send">
           <svg viewBox="0 0 20 20" aria-hidden="true">
