@@ -16,9 +16,13 @@ import {
   threadSubtitle,
   threadTitle
 } from "./format";
+import { sendMutationKey } from "./live";
 
 const PAGE_SIZE = 50;
-/** Polling re-reads the whole window every 5 s, so keep it bounded. Older history lives in the CRM. */
+/** New messages arrive live. Polling is the fallback, and a slow safety net while live. */
+const POLL_MS = 5_000;
+const POLL_LIVE_MS = 60_000;
+/** Polling re-reads the whole window, so keep it bounded. Older history lives in the CRM. */
 const MAX_WINDOW = 300;
 /** Show the character counter for the last stretch before the limit. */
 const COUNTER_LAST = 500;
@@ -26,7 +30,7 @@ const NEAR_BOTTOM_PX = 96;
 const CRM_APP_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_CRM_APP_URL) || "http://localhost:5173";
 
-export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; onBack: () => void }) {
+export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; live: boolean; onBack: () => void }) {
   const { thread } = props;
   const channel = channelOf(thread);
   const queryClient = useQueryClient();
@@ -40,7 +44,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
 
   const messages = useQuery({
     queryKey: ["connect-messages", thread.id, limit],
-    refetchInterval: 5000,
+    refetchInterval: props.live ? POLL_LIVE_MS : POLL_MS,
     placeholderData: keepPreviousData,
     queryFn: () => connectApi.listThreadMessages(thread.id, { offset: 0, limit })
   });
@@ -50,6 +54,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
   const hasEarlier = total > ordered.length;
 
   const send = useMutation({
+    mutationKey: sendMutationKey(thread.id),
     mutationFn: (text: string) => connectApi.sendMessage(channel.id, { threadId: thread.id, text }),
     onSuccess: ({ message }) => {
       // Show the stored message straight away; the refetch below then confirms it.
@@ -60,7 +65,10 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
       );
       void queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
       void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
-    }
+    },
+    // Live replies in this conversation are held back while one is being sent, so
+    // pick up a colleague's reply that arrived meanwhile.
+    onError: () => void queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] })
   });
 
   function scrollToBottom(behavior: ScrollBehavior = "auto") {

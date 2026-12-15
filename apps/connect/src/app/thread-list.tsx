@@ -3,6 +3,7 @@ import { avatarTone, initials, listTime, messagePreview, requestError, threadTit
 
 export function ThreadList(props: {
   channelLabel: string;
+  reconnecting: boolean;
   rows: ThreadSummary[];
   total: number;
   loading: boolean;
@@ -22,6 +23,9 @@ export function ThreadList(props: {
         <div className="connect-list-title">
           <h2>Conversations</h2>
           {props.total ? <span className="connect-count">{props.total}</span> : null}
+          <span className="connect-reconnecting" role="status">
+            {props.reconnecting ? "Reconnecting…" : ""}
+          </span>
         </div>
         <div className="connect-search">
           <svg viewBox="0 0 20 20" aria-hidden="true">

@@ -2,6 +2,13 @@
 
 ## 2026-12-15
 
+### Sao Mai Connect: live updates
+
+- new messages appear the moment the server stores them, in the open conversation and in the list, also while the tab is in the background
+- if the live connection drops, Connect reconnects by itself and reloads what is on screen, so nothing is missed. Meanwhile it checks every 5–8 seconds as before, and shows "Reconnecting…" after 5 seconds
+- while live, the regular checks run once a minute, so an open tab makes far fewer requests
+- needs the backend with `GET /connect/stream`
+
 ### Sao Mai Connect: Facebook tab
 
 - the **Facebook** tab is live beside Zalo, with its own conversations, count and search. Replies go through the Facebook Page; a reply Facebook refuses shows the reason and keeps the draft

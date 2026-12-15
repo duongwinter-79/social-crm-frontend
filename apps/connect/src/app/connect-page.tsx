@@ -5,12 +5,16 @@ import { connectApi, type ConnectChannel } from "@social-crm/api/connect";
 import { CHANNELS } from "./channels";
 import { Conversation } from "./conversation";
 import { initials, threadTitle } from "./format";
+import { useLiveUpdates } from "./live";
 import { LoginScreen } from "./login-screen";
 import { ThreadList } from "./thread-list";
 import "../styles/connect.css";
 
 const THREAD_PAGE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
+/** The live connection delivers changes. Polling is the fallback, and a slow safety net while live. */
+const POLL_MS = 8_000;
+const POLL_LIVE_MS = 60_000;
 
 const LOGOUT_NOTICES: Record<string, string> = {
   idle: "You were signed out after a period of inactivity.",
@@ -70,11 +74,13 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
   // conversation does not close it.
   const [selected, setSelected] = useState<ThreadSummary | null>(null);
 
+  const { live, reconnecting } = useLiveUpdates();
+
   useEffect(() => setThreadLimit(THREAD_PAGE), [query, channel]);
 
   const threads = useQuery({
     queryKey: ["connect-threads", channel, query, threadLimit],
-    refetchInterval: 8000,
+    refetchInterval: live ? POLL_LIVE_MS : POLL_MS,
     // Keep rows on screen while searching or loading more, but never show one
     // channel's conversations under another channel's tab.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === channel ? previous : undefined),
@@ -155,6 +161,7 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
         <ThreadList
           key={channel}
           channelLabel={CHANNELS[channel].label}
+          reconnecting={reconnecting}
           rows={rows}
           total={total}
           loading={threads.isLoading}
@@ -168,7 +175,7 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
           onLoadMore={() => setThreadLimit((value) => value + THREAD_PAGE)}
         />
         {selected ? (
-          <Conversation key={selected.id} thread={selected} isAdmin={props.isAdmin} onBack={() => setSelected(null)} />
+          <Conversation key={selected.id} thread={selected} isAdmin={props.isAdmin} live={live} onBack={() => setSelected(null)} />
         ) : (
           <section className="connect-convo is-empty" aria-label="No conversation selected">
             <div className="connect-placeholder">

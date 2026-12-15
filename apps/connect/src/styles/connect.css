@@ -333,6 +333,12 @@
   color: rgb(var(--crm-slate-600));
 }
 
+.connect-reconnecting {
+  margin-left: auto;
+  font-size: 12px;
+  color: rgb(var(--crm-slate-500));
+}
+
 .connect-search {
   position: relative;
   display: flex;
