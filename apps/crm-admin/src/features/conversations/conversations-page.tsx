@@ -12,9 +12,18 @@ import {
   SectionHeader,
   Select,
   Toolbar,
-  ToolbarActions
+  ToolbarActions,
+  useImeSafeInput
 } from "@social-crm/ui";
-import { useThreadDetailQuery, useThreadMessagesQuery, useThreadsQuery, type MessageRecord, type ThreadSummary } from "@social-crm/api";
+import {
+  useSendZaloMessageMutation,
+  useSessionStore,
+  useThreadDetailQuery,
+  useThreadMessagesQuery,
+  useThreadsQuery,
+  type MessageRecord,
+  type ThreadSummary
+} from "@social-crm/api";
 import { createReturnState, saveRouteScroll, useRestoreRouteScroll, type NavigationReturnState } from "@/app/navigation-state";
 import { applySearchParamUpdates, readPageIndex, readStringOption, type SearchParamValue } from "@/app/search-params";
 import { MessageImageAttachment } from "@/components/message-image-attachment";
@@ -23,6 +32,8 @@ import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
 
 const PAGE_SIZE = 20;
+/** Zalo's text message limit; mirrors ZALO_TEXT_MAX_LENGTH on the backend. */
+const ZALO_TEXT_MAX_LENGTH = 2000;
 const MESSAGE_LIMIT = 50;
 const CHANNEL_OPTIONS = ["zalo", "facebook", "miniapp"] as const;
 const CHANNEL_FILTER_OPTIONS = ["all", ...CHANNEL_OPTIONS] as const;
@@ -263,6 +274,78 @@ function ChevronDownIcon(props: { open: boolean }) {
   );
 }
 
+/**
+ * Admin-only composer that sends a text from the OA to this thread's Zalo user.
+ * The backend derives the recipient from the thread and audits every send;
+ * Zalo's own rejection (e.g. the user hasn't messaged recently) surfaces through
+ * the global request-error toast.
+ */
+function ZaloAdminComposer(props: { threadId: string; copy: CopyFn }) {
+  const [text, setText] = useState("");
+  const sendMutation = useSendZaloMessageMutation();
+  const ime = useImeSafeInput<HTMLTextAreaElement>(text, (event) => setText(event.target.value));
+  const trimmed = text.trim();
+  const canSend = trimmed.length > 0 && !sendMutation.isPending;
+
+  useEffect(() => {
+    setText("");
+  }, [props.threadId]);
+
+  function submit() {
+    if (!canSend) return;
+    sendMutation.mutate(
+      { threadId: props.threadId, text: trimmed },
+      { onSuccess: () => setText("") }
+    );
+  }
+
+  return (
+    <form
+      className="mt-3 flex flex-col gap-2 rounded-[20px] border border-indigo-100 bg-indigo-50/40 p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+        <span className="font-semibold text-indigo-700">
+          {props.copy({ en: "Send as Zalo OA (admin)", vi: "Gửi bằng Zalo OA (quản trị)" })}
+        </span>
+        <span>{text.length}/{ZALO_TEXT_MAX_LENGTH}</span>
+      </div>
+      <textarea
+        className="min-h-20 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+        value={ime.value}
+        maxLength={ZALO_TEXT_MAX_LENGTH}
+        placeholder={props.copy({ en: "Type a message to this Zalo user…", vi: "Nhập tin nhắn gửi người dùng Zalo này…" })}
+        onChange={ime.onChange}
+        onCompositionStart={ime.onCompositionStart}
+        onCompositionEnd={ime.onCompositionEnd}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            submit();
+          }
+        }}
+        disabled={sendMutation.isPending}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-slate-500">
+          {props.copy({
+            en: "Zalo only delivers to users who messaged the OA recently. Ctrl+Enter to send.",
+            vi: "Zalo chỉ gửi được cho người dùng đã nhắn OA gần đây. Ctrl+Enter để gửi."
+          })}
+        </span>
+        <Button type="submit" disabled={!canSend}>
+          {sendMutation.isPending
+            ? props.copy({ en: "Sending…", vi: "Đang gửi…" })
+            : props.copy({ en: "Send", vi: "Gửi" })}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function ConversationDetailPanel(props: {
   selectedThread: ThreadSummary | null;
   expanded: boolean;
@@ -426,6 +509,8 @@ export function ConversationsPage() {
     setDetailExpanded(false);
   }, [selectedThread?.id]);
 
+  const { user } = useSessionStore();
+  const isAdmin = Boolean(user?.roles?.includes("admin"));
   const messagesQuery = useThreadMessagesQuery(selectedThread?.id, {
     offset: 0,
     limit: MESSAGE_LIMIT
@@ -599,6 +684,9 @@ export function ConversationsPage() {
                 />
               )}
             </div>
+            {isAdmin && selectedThread?.channel === "zalo" ? (
+              <ZaloAdminComposer threadId={selectedThread.id} copy={copy} />
+            ) : null}
           </Panel>
         </div>
       </div>

@@ -17,6 +17,8 @@
     "baseUrl": ".",
     "paths": {
       "@social-crm/api": ["packages/api/src/index.ts"],
+      "@social-crm/api/common": ["packages/api/src/common.ts"],
+      "@social-crm/api/connect": ["packages/api/src/connect-client.ts"],
       "@social-crm/ui": ["packages/ui/src/index.ts"]
     }
   }
