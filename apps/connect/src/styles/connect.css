@@ -988,6 +988,157 @@
   color: rgb(var(--crm-indigo-100));
 }
 
+/* Photos, voice messages, videos and files. */
+.connect-photo,
+.connect-player {
+  display: flex;
+  max-width: 320px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.connect-photo-open {
+  display: block;
+  width: fit-content;
+  margin: 0 -6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  padding: 0;
+  cursor: zoom-in;
+}
+
+.connect-photo-open img,
+.connect-player video {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+}
+
+.connect-photo-open.is-sticker img {
+  max-width: 130px;
+  max-height: 130px;
+}
+
+.connect-photo-loading {
+  width: 220px;
+  max-width: 100%;
+  height: 160px;
+  border-radius: 12px;
+}
+
+.connect-player audio {
+  width: 260px;
+  max-width: 100%;
+}
+
+.connect-file {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  text-align: left;
+  color: rgb(var(--crm-slate-900));
+  cursor: pointer;
+}
+
+.connect-file:disabled {
+  cursor: progress;
+}
+
+.connect-file svg {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgb(var(--crm-indigo-50));
+  padding: 8px;
+  fill: rgb(var(--crm-indigo-600));
+}
+
+.connect-file span {
+  min-width: 0;
+}
+
+.connect-file strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.connect-file small,
+.connect-media-action {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-indigo-700));
+}
+
+.connect-media-action {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.connect-row.is-out .connect-file,
+.connect-row.is-out .connect-file small,
+.connect-row.is-out .connect-media-action {
+  color: #fff;
+}
+
+.connect-viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: none;
+  padding: 64px 16px 16px;
+}
+
+.connect-viewer[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connect-viewer::backdrop {
+  background: rgb(15 23 42 / 0.88);
+}
+
+.connect-viewer > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.connect-viewer-bar {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.connect-viewer-bar button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-900));
+  cursor: pointer;
+}
+
 .connect-bubble-meta {
   display: block;
   margin-top: 2px;
@@ -1115,6 +1266,88 @@
   text-align: center;
   font-size: 13px;
   color: rgb(var(--crm-slate-500));
+}
+
+/* What Connect can keep and show, and a note for the customer. */
+.connect-media-note {
+  border-radius: 10px;
+  background: rgb(var(--crm-amber-50));
+  padding: 8px 10px;
+}
+
+.connect-bubble .connect-media-note {
+  font-style: normal;
+  color: rgb(var(--crm-amber-800));
+}
+
+.connect-file-help {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: rgb(var(--crm-slate-600));
+  cursor: pointer;
+}
+
+.connect-file-help-panel {
+  inset: auto 16px 96px auto;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 140px);
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgb(var(--crm-slate-700));
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+
+.connect-file-help-panel h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-file-help-panel ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.connect-file-help-panel p {
+  margin: 14px 0 6px;
+}
+
+.connect-file-help-panel blockquote {
+  margin: 0;
+  border-radius: 10px;
+  background: rgb(var(--crm-slate-100));
+  padding: 8px 12px;
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-file-help-insert {
+  min-height: 36px;
+  margin: 10px 10px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(var(--crm-indigo-600));
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────── */

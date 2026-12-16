@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-16
+
+### Sao Mai Connect: photos and files in the conversation
+
+- photos, GIFs and stickers show in the conversation instead of "Photo (view in the CRM)". Click one to see it large and save it
+- voice messages and videos play in place; files have a **Save** button and keep their own name
+- a file that has expired, could not be loaded, or cannot be shown by the browser (for example an iPhone HEIC photo) says so, with **Try again** or **Save**
+- a file over 50 MB shows a highlighted note that it was not kept and what to do
+- **Photos and files: up to 50 MB** under the reply box explains the limits (size, iPhone photos, voice formats). Customers do not see Connect, so it can also put a ready-made note for them in the reply box; staff send it themselves
+- the conversation stays at the newest message while its photos load
+- needs the backend from the same date, with its migration
+
 ## 2026-12-15
 
 ### Sao Mai Connect: unread messages and notifications

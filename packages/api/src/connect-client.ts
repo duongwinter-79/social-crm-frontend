@@ -4,6 +4,9 @@ import type { ApiEnvelope, MessageListResponse, MessageRecord, ThreadListRespons
 /** Well above the server's own limit for a platform call. Connect then asks what happened. */
 const SEND_TIMEOUT_MS = 30_000;
 
+/** A large video over a slow line. The server itself may first have to fetch it. */
+const MEDIA_TIMEOUT_MS = 180_000;
+
 export type ConnectChannel = "zalo" | "facebook";
 
 /** A message the server has just stored, in either direction. */
@@ -134,6 +137,15 @@ export class ConnectApiClient extends AuthenticatedHttp {
     const response = await this.http.get<Blob>(`/connect/threads/${encodeURIComponent(threadId)}/avatar`, {
       params: { v: version },
       responseType: "blob"
+    });
+    return response.data;
+  }
+
+  /** The photo or file sent in a message. Answers 404 once it is no longer available. */
+  async getMedia(messageId: string): Promise<Blob> {
+    const response = await this.http.get<Blob>(`/interactions/messages/${encodeURIComponent(messageId)}/media`, {
+      responseType: "blob",
+      timeout: MEDIA_TIMEOUT_MS
     });
     return response.data;
   }

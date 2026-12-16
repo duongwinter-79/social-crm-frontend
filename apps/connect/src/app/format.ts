@@ -58,7 +58,8 @@ const NON_TEXT_LABELS: Record<string, string> = {
   gif: "GIF",
   audio: "Voice message",
   video: "Video",
-  link: "Link"
+  link: "Link",
+  contact: "Contact card"
 };
 
 export function nonTextLabel(type: string) {

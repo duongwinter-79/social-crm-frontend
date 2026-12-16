@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ThreadSummary } from "@social-crm/api/common";
 import { connectApi } from "@social-crm/api/connect";
 import { avatarTone, initials, threadTitle } from "./format";
+import { useSeen } from "./use-seen";
 
 /**
  * The contact's photo over their initials. The initials stay while it loads,
@@ -10,23 +11,9 @@ import { avatarTone, initials, threadTitle } from "./format";
  */
 export function Avatar({ thread }: { thread: ThreadSummary }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [seen, setSeen] = useState(false);
   const [broken, setBroken] = useState<string | null>(null);
   const version = thread.avatar ?? null;
-
-  // Only load photos that come into view; the list can be long.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !version || seen) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
-      },
-      { rootMargin: "200px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [version, seen]);
+  const seen = useSeen(ref, version !== null);
 
   // The list and the open conversation share one copy. A new photo has a new version.
   const photo = useQuery({

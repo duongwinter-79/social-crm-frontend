@@ -2,11 +2,11 @@ import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMem
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi, type OutboxItem } from "@social-crm/api/connect";
+import { Attachment } from "./attachment";
 import { Avatar } from "./avatar";
 import { useImeSafeInput } from "@social-crm/ui";
 import { channelOf, type ChannelInfo } from "./channels";
 import {
-  attachmentParts,
   bubbleTime,
   dayKey,
   dayLabel,
@@ -17,6 +17,7 @@ import {
   threadSubtitle,
   threadTitle
 } from "./format";
+import { FileHelp } from "./file-help";
 import { useOutbox } from "./outbox";
 import { useMarkRead } from "./read-state";
 
@@ -99,7 +100,8 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
     if (outbox.items.length > 0 && (outbox.sending || nearBottom.current)) scrollToBottom();
   }, [outbox.items, outbox.sending]);
 
-  // The warning bar or a phone keyboard can shrink the view. Keep the newest message in sight.
+  // The warning bar or a phone keyboard can shrink the view, and a photo grows
+  // when it loads. Keep the newest message in sight.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -107,6 +109,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
       if (nearBottom.current) el.scrollTop = el.scrollHeight;
     });
     observer.observe(el);
+    observer.observe(el.firstElementChild!);
     return () => observer.disconnect();
   }, []);
 
@@ -177,7 +180,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
               <p className="connect-earlier-note">No messages in this conversation yet.</p>
             ) : null}
 
-            <MessageRows messages={ordered} />
+            <MessageRows messages={ordered} channelLabel={channel.label} />
 
             {outbox.items.map((item) => (
               <OutgoingRow
@@ -210,7 +213,9 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
           onSend={outbox.send}
         />
       ) : (
-        <p className="connect-readonly">Read only. Only admins can reply on {channel.label}.</p>
+        <div className="connect-readonly">
+          Read only. Only admins can reply on {channel.label}. <FileHelp channelLabel={channel.label} />
+        </div>
       )}
     </section>
   );
@@ -262,7 +267,7 @@ function OutgoingRow(props: {
   );
 }
 
-function MessageRows(props: { messages: MessageRecord[] }) {
+function MessageRows(props: { messages: MessageRecord[]; channelLabel: string }) {
   const rows: ReactNode[] = [];
   let previous: MessageRecord | null = null;
   let previousDay = "";
@@ -286,7 +291,6 @@ function MessageRows(props: { messages: MessageRecord[] }) {
       );
     } else {
       const outbound = message.direction === "outbound";
-      const attachment = attachmentParts(message);
       const continued =
         !newDay &&
         previous !== null &&
@@ -299,10 +303,7 @@ function MessageRows(props: { messages: MessageRecord[] }) {
             {message.type === "text" ? (
               <p>{message.content}</p>
             ) : (
-              <p className="connect-attachment">
-                {[attachment.label, attachment.detail].filter(Boolean).join(" · ")}
-                <span> (view in the CRM)</span>
-              </p>
+              <Attachment message={message} channelLabel={props.channelLabel} />
             )}
             <span className="connect-bubble-meta">
               {bubbleTime(sentAt)}
@@ -365,6 +366,12 @@ function Composer(props: {
     props.onSend(text);
   }
 
+  /** Add to what is already typed, and leave sending to the person. */
+  function insert(note: string) {
+    setDraft((current) => (current.trim() ? `${current.trimEnd()}\n${note}` : note).slice(0, props.maxLength));
+    area.current?.focus();
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends on desktop. Never while an IME (Vietnamese Telex/VNI) is composing,
     // and never on touch keyboards, where Enter is the only way to add a line.
@@ -397,6 +404,7 @@ function Composer(props: {
       </div>
       <div className="connect-composer-hint">
         <span>{touch ? props.replyWindow : `Enter to send · Shift+Enter for a new line · ${props.replyWindow}`}</span>
+        <FileHelp channelLabel={props.channelLabel} onInsert={insert} />
         {draft.length >= props.maxLength - COUNTER_LAST ? (
           <span className={draft.length >= props.maxLength ? "is-limit" : undefined}>
             {draft.length}/{props.maxLength}
