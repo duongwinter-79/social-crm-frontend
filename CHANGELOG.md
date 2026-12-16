@@ -1,5 +1,63 @@
 # Changelog
 
+## 2026-12-16
+
+### Sao Mai Connect: photos and files in the conversation
+
+- photos, GIFs and stickers show in the conversation instead of "Photo (view in the CRM)". Click one to see it large and save it
+- voice messages and videos play in place; files have a **Save** button and keep their own name
+- a file that has expired, could not be loaded, or cannot be shown by the browser (for example an iPhone HEIC photo) says so, with **Try again** or **Save**
+- a file over 50 MB shows a highlighted note that it was not kept and what to do
+- **Photos and files: up to 50 MB** under the reply box explains the limits (size, iPhone photos, voice formats). Customers do not see Connect, so it can also put a ready-made note for them in the reply box; staff send it themselves
+- the conversation stays at the newest message while its photos load
+- needs the backend from the same date, with its migration
+
+## 2026-12-15
+
+### Sao Mai Connect: unread messages and notifications
+
+- every channel is loaded at sign-in, not only the open tab. The number on a channel tab is now the **unread** conversations; before, it was the total, and only after opening that tab
+- conversations with new messages are bold with a count, and the browser tab shows the number, for example "(2) Sao Mai Connect"
+- **Turn on notifications**: a desktop notification when a customer writes while you are in another tab or program. Clicking it opens the conversation. One per conversation, and it closes once the conversation is read
+- a conversation is read when its newest message is on screen in a window you are using, on all your devices at once
+- notifications need Connect to be open in a computer's browser. They do not work on phones or when Connect is closed
+- needs the backend from the same date, with its migration
+
+### Sao Mai Connect: profile photos
+
+- the conversation list and the open conversation show the contact's Zalo or Facebook photo. The coloured initials stay while it loads and when there is no photo
+- a new contact's photo appears by itself a moment after their first message
+- photos load only when they come into view, and the browser keeps them for a week
+- needs the backend from the same date, with its migration. Zalo photos also need `ENABLE_ZALO_AVATARS` there
+
+### Sao Mai Connect: safe sending, correct order, and a warning when messages stop
+
+- a reply can no longer reach the customer twice: each one gets its own id, and the server never sends the same id again, even after a lost connection or a double retry
+- a reply that fails stays in the conversation with the reason, **Try again** and **Remove**. It no longer goes back into the text box
+- a reply the platform did not answer is marked as not confirmed, because the customer may have it. It settles by itself when the platform reports the message. **Send again** first withdraws it, and sends nothing if it turns out to be delivered
+- the list marks conversations that hold a reply that was not sent
+- messages are shown in the order they were sent, with that time, also when one arrives late. The CRM's conversation views show the same time
+- a bar at the top warns when Facebook messages stop arriving, when access to the Page is lost, or when messages could not be saved, and says what to do meanwhile
+- the newest reply says "Sent". A reply refused because the reply time has passed explains that in plain words instead of the platform's error
+- photos, stickers and files show a plain name instead of "[Image]"; "1 new message" now always goes to the newest message
+- needs the backend from the same date, with its migration
+
+### Sao Mai Connect: live updates
+
+- new messages appear the moment the server stores them, in the open conversation and in the list, also while the tab is in the background
+- if the live connection drops, Connect reconnects by itself and reloads what is on screen, so nothing is missed. Meanwhile it checks every 5–8 seconds as before, and shows "Reconnecting…" after 5 seconds
+- while live, the regular checks run once a minute, so an open tab makes far fewer requests
+- needs the backend with `GET /connect/stream`
+
+### Sao Mai Connect: Facebook tab
+
+- the **Facebook** tab is live beside Zalo, with its own conversations, count and search. Replies go through the Facebook Page; a reply Facebook refuses shows the reason and keeps the draft
+- the reply hint names each channel's limit (Zalo 7 days, Facebook 24 hours)
+- on phones the top bar shows only the logo, so both channel tabs fit
+- new messages show as soon as you return to the Connect tab (Zalo and Facebook); before, they waited for the next check, up to 8 seconds later
+- a sent reply leaves the box at once and shows only as the "Sending…" message; it returns to the box if the send fails. You can type the next reply while one is sending
+- needs the backend from the same date; with Facebook off on the server the tab is empty
+
 ## 2026-11-10 (2)
 
 ### Lead workbench — "Rớt đơn" returns to "Đang ghép đơn" (customer correction)

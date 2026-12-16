@@ -6,7 +6,9 @@ import "./styles/index.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false }
+    // Polling stops while the tab is hidden, so check for new messages as soon as
+    // the tab is shown again instead of waiting for the next poll.
+    queries: { retry: false, refetchOnWindowFocus: true }
   }
 });
 

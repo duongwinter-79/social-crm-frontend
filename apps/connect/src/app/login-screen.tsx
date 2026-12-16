@@ -1,5 +1,5 @@
-import { FormEvent, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { FormEvent, useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { connectApi } from "@social-crm/api/connect";
 import { Button, Input } from "@social-crm/ui";
 import { requestError } from "./format";
@@ -8,6 +8,13 @@ export function LoginScreen(props: { notice?: string | null }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  // What is unread is personal. The next person must not see the last one's.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    queryClient.removeQueries({ queryKey: ["connect-summary"] });
+    queryClient.removeQueries({ queryKey: ["connect-threads"] });
+  }, [queryClient]);
 
   const login = useMutation({
     mutationFn: () => connectApi.login(username.trim(), password),
@@ -31,7 +38,7 @@ export function LoginScreen(props: { notice?: string | null }) {
           <img src="/sao-mai-logo.png" alt="" />
           <div>
             <h1 id="connect-login-title">Sao Mai Connect</h1>
-            <p>Zalo conversations from the Social CRM</p>
+            <p>Customer conversations from the Social CRM</p>
           </div>
         </div>
         {props.notice ? <p className="connect-notice">{props.notice}</p> : null}

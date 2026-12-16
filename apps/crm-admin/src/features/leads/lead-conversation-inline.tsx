@@ -47,7 +47,7 @@ function MessageBubble(props: { message: MessageRecord; formatEnum: (value: stri
                 ) : !props.message.mediaUrl ? (
                     <div className="whitespace-pre-wrap text-sm leading-6 text-slate-800">[Image - no URL]</div>
                 ) : null}
-                <div className="mt-1.5 text-xs text-slate-400">{formatDateTime(props.message.createdAt)}</div>
+                <div className="mt-1.5 text-xs text-slate-400">{formatDateTime(props.message.sentAt ?? props.message.createdAt)}</div>
             </div>
         </div>
     );

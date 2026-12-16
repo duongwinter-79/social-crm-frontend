@@ -35,6 +35,16 @@
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  position: relative;
+  overflow: hidden;
+}
+
+.connect-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .connect-avatar.tone-0 { background: rgb(var(--crm-indigo-100)); color: rgb(var(--crm-indigo-700)); }
@@ -150,10 +160,10 @@
 /* ── App shell: fixed to the viewport, only the panes scroll ────────── */
 
 .connect-app {
-  display: grid;
+  display: flex;
   height: 100vh;
   height: 100dvh;
-  grid-template-rows: auto minmax(0, 1fr);
+  flex-direction: column;
   overflow: hidden;
   background: #fff;
 }
@@ -162,6 +172,7 @@
   display: flex;
   min-width: 0;
   height: 56px;
+  flex: none;
   align-items: center;
   gap: 16px;
   border-bottom: 1px solid rgb(var(--crm-slate-200));
@@ -238,6 +249,56 @@
   color: #fff;
 }
 
+.connect-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.connect-bell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-bell:hover {
+  background: rgb(var(--crm-slate-50));
+}
+
+.connect-bell.is-ask {
+  border-color: rgb(var(--crm-indigo-200));
+  background: rgb(var(--crm-indigo-50));
+  color: rgb(var(--crm-indigo-700));
+}
+
+.connect-bell.is-blocked {
+  cursor: help;
+}
+
+.connect-bell svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.connect-bell-slash {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
 .connect-user {
   display: flex;
   flex: none;
@@ -288,9 +349,35 @@
   background: rgb(var(--crm-slate-50));
 }
 
+.connect-problems {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+  border-bottom: 1px solid rgb(var(--crm-amber-200));
+  background: rgb(var(--crm-amber-50));
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgb(var(--crm-amber-800));
+}
+
+.connect-problems svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  fill: currentColor;
+}
+
+.connect-problems p {
+  margin: 0;
+}
+
 .connect-main {
   display: grid;
   min-height: 0;
+  flex: 1;
   grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
 }
 
@@ -331,6 +418,12 @@
   font-size: 12px;
   font-weight: 600;
   color: rgb(var(--crm-slate-600));
+}
+
+.connect-reconnecting {
+  margin-left: auto;
+  font-size: 12px;
+  color: rgb(var(--crm-slate-500));
 }
 
 .connect-search {
@@ -470,6 +563,45 @@
   white-space: nowrap;
   font-size: 13px;
   color: rgb(var(--crm-slate-500));
+}
+
+.connect-preview-line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.connect-preview-line .connect-preview {
+  flex: 1;
+}
+
+.connect-unread {
+  flex: none;
+  min-width: 18px;
+  border-radius: 999px;
+  background: rgb(var(--crm-indigo-600));
+  padding: 1px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.connect-thread-row.is-unread .connect-thread-top strong {
+  font-weight: 800;
+}
+
+.connect-thread-row.is-unread .connect-preview {
+  font-weight: 600;
+  color: rgb(var(--crm-slate-800));
+}
+
+.connect-unsent-tag {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--crm-rose-700));
 }
 
 .connect-thread-row.is-selected .connect-thread-top strong {
@@ -762,6 +894,87 @@
   color: #fff;
 }
 
+/* A reply that did not go through: the bubble, the reason and what to do. */
+.connect-outgoing {
+  display: flex;
+  max-width: min(72%, 560px);
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.connect-outgoing .connect-bubble {
+  max-width: 100%;
+}
+
+.connect-row.is-unsent .connect-bubble {
+  border-color: rgb(var(--crm-slate-300));
+  background: rgb(var(--crm-slate-100));
+}
+
+.connect-row.is-unsent .connect-bubble p {
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-row.is-unsent .connect-bubble .connect-bubble-meta {
+  color: rgb(var(--crm-slate-500));
+}
+
+.connect-unsent-note {
+  max-width: 380px;
+  margin-top: 6px;
+}
+
+.connect-unsent-note p {
+  margin: 0;
+  text-align: right;
+  text-wrap: pretty;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-unsent-note strong {
+  display: block;
+  color: rgb(var(--crm-rose-700));
+}
+
+.connect-unsent-note.is-unconfirmed strong {
+  color: rgb(var(--crm-amber-800));
+}
+
+.connect-unsent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.connect-unsent-actions button {
+  min-height: 34px;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-700));
+  cursor: pointer;
+}
+
+.connect-unsent-actions button:first-child {
+  border-color: rgb(var(--crm-indigo-200));
+  color: rgb(var(--crm-indigo-700));
+}
+
+.connect-unsent-actions button:hover {
+  background: rgb(var(--crm-slate-50));
+}
+
+.connect-unsent-actions button:disabled {
+  color: rgb(var(--crm-slate-400));
+  cursor: default;
+}
+
 .connect-attachment {
   font-style: italic;
 }
@@ -773,6 +986,157 @@
 
 .connect-row.is-out .connect-attachment span {
   color: rgb(var(--crm-indigo-100));
+}
+
+/* Photos, voice messages, videos and files. */
+.connect-photo,
+.connect-player {
+  display: flex;
+  max-width: 320px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.connect-photo-open {
+  display: block;
+  width: fit-content;
+  margin: 0 -6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  padding: 0;
+  cursor: zoom-in;
+}
+
+.connect-photo-open img,
+.connect-player video {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+}
+
+.connect-photo-open.is-sticker img {
+  max-width: 130px;
+  max-height: 130px;
+}
+
+.connect-photo-loading {
+  width: 220px;
+  max-width: 100%;
+  height: 160px;
+  border-radius: 12px;
+}
+
+.connect-player audio {
+  width: 260px;
+  max-width: 100%;
+}
+
+.connect-file {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  text-align: left;
+  color: rgb(var(--crm-slate-900));
+  cursor: pointer;
+}
+
+.connect-file:disabled {
+  cursor: progress;
+}
+
+.connect-file svg {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgb(var(--crm-indigo-50));
+  padding: 8px;
+  fill: rgb(var(--crm-indigo-600));
+}
+
+.connect-file span {
+  min-width: 0;
+}
+
+.connect-file strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.connect-file small,
+.connect-media-action {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-indigo-700));
+}
+
+.connect-media-action {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.connect-row.is-out .connect-file,
+.connect-row.is-out .connect-file small,
+.connect-row.is-out .connect-media-action {
+  color: #fff;
+}
+
+.connect-viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: none;
+  padding: 64px 16px 16px;
+}
+
+.connect-viewer[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connect-viewer::backdrop {
+  background: rgb(15 23 42 / 0.88);
+}
+
+.connect-viewer > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.connect-viewer-bar {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.connect-viewer-bar button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-900));
+  cursor: pointer;
 }
 
 .connect-bubble-meta {
@@ -815,24 +1179,6 @@
   border-top: 1px solid rgb(var(--crm-slate-200));
   background: #fff;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-}
-
-.connect-composer-alert {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0 auto 8px;
-  max-width: 860px;
-}
-
-.connect-composer-alert button {
-  border: 0;
-  background: transparent;
-  font-size: 18px;
-  line-height: 1;
-  color: inherit;
-  cursor: pointer;
 }
 
 .connect-composer-box {
@@ -922,6 +1268,88 @@
   color: rgb(var(--crm-slate-500));
 }
 
+/* What Connect can keep and show, and a note for the customer. */
+.connect-media-note {
+  border-radius: 10px;
+  background: rgb(var(--crm-amber-50));
+  padding: 8px 10px;
+}
+
+.connect-bubble .connect-media-note {
+  font-style: normal;
+  color: rgb(var(--crm-amber-800));
+}
+
+.connect-file-help {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: rgb(var(--crm-slate-600));
+  cursor: pointer;
+}
+
+.connect-file-help-panel {
+  inset: auto 16px 96px auto;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 140px);
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgb(var(--crm-slate-700));
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+
+.connect-file-help-panel h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-file-help-panel ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.connect-file-help-panel p {
+  margin: 14px 0 6px;
+}
+
+.connect-file-help-panel blockquote {
+  margin: 0;
+  border-radius: 10px;
+  background: rgb(var(--crm-slate-100));
+  padding: 8px 12px;
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-file-help-insert {
+  min-height: 36px;
+  margin: 10px 10px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(var(--crm-indigo-600));
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
 /* ── Responsive ─────────────────────────────────────────────────────── */
 
 @media (max-width: 1023px) {
@@ -929,7 +1357,8 @@
     grid-template-columns: 280px minmax(0, 1fr);
   }
 
-  .connect-user-name {
+  .connect-user-name,
+  .connect-bell:not(.is-ask) span {
     display: none;
   }
 }
@@ -941,15 +1370,28 @@
     padding: 0 12px;
   }
 
+  /* The logo alone names the app here, so every channel tab fits. */
+  .connect-topbar-brand span {
+    display: none;
+  }
+
   .connect-channels {
+    flex: 1;
+    overflow-x: auto;
     padding-left: 10px;
+    scrollbar-width: none;
+  }
+
+  .connect-channel {
+    flex: none;
   }
 
   .connect-channel.is-soon {
     display: none;
   }
 
-  .connect-user-avatar {
+  .connect-user-avatar,
+  .connect-bell span {
     display: none;
   }
 
@@ -1001,7 +1443,8 @@
     padding: 12px 12px 10px;
   }
 
-  .connect-bubble {
+  .connect-bubble,
+  .connect-outgoing {
     max-width: 85%;
   }
 

@@ -319,6 +319,10 @@ export interface MessageRecord {
   thumbnailUrl?: string | null;
   rawPayload?: Record<string, unknown> | null;
   externalId?: string | null;
+  /** When the platform says it was sent. Conversations sort by this. */
+  sentAt?: string;
+  /** Live events only: the Connect reply this message came from. */
+  clientId?: string;
   aiScannedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -372,6 +376,12 @@ export interface ThreadSummary extends Thread {
   lastMessage?: MessageRecord | null;
   messageCount: number;
   unscannedTextCount: number;
+  /** Connect replies that failed or were never confirmed. */
+  unsentCount?: number;
+  /** Customer messages the signed-in person has not read. Only in Connect's lists. */
+  unreadCount?: number;
+  /** Version of the contact's photo. Null when there is none. Only in Connect's lists. */
+  avatar?: string | null;
 }
 
 export interface ThreadListResponse {

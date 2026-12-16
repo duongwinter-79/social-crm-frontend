@@ -1,33 +1,41 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
-import { connectApi } from "@social-crm/api/connect";
+import { connectApi, type OutboxItem } from "@social-crm/api/connect";
+import { Attachment } from "./attachment";
+import { Avatar } from "./avatar";
 import { useImeSafeInput } from "@social-crm/ui";
+import { channelOf, type ChannelInfo } from "./channels";
 import {
-  avatarTone,
   bubbleTime,
   dayKey,
   dayLabel,
   fullTime,
-  initials,
+  messageTime,
   nonTextLabel,
   requestError,
   threadSubtitle,
   threadTitle
 } from "./format";
+import { FileHelp } from "./file-help";
+import { useOutbox } from "./outbox";
+import { useMarkRead } from "./read-state";
 
 const PAGE_SIZE = 50;
-/** Polling re-reads the whole window every 5 s, so keep it bounded. Older history lives in the CRM. */
+/** New messages arrive live. Polling is the fallback, and a slow safety net while live. */
+const POLL_MS = 5_000;
+const POLL_LIVE_MS = 60_000;
+/** Polling re-reads the whole window, so keep it bounded. Older history lives in the CRM. */
 const MAX_WINDOW = 300;
-const ZALO_TEXT_MAX_LENGTH = 2000;
-const COUNTER_FROM = 1500;
+/** Show the character counter for the last stretch before the limit. */
+const COUNTER_LAST = 500;
 const NEAR_BOTTOM_PX = 96;
 const CRM_APP_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_CRM_APP_URL) || "http://localhost:5173";
 
-export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; onBack: () => void }) {
+export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; live: boolean; onBack: () => void }) {
   const { thread } = props;
-  const queryClient = useQueryClient();
+  const channel = channelOf(thread);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [unseen, setUnseen] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -38,7 +46,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
 
   const messages = useQuery({
     queryKey: ["connect-messages", thread.id, limit],
-    refetchInterval: 5000,
+    refetchInterval: props.live ? POLL_LIVE_MS : POLL_MS,
     placeholderData: keepPreviousData,
     queryFn: () => connectApi.listThreadMessages(thread.id, { offset: 0, limit })
   });
@@ -47,18 +55,15 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
   const total = messages.data?.total ?? 0;
   const hasEarlier = total > ordered.length;
 
-  const send = useMutation({
-    mutationFn: (text: string) => connectApi.sendZaloMessage({ threadId: thread.id, text }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["connect-messages", thread.id] });
-      void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
-    }
-  });
+  const outbox = useOutbox({ threadId: thread.id, channel: channel.id, live: props.live, messages: ordered });
 
-  function scrollToBottom(behavior: ScrollBehavior = "auto") {
+  useMarkRead({ threadId: thread.id, channel: channel.id, messages: ordered, atNewest: () => nearBottom.current, unseen });
+
+  function scrollToBottom() {
     const el = scroller.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
+    // At once: a smooth scroll can stop short when the list changes or the tab is hidden.
+    el.scrollTop = el.scrollHeight;
     nearBottom.current = true;
     setUnseen(0);
   }
@@ -90,9 +95,23 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
     lastRenderedId.current = newest.id;
   }, [ordered]);
 
+  // A reply just sent, or one that grew a notice, stays in view.
   useLayoutEffect(() => {
-    if (send.isPending) scrollToBottom();
-  }, [send.isPending]);
+    if (outbox.items.length > 0 && (outbox.sending || nearBottom.current)) scrollToBottom();
+  }, [outbox.items, outbox.sending]);
+
+  // The warning bar or a phone keyboard can shrink the view, and a photo grows
+  // when it loads. Keep the newest message in sight.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (nearBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    observer.observe(el.firstElementChild!);
+    return () => observer.disconnect();
+  }, []);
 
   function onScroll() {
     const el = scroller.current;
@@ -122,9 +141,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
             <path d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" />
           </svg>
         </button>
-        <span className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
-          {initials(title)}
-        </span>
+        <Avatar key={thread.id} thread={thread} />
         <div className="connect-convo-title">
           <h2>{title}</h2>
           <p>{threadSubtitle(thread)}</p>
@@ -163,21 +180,24 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
               <p className="connect-earlier-note">No messages in this conversation yet.</p>
             ) : null}
 
-            <MessageRows messages={ordered} />
+            <MessageRows messages={ordered} channelLabel={channel.label} />
 
-            {send.isPending && typeof send.variables === "string" ? (
-              <div className="connect-row is-out is-pending">
-                <div className="connect-bubble">
-                  <p>{send.variables}</p>
-                  <span className="connect-bubble-meta">Sending…</span>
-                </div>
-              </div>
-            ) : null}
+            {outbox.items.map((item) => (
+              <OutgoingRow
+                key={item.clientId}
+                item={item}
+                channel={channel}
+                canAct={props.isAdmin}
+                canRetry={!outbox.sending}
+                onRetry={() => void outbox.retry(item)}
+                onRemove={() => outbox.remove(item)}
+              />
+            ))}
           </div>
         </div>
 
         {unseen > 0 ? (
-          <button type="button" className="connect-jump" onClick={() => scrollToBottom("smooth")}>
+          <button type="button" className="connect-jump" onClick={scrollToBottom}>
             {unseen === 1 ? "1 new message" : `${unseen} new messages`} ↓
           </button>
         ) : null}
@@ -186,35 +206,87 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; o
       {props.isAdmin ? (
         <Composer
           key={thread.id}
-          sending={send.isPending}
-          error={send.isError ? requestError(send.error) : null}
-          onDismissError={() => send.reset()}
-          onSend={(text, done) => send.mutate(text, { onSuccess: done })}
+          channelLabel={channel.label}
+          maxLength={channel.textMaxLength}
+          replyWindow={channel.replyWindow}
+          sending={outbox.sending}
+          onSend={outbox.send}
         />
       ) : (
-        <p className="connect-readonly">Read only. Only admins can reply on Zalo, the same as in the CRM.</p>
+        <div className="connect-readonly">
+          Read only. Only admins can reply on {channel.label}. <FileHelp channelLabel={channel.label} />
+        </div>
       )}
     </section>
   );
 }
 
-function MessageRows(props: { messages: MessageRecord[] }) {
+/** A reply that is not a message yet: on its way, refused, or without a clear answer. */
+function OutgoingRow(props: {
+  item: OutboxItem;
+  channel: ChannelInfo;
+  canAct: boolean;
+  canRetry: boolean;
+  onRetry: () => void;
+  onRemove: () => void;
+}) {
+  const { item } = props;
+  const failed = item.status === "failed";
+  const unconfirmed = item.status === "unconfirmed";
+  const { label, windowClosed } = props.channel;
+  const error = item.error ?? "";
+  return (
+    <div className={`connect-row is-out ${failed || unconfirmed ? "is-unsent" : "is-pending"}`}>
+      <div className="connect-outgoing">
+        <div className="connect-bubble" title={fullTime(item.attemptedAt)}>
+          <p>{item.text}</p>
+          <span className="connect-bubble-meta">{failed || unconfirmed ? bubbleTime(item.attemptedAt) : "Sending…"}</span>
+        </div>
+        {failed || unconfirmed ? (
+          <div className={`connect-unsent-note${unconfirmed ? " is-unconfirmed" : ""}`}>
+            <p role="alert">
+              <strong>{failed ? "Not sent" : "Not sure this was delivered"}</strong>
+              {failed
+                ? windowClosed.pattern.test(error) ? windowClosed.reason : error
+                : `Check the chat on ${label} before you send it again, so the customer doesn't get it twice.`}
+            </p>
+            {props.canAct ? (
+              <span className="connect-unsent-actions">
+                <button type="button" onClick={props.onRetry} disabled={!props.canRetry}>
+                  {failed ? "Try again" : "Send again"}
+                </button>
+                <button type="button" onClick={props.onRemove}>
+                  Remove
+                </button>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function MessageRows(props: { messages: MessageRecord[]; channelLabel: string }) {
   const rows: ReactNode[] = [];
   let previous: MessageRecord | null = null;
+  let previousDay = "";
+  const last = props.messages[props.messages.length - 1];
   for (const message of props.messages) {
-    const day = dayKey(message.createdAt);
-    const newDay = !previous || dayKey(previous.createdAt) !== day;
+    const sentAt = message.sentAt ?? message.createdAt;
+    const day = dayKey(sentAt);
+    const newDay = day !== previousDay;
     if (newDay) {
       rows.push(
         <div key={`day-${day}-${message.id}`} className="connect-day" role="separator">
-          <span>{dayLabel(message.createdAt)}</span>
+          <span>{dayLabel(sentAt)}</span>
         </div>
       );
     }
     if (message.type === "event") {
       rows.push(
         <p key={message.id} className="connect-event" data-message-id={message.id}>
-          {message.content?.trim() || "Zalo event"} · {bubbleTime(message.createdAt)}
+          {message.content?.trim() || nonTextLabel("event")} · {bubbleTime(sentAt)}
         </p>
       );
     } else {
@@ -224,25 +296,25 @@ function MessageRows(props: { messages: MessageRecord[] }) {
         previous !== null &&
         previous.type !== "event" &&
         previous.direction === message.direction &&
-        Math.abs(new Date(message.createdAt ?? 0).getTime() - new Date(previous.createdAt ?? 0).getTime()) < 5 * 60_000;
+        Math.abs(messageTime(message) - messageTime(previous)) < 5 * 60_000;
       rows.push(
         <div key={message.id} data-message-id={message.id} className={`connect-row${outbound ? " is-out" : ""}${continued ? " is-cont" : ""}`}>
-          <div className="connect-bubble" title={fullTime(message.createdAt)}>
+          <div className="connect-bubble" title={fullTime(sentAt)}>
             {message.type === "text" ? (
               <p>{message.content}</p>
             ) : (
-              <p className="connect-attachment">
-                {nonTextLabel(message.type)}
-                {message.content?.trim() ? ` · ${message.content.trim()}` : ""}
-                <span> (view in the CRM)</span>
-              </p>
+              <Attachment message={message} channelLabel={props.channelLabel} />
             )}
-            <span className="connect-bubble-meta">{bubbleTime(message.createdAt)}</span>
+            <span className="connect-bubble-meta">
+              {bubbleTime(sentAt)}
+              {outbound && message === last ? " · Sent" : ""}
+            </span>
           </div>
         </div>
       );
     }
     previous = message;
+    previousDay = day;
   }
   return <>{rows}</>;
 }
@@ -260,10 +332,11 @@ function MessagesSkeleton() {
 }
 
 function Composer(props: {
+  channelLabel: string;
+  maxLength: number;
+  replyWindow: string;
   sending: boolean;
-  error: string | null;
-  onDismissError: () => void;
-  onSend: (text: string, done: () => void) => void;
+  onSend: (text: string) => void;
 }) {
   const [draft, setDraft] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
@@ -287,10 +360,16 @@ function Composer(props: {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     if (!canSend) return;
-    props.onSend(text, () => {
-      setDraft("");
-      area.current?.focus();
-    });
+    // The text moves to the conversation, which also shows it if the send fails.
+    setDraft("");
+    area.current?.focus();
+    props.onSend(text);
+  }
+
+  /** Add to what is already typed, and leave sending to the person. */
+  function insert(note: string) {
+    setDraft((current) => (current.trim() ? `${current.trimEnd()}\n${note}` : note).slice(0, props.maxLength));
+    area.current?.focus();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -304,27 +383,18 @@ function Composer(props: {
 
   return (
     <form className="connect-composer" onSubmit={submit}>
-      {props.error ? (
-        <div className="connect-alert connect-composer-alert" role="alert">
-          <span>{props.error}</span>
-          <button type="button" onClick={props.onDismissError} aria-label="Dismiss error">
-            ×
-          </button>
-        </div>
-      ) : null}
       <div className="connect-composer-box">
         <textarea
           ref={area}
           rows={1}
-          maxLength={ZALO_TEXT_MAX_LENGTH}
+          maxLength={props.maxLength}
           value={ime.value}
           onChange={ime.onChange}
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={onKeyDown}
-          placeholder="Reply on Zalo…"
-          aria-label="Reply on Zalo"
-          readOnly={props.sending}
+          placeholder={`Reply on ${props.channelLabel}…`}
+          aria-label={`Reply on ${props.channelLabel}`}
         />
         <button type="submit" className="connect-send" disabled={!canSend} aria-label="Send">
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -333,10 +403,11 @@ function Composer(props: {
         </button>
       </div>
       <div className="connect-composer-hint">
-        <span>{touch ? "Zalo only delivers to people who messaged the OA in the last 7 days." : "Enter to send · Shift+Enter for a new line"}</span>
-        {draft.length >= COUNTER_FROM ? (
-          <span className={draft.length >= ZALO_TEXT_MAX_LENGTH ? "is-limit" : undefined}>
-            {draft.length}/{ZALO_TEXT_MAX_LENGTH}
+        <span>{touch ? props.replyWindow : `Enter to send · Shift+Enter for a new line · ${props.replyWindow}`}</span>
+        <FileHelp channelLabel={props.channelLabel} onInsert={insert} />
+        {draft.length >= props.maxLength - COUNTER_LAST ? (
+          <span className={draft.length >= props.maxLength ? "is-limit" : undefined}>
+            {draft.length}/{props.maxLength}
           </span>
         ) : null}
       </div>

@@ -1,7 +1,10 @@
 import type { ThreadSummary } from "@social-crm/api/common";
-import { avatarTone, initials, listTime, messagePreview, requestError, threadTitle } from "./format";
+import { Avatar } from "./avatar";
+import { listTime, messagePreview, requestError, threadTitle } from "./format";
 
 export function ThreadList(props: {
+  channelLabel: string;
+  reconnecting: boolean;
   rows: ThreadSummary[];
   total: number;
   loading: boolean;
@@ -21,6 +24,9 @@ export function ThreadList(props: {
         <div className="connect-list-title">
           <h2>Conversations</h2>
           {props.total ? <span className="connect-count">{props.total}</span> : null}
+          <span className="connect-reconnecting" role="status">
+            {props.reconnecting ? "Reconnecting…" : ""}
+          </span>
         </div>
         <div className="connect-search">
           <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -53,23 +59,31 @@ export function ThreadList(props: {
           {rows.map((thread) => {
             const title = threadTitle(thread);
             const selected = thread.id === props.selectedId;
+            const unread = thread.unreadCount ?? 0;
             return (
               <li key={thread.id}>
                 <button
                   type="button"
-                  className={`connect-thread-row${selected ? " is-selected" : ""}`}
+                  className={`connect-thread-row${selected ? " is-selected" : ""}${unread ? " is-unread" : ""}`}
                   aria-current={selected ? "true" : undefined}
                   onClick={() => props.onSelect(thread)}
                 >
-                  <span className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
-                    {initials(title)}
-                  </span>
+                  <Avatar thread={thread} />
                   <span className="connect-thread-copy">
                     <span className="connect-thread-top">
                       <strong>{title}</strong>
                       <time dateTime={thread.lastMessageAt ?? undefined}>{listTime(thread.lastMessageAt)}</time>
                     </span>
-                    <span className="connect-preview">{messagePreview(thread.lastMessage)}</span>
+                    <span className="connect-preview-line">
+                      <span className="connect-preview">{messagePreview(thread.lastMessage)}</span>
+                      {thread.unsentCount ? <span className="connect-unsent-tag">Reply not sent</span> : null}
+                      {unread ? (
+                        <span className="connect-unread">
+                          {unread > 99 ? "99+" : unread}
+                          <span className="connect-sr-only"> unread</span>
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -79,11 +93,11 @@ export function ThreadList(props: {
 
         {!props.loading && !props.error && rows.length === 0 ? (
           <div className="connect-list-empty">
-            <strong>{search.trim() ? "No matches" : "No Zalo conversations yet"}</strong>
+            <strong>{search.trim() ? "No matches" : `No ${props.channelLabel} conversations yet`}</strong>
             <span>
               {search.trim()
                 ? `Nothing matches “${search.trim()}”. Try a name or the last digits of a phone number.`
-                : "New Zalo messages appear here as soon as the CRM receives them."}
+                : `New ${props.channelLabel} messages appear here as soon as the CRM receives them.`}
             </span>
           </div>
         ) : null}
