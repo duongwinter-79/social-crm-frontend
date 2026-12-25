@@ -2,6 +2,14 @@
 
 ## 2026-12-25
 
+### Sao Mai Connect: AI comparison
+
+Needs the backend from the same date.
+
+- **AI comparison** at the top of a conversation shows what the AI read in the chat next to the CRM, with the message that says it
+- what needs checking comes first: a value that differs from the CRM, chats that gave different values, or a phone number another lead already has
+- it changes nothing. **Open lead in CRM** is where a value is corrected or verified
+
 ### Quick replies, unread filter, order progress and notifications
 
 Needs the backend from the same date, with its migration. Deploy that first.

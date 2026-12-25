@@ -17,6 +17,7 @@ import {
   threadSubtitle,
   threadTitle
 } from "./format";
+import { ComparisonPanel } from "./comparison-panel";
 import { FileHelp } from "./file-help";
 import { addToDraft } from "./quick-replies";
 import { QuickRepliesPanel } from "./quick-replies-panel";
@@ -149,6 +150,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
           <h2>{title}</h2>
           <p>{threadSubtitle(thread)}</p>
         </div>
+        {leadId ? <ComparisonPanel key={thread.id} threadId={thread.id} leadUrl={`${CRM_APP_URL}/leads/${leadId}`} crmUrl={CRM_APP_URL} /> : null}
         {leadId ? (
           <a className="connect-crm-link" href={`${CRM_APP_URL}/leads/${leadId}`} target="_blank" rel="noopener noreferrer">
             <span className="connect-crm-link-long">Open lead in CRM</span>

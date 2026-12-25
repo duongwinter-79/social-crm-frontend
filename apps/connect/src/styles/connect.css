@@ -839,6 +839,98 @@
   display: none;
 }
 
+button.connect-crm-link {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Looks like the quick replies, but opens under its button. */
+.connect-quick.connect-compare {
+  inset: 128px 16px auto auto;
+  max-height: calc(100dvh - 160px);
+}
+
+.connect-compare-rows {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-compare-rows > li {
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.connect-compare-rows > li.is-check {
+  border-color: rgb(var(--crm-amber-200));
+  background: rgb(var(--crm-amber-50));
+}
+
+.connect-compare-rows h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-compare-rows dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  margin: 2px 0 0;
+}
+
+.connect-compare-rows dt {
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-compare-rows dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.connect-compare-rows dd strong {
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-compare-rows dd span {
+  font-size: 13px;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-compare-rows blockquote {
+  margin: 8px 0 0;
+  border-left: 3px solid rgb(var(--crm-slate-300));
+  padding-left: 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.connect-compare-rows blockquote footer {
+  font-size: 13px;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-compare-rows p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-compare-rows .is-check p.is-warning {
+  color: rgb(var(--crm-amber-800));
+}
+
+.connect-compare-rows p a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .connect-messages-wrap {
   position: relative;
   display: flex;
@@ -1688,6 +1780,11 @@ button.connect-quick-text:hover {
 
   .connect-quick-close {
     width: 44px;
+  }
+
+  .connect-quick.connect-compare {
+    inset: 68px 16px auto auto;
+    max-height: calc(100dvh - 84px);
   }
 
   /* The two links share a line, with the hint on its own below them. */

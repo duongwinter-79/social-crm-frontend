@@ -49,6 +49,29 @@ export interface ChannelSummary {
 }
 
 /** A ready-made reply. Personal: the server only ever returns the signed-in person's own. */
+export interface ComparisonField {
+  field: string;
+  /** What the AI read in the chat. */
+  chat: unknown;
+  confidence: "high" | "medium" | "low";
+  /** What the CRM holds. */
+  file: unknown;
+  /** A person verified what the CRM holds. */
+  confirmed: boolean;
+  state: "same" | "different" | "missing";
+  /** Other values the AI read in this person's chats before. */
+  earlier: unknown[];
+  /** Messages that state the value. Empty when the AI had to interpret. */
+  lines: Array<{ messageId: string; text: string; sentAt: string; channel: string; here: boolean }>;
+  duplicateLeadId: string | null;
+}
+
+export interface Comparison {
+  fields: ComparisonField[];
+  /** Messages here that the AI has not read yet. */
+  unreadByAi: number;
+}
+
 export interface QuickReply {
   id: string;
   title: string;
@@ -100,6 +123,14 @@ export class ConnectApiClient extends AuthenticatedHttp {
   /** Archived ones included. */
   async listQuickReplies(): Promise<QuickReply[]> {
     const response = await this.http.get<ApiEnvelope<QuickReply[]> | QuickReply[]>("/connect/quick-replies");
+    return unwrapEnvelope(response.data);
+  }
+
+  /** What the AI read in the chats, next to what the CRM holds. */
+  async getComparison(threadId: string): Promise<Comparison> {
+    const response = await this.http.get<ApiEnvelope<Comparison> | Comparison>(
+      `/connect/threads/${encodeURIComponent(threadId)}/comparison`
+    );
     return unwrapEnvelope(response.data);
   }
 
