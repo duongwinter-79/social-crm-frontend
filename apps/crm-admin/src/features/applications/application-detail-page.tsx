@@ -1582,10 +1582,11 @@ function LeadSuggestionRow(props: {
           {[
             props.lead.phone ?? copy({ en: "No phone", vi: "Chưa có SĐT" }),
             props.lead.status ?? null,
+            props.lead.archived ? copy({ en: "archived, ask an admin to restore it first", vi: "đang lưu trữ, cần quản trị viên khôi phục trước" }) : null,
           ].filter(Boolean).join(" · ")}
         </div>
       </div>
-      <Button size="sm" onClick={props.onPick} disabled={props.disabled}>
+      <Button size="sm" onClick={props.onPick} disabled={props.disabled || props.lead.archived}>
         {copy({ en: "Use this lead", vi: "Chọn ứng viên này" })}
       </Button>
     </div>

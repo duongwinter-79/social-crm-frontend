@@ -42,6 +42,7 @@ import {
   type LeadDetailsBlockId
 } from "@/templates/lead-details-layout";
 import { DossierModal } from "./dossier-modal";
+import { LeadArchiveDialog, LeadArchivedNotice } from "./lead-archive";
 import { FormChuanEntryPanel } from "./form-chuan-entry-panel";
 import { useI18n } from "../../i18n";
 import { UiText } from "@/ui-text/ui-text";
@@ -150,6 +151,7 @@ export function LeadWorkbenchPage() {
   // operator rarely needs to open it at all.
   const [aiVisible, setAiVisible] = useState(false);
   const [dossierOpen, setDossierOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [qualificationForm, setQualificationForm] = useState({
     birthYear: "",
@@ -601,7 +603,9 @@ export function LeadWorkbenchPage() {
         </InfoStrip>
       ) : null}
 
-      {canTransitionLeadStatus || (transitionsQuery.data?.blocked ?? []).length ? (
+      {lead.archivedAt ? <LeadArchivedNotice lead={lead} onRestore={() => setArchiveOpen(true)} /> : null}
+
+      {!lead.archivedAt && (canTransitionLeadStatus || (transitionsQuery.data?.blocked ?? []).length) ? (
       <section className="rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-3" data-crm-component="lead-next-step">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
@@ -672,7 +676,16 @@ export function LeadWorkbenchPage() {
       </section>
       ) : null}
 
-      {disqualifyDraft !== null ? (
+      {isAdmin && !lead.archivedAt ? (
+        <details>
+          <summary className="w-fit cursor-pointer rounded-lg px-1 text-sm font-semibold text-slate-700">{copy({ en: "Lead actions", vi: "Thao tác hồ sơ" })}</summary>
+          <div className="mt-2">
+            <Button variant="secondary" size="sm" onClick={() => setArchiveOpen(true)}>{copy({ en: "Archive lead", vi: "Lưu trữ hồ sơ" })}</Button>
+          </div>
+        </details>
+      ) : null}
+
+      {disqualifyDraft !== null && !lead.archivedAt ? (
         <InfoStrip className="border-rose-300 bg-rose-50 text-rose-900">
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-2">
@@ -767,7 +780,7 @@ export function LeadWorkbenchPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={restoreLead.isPending || !lead.previousStatus}
+                  disabled={restoreLead.isPending || !lead.previousStatus || Boolean(lead.archivedAt)}
                   onClick={() => restoreLead.mutate(leadId)}
                 >
                   {restoreLead.isPending
@@ -814,6 +827,7 @@ export function LeadWorkbenchPage() {
         }))}
       />
 
+      {archiveOpen ? <LeadArchiveDialog lead={lead} onClose={() => setArchiveOpen(false)} /> : null}
       {dossierOpen ? (
         <DossierModal
           name={getLeadDisplayName(lead)}

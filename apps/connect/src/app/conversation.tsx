@@ -161,6 +161,12 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
           </a>
         ) : null}
       </header>
+      {thread.lead?.archivedDuplicateOfId ? (
+        <p className="connect-duplicate-note">
+          This lead is archived as a duplicate.{" "}
+          <a href={`${CRM_APP_URL}/leads/${thread.lead.archivedDuplicateOfId}`} target="_blank" rel="noopener noreferrer">Open the main lead in CRM</a>
+        </p>
+      ) : null}
 
       <div className="connect-messages-wrap">
         <div className="connect-messages" ref={scroller} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions">

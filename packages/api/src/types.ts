@@ -328,6 +328,8 @@ export interface MessageRecord {
   updatedAt?: string;
 }
 
+export type LeadArchiveReason = "mistake" | "inactive" | "duplicate";
+
 export interface Lead {
   id: string;
   /** Channel identity name — primary header in UI (Zalo display_name or "Zalo:<id>" fallback). */
@@ -361,6 +363,13 @@ export interface Lead {
   disqualifiedByUsername?: string | null;
   disqualifiedReason?: string | null;
   previousStatus?: string | null;
+  // Archive. Set only while the lead is out of the working lists.
+  archivedAt?: string | null;
+  archivedByUsername?: string | null;
+  archivedReason?: LeadArchiveReason | null;
+  archivedNote?: string | null;
+  /** The main lead, when this one is archived as a duplicate. */
+  archivedDuplicateOfId?: string | null;
   verifiedKeys?: string[] | null;
   /** Last FORM CHUẨN export (ISO). */
   formExportedAt?: string | null;
@@ -945,6 +954,7 @@ export interface FormStandardLeadSuggestion {
   displayName: string | null;
   phone: string | null;
   status: string | null;
+  archived?: boolean;
 }
 
 /**

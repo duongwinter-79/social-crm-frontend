@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { AiSuggestion, ImportRowDedupStatus, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { AiSuggestion, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -230,6 +230,8 @@ export function useLeadsQuery(params: {
   dateTo?: string;
   hidePlaceholderNames?: boolean;
   awaitingSignature?: boolean;
+  archived?: boolean;
+  archivedReason?: string;
 }) {
   return useQuery({
     queryKey: ["leads", params],
@@ -677,6 +679,26 @@ export function useRestoreLeadMutation() {
       queryClient.invalidateQueries({ queryKey: ["lead", lead.id, "transitions"] });
     },
     meta: { successMessage: { en: "Lead restored", vi: "Đã khôi phục ứng viên" } }
+  });
+}
+
+// Archiving moves a lead in or out of nearly every list, so all of them are read again.
+export function useArchiveLeadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; reason: LeadArchiveReason; note: string; duplicateOfId?: string }) =>
+      apiClient.archiveLead(id, payload),
+    onSuccess: () => queryClient.invalidateQueries(),
+    meta: { successMessage: { en: "Lead archived", vi: "Đã lưu trữ hồ sơ" } }
+  });
+}
+
+export function useUnarchiveLeadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) => apiClient.unarchiveLead(id, { note }),
+    onSuccess: () => queryClient.invalidateQueries(),
+    meta: { successMessage: { en: "Lead restored", vi: "Đã khôi phục hồ sơ" } }
   });
 }
 

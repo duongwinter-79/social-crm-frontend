@@ -132,7 +132,8 @@
     padding: 0;
   }
 
-  .leads-table .col-name {
+  .leads-table .col-name,
+  .leads-table .col-archive {
     grid-column: 1 / -1;
   }
 

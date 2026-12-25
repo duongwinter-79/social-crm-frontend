@@ -10,6 +10,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { getLeadDisplayName, getLeadFullNameLabel } from "@/lib/lead-display";
 import { InitialsAvatar, ScoreRing, StageTag, stageTone } from "@/components/lead-visuals";
 import { RefreshButton } from "@/components/refresh-button";
+import { ArchivedLeadsPage, LeadViewTabs } from "./lead-archive";
 import "./leads-page.css";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
@@ -77,6 +78,12 @@ const LEAD_PARAM_DEFAULTS = {
 };
 
 export function LeadsPage() {
+  const { isAdmin } = usePermissions();
+  const [searchParams] = useSearchParams();
+  return isAdmin && searchParams.get("view") === "archived" ? <ArchivedLeadsPage /> : <WorkingLeadsPage />;
+}
+
+function WorkingLeadsPage() {
   const { copy, formatLeadStatus, formatEnum, formatChannel, lang } = useI18n();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -100,7 +107,7 @@ export function LeadsPage() {
   // Phones only: the secondary filters stay folded until asked for.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const navigate = useNavigate();
-  const { canManageDocuments, canExportData } = usePermissions();
+  const { canManageDocuments, canExportData, isAdmin } = usePermissions();
   const deferredSearch = useDeferredValue(search);
   const leadReturnState = createReturnState(location, copy({ en: "Leads", vi: "Danh sách ứng viên" }));
 
@@ -219,6 +226,8 @@ export function LeadsPage() {
           </div>
         }
       />
+
+      {isAdmin ? <LeadViewTabs archived={false} /> : null}
 
       <div>
         <div className="max-lg:hidden">

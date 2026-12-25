@@ -2,6 +2,16 @@
 
 ## 2026-12-25
 
+### Archive a lead
+
+Needs the backend from the same date, with its migration. Deploy that first.
+
+- lead details, admins only: **Thao tác hồ sơ → Lưu trữ hồ sơ** takes a lead out of the working lists, with a reason and an explanation. A duplicate names its main lead
+- lead list, admins only: a **Lưu trữ** tab with the archived leads, searchable and filtered by reason
+- an archived lead opens as before, with a notice of why and by whom, and **Khôi phục hồ sơ**. Its status cannot be changed meanwhile
+- uploading a form that matches an archived lead says so and does not let it be picked
+- Connect: a conversation whose lead is archived as a duplicate links to the main lead
+
 ### Sao Mai Connect: AI comparison
 
 Needs the backend from the same date.

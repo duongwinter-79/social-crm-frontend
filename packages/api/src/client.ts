@@ -44,6 +44,7 @@ import type {
   ImportNotesLeadGroup,
   ImportRowDedupStatus,
   Lead,
+  LeadArchiveReason,
   LeadQualificationSnapshot,
   LeadTriageEvaluation,
   LeadListResponse,
@@ -242,6 +243,8 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     dateTo?: string;
     hidePlaceholderNames?: boolean;
     awaitingSignature?: boolean;
+    archived?: boolean;
+    archivedReason?: string;
   }) {
     const response = await this.http.get<ApiEnvelope<LeadListResponse> | LeadListResponse>("/leads", { params });
     return unwrapEnvelope(response.data);
@@ -306,6 +309,17 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
    */
   async restoreLead(id: string) {
     const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/restore`);
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Take a lead out of the working lists. Admins only. A duplicate names its main lead. */
+  async archiveLead(id: string, payload: { reason: LeadArchiveReason; note: string; duplicateOfId?: string }) {
+    const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/archive`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async unarchiveLead(id: string, payload: { note: string }) {
+    const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/unarchive`, payload);
     return unwrapEnvelope(response.data);
   }
 
