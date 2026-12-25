@@ -50,11 +50,11 @@ Workspace structure:
 Admin shell characteristics:
 
 - persistent left sidebar for workspace navigation
-- top header for page context and runtime summaries
+- top header with breadcrumbs, lead search (`/`), language and API status
 - route-level lazy loading for heavy CRM workspaces
 - light operational surfaces, compact toolbars, dense panels, and backend-truth-first workflows
 
-The current visual direction was adapted from `taiwan-xklđ-crm-1` as a source-style reference, but the frontend only exposes flows that the current backend actually supports.
+The current visual direction follows the SAOMAI CRM V12.16 design handover (navy sidebar, brand blue, white cards on a pale canvas, bottom navigation on phones). The CRM and Sao Mai Connect share it, but the frontend only exposes flows that the current backend actually supports.
 
 Reuse rules applied in this repo:
 

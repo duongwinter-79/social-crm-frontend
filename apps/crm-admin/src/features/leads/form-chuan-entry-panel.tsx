@@ -888,7 +888,7 @@ export function FormChuanEntryPanel(props: {
             fields. They live here because they are part of the profile the
             operator verifies — they were previously editable only on
             "Thông tin cơ bản". Keep the two ideas apart in the labels. */}
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <p className="text-[13px] font-semibold text-slate-400">
           {copy({ en: "Verification answers", vi: "Thông tin xác minh" })}
         </p>
         <div className={ROW}>
@@ -943,7 +943,7 @@ export function FormChuanEntryPanel(props: {
           {shownRows.map((row, i) => (
             <li key={i} className="rounded-xl border border-slate-200 p-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <span className="text-[13px] font-semibold text-slate-500">
                   {copy({ en: `Job ${i + 1}`, vi: `Công việc ${i + 1}` })}
                 </span>
                 {canEdit ? (
@@ -1064,7 +1064,7 @@ export function FormChuanEntryPanel(props: {
         </div>
       </Section>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+      <div className="sticky bottom-0 z-10 max-lg:bottom-[calc(58px+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
         <span className="min-w-0 flex-1 basis-64 text-sm text-slate-600">
           {awaitingSignature
             ? copy({

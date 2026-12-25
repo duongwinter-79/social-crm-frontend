@@ -129,7 +129,7 @@ export function ImportPage() {
     Date.now() - new Date(lastCheckedAt).getTime() >= 24 * 60 * 60 * 1000;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={<UiText id="import.eyebrow" />}
         title={<UiText id="import.title" />}
@@ -398,7 +398,7 @@ export function ImportPage() {
             <DataTable>
               <div className="max-h-[calc(100vh-32rem)] min-h-[280px] overflow-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="sticky top-0 z-10 bg-slate-50 text-left text-[11px] uppercase tracking-[0.16em] text-slate-500 shadow-[0_1px_0_rgb(var(--crm-slate-200)/1)]">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-left text-[13px] font-medium text-slate-500 shadow-[0_1px_0_rgb(var(--crm-slate-200)/1)]">
                     <tr>
                       <th className="px-4 py-3">{copy({ en: "Row", vi: "Dòng" })}</th>
                       <th className="py-3 pr-3">{copy({ en: "Status", vi: "Trạng thái" })}</th>
@@ -421,7 +421,7 @@ export function ImportPage() {
                             <div className="flex flex-col gap-1">
                               <Badge tone={dedupTone(row.dedupStatus)}>{importRowStatusLabel(row, copy)}</Badge>
                               {row.dedupReason ? (
-                                <span className="text-[11px] leading-4 text-slate-500">{row.dedupReason}</span>
+                                <span className="text-xs leading-4 text-slate-500">{row.dedupReason}</span>
                               ) : null}
                               {row.validationWarnings?.length ? (
                                 <div className="flex flex-col gap-1">
@@ -430,7 +430,7 @@ export function ImportPage() {
                                       <Badge tone="warning">
                                         {copy({ en: "Note too long", vi: "Ghi chú quá dài" })}
                                       </Badge>
-                                      <span className="mt-0.5 block text-[11px] leading-4 text-amber-700">
+                                      <span className="mt-0.5 block text-xs leading-4 text-amber-700">
                                         {w}
                                       </span>
                                     </span>
@@ -512,7 +512,7 @@ export function ImportPage() {
       >
         <DataTable>
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-[0.16em] text-slate-500">
+            <thead className="bg-slate-50 text-left text-[13px] font-medium text-slate-500">
               <tr>
                 <th className="px-4 py-3">{copy({ en: "File", vi: "Tệp" })}</th>
                 <th className="py-3 pr-3">{copy({ en: "Status", vi: "Trạng thái" })}</th>
@@ -619,9 +619,9 @@ function Strip(props: {
           ? "border-rose-200 bg-rose-50"
           : "border-slate-200 bg-white";
   return (
-    <div className={`rounded-[22px] border px-4 py-4 shadow-[0_14px_26px_rgb(var(--crm-slate-900)/0.04)] ${accent}`}>
-      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-500">{props.label}</div>
-      <div className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-slate-900">{props.value}</div>
+    <div className={`rounded-2xl border px-4 py-4 shadow-card ${accent}`}>
+      <div className="text-[13px] font-medium text-slate-500">{props.label}</div>
+      <div className="mt-2 text-3xl font-semibold text-slate-900">{props.value}</div>
     </div>
   );
 }

@@ -1,12 +1,9 @@
 .admin-shell-sidebar {
   display: flex;
-  min-height: 100vh;
+  min-height: 100%;
   flex-direction: column;
-  gap: 24px;
-  padding: 24px 18px 18px;
-  background:
-    radial-gradient(circle at top, rgb(var(--crm-indigo-500) / 0.18), transparent 28%),
-    linear-gradient(180deg, rgb(var(--crm-slate-900)) 0%, rgb(var(--crm-slate-950)) 100%);
+  padding: 17px 12px 10px;
+  background: linear-gradient(174deg, rgb(var(--crm-slate-950) / 0.88), rgb(var(--crm-slate-950) / 0.94) 65%, rgb(var(--crm-slate-950))), #2a4a74;
 }
 
 /*
@@ -41,21 +38,22 @@
 .admin-shell-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 6px 2px;
+  gap: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.13);
+  padding: 4px 8px 20px;
 }
 
 .admin-shell-brand-mark {
   display: inline-flex;
-  height: 48px;
-  width: 48px;
+  height: 38px;
+  width: 38px;
+  flex: 0 0 38px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid rgb(var(--crm-slate-400) / 0.22);
+  border-radius: 999px;
   background: #ffffff;
-  box-shadow: 0 18px 34px rgb(var(--crm-slate-900) / 0.3);
 }
 
 .admin-shell-brand-mark img {
@@ -63,357 +61,465 @@
   height: 100%;
   width: 100%;
   object-fit: contain;
-  padding: 5px;
+  padding: 2px;
 }
 
-.admin-shell-brand-kicker {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgb(var(--crm-indigo-400));
+.admin-shell-brand-copy {
+  min-width: 0;
 }
 
 .admin-shell-brand-title {
-  margin-top: 2px;
   font-size: 17px;
-  font-weight: 700;
-  color: rgb(var(--crm-slate-50));
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.admin-shell-brand-title b {
+  font-weight: 800;
 }
 
 .admin-shell-brand-text {
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: rgb(var(--crm-slate-400));
-}
-
-.admin-shell-system {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-radius: 18px;
-  border: 1px solid rgb(var(--crm-slate-700) / 0.95);
-  background: rgb(var(--crm-slate-900) / 0.76);
-  padding: 12px 14px;
-}
-
-.admin-shell-system-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: rgb(var(--crm-slate-500));
-}
-
-.admin-shell-system-value {
-  margin-top: 4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  margin-top: 2px;
+  font-size: 10px;
   font-weight: 600;
-  color: rgb(var(--crm-slate-200));
+  letter-spacing: 0.05em;
+  color: #b9cbdd;
 }
 
-.admin-shell-system-dot {
-  height: 8px;
-  width: 8px;
-  border-radius: 999px;
-  background: rgb(var(--crm-emerald-500));
-  box-shadow: 0 0 12px rgb(var(--crm-emerald-500) / 0.6);
+.admin-shell-nav {
+  padding-bottom: 16px;
 }
 
 .admin-shell-navsection {
   display: grid;
-  gap: 10px;
+  gap: 2px;
 }
 
 .admin-shell-navlabel {
-  padding: 0 10px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
+  padding: 15px 10px 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--crm-slate-600));
-}
-
-.admin-shell-navrow {
-  display: grid;
-  gap: 6px;
+  color: #9db4cb;
 }
 
 .admin-shell-navitem {
-  position: relative;
   display: flex;
+  min-height: 38px;
   align-items: center;
-  gap: 12px;
-  overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  padding: 12px 14px;
-  color: rgb(var(--crm-slate-400));
-  /* Explicit transparent base so <button> elements (Settings, Help, Sign out)
-     don't show the browser-default white background. */
-  background: transparent;
-  font-family: inherit;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease,
-    transform 160ms ease;
+  gap: 10px;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: #dce7f6;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .admin-shell-navitem:hover {
-  border-color: rgb(var(--crm-slate-700) / 0.9);
-  background: rgb(var(--crm-slate-900) / 0.92);
-  color: rgb(var(--crm-slate-200));
+  background: rgb(255 255 255 / 0.07);
+  color: #ffffff;
 }
 
 .admin-shell-navitem.is-active {
-  border-color: rgb(var(--crm-indigo-600) / 0.4);
-  background: linear-gradient(135deg, rgb(var(--crm-slate-800) / 0.98), rgb(var(--crm-slate-800) / 0.92));
-  color: #fff;
-}
-
-.admin-shell-navitem.is-active::before {
-  content: "";
-  position: absolute;
-  inset: 10px auto 10px 0;
-  width: 3px;
-  border-radius: 999px;
-  background: rgb(var(--crm-indigo-500));
+  background: #28506d;
+  box-shadow: inset 3px 0 0 #4ed39c;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .admin-shell-navicon {
   display: inline-flex;
-  height: 26px;
-  width: 26px;
-  flex: 0 0 26px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: rgb(var(--crm-indigo-500) / 0.12);
-  color: rgb(var(--crm-indigo-300));
+  flex: 0 0 17px;
+  color: #9bb8d3;
+}
+
+.admin-shell-navitem.is-active .admin-shell-navicon {
+  color: #7be3b8;
 }
 
 .admin-shell-navicon svg {
-  height: 14px;
-  width: 14px;
-}
-
-.admin-shell-navcopy {
-  min-width: 0;
-  flex: 1;
+  height: 17px;
+  width: 17px;
 }
 
 .admin-shell-navtitle {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.admin-shell-navhint {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: inherit;
-  opacity: 0.72;
+  min-width: 0;
 }
 
 .admin-shell-footer {
   margin-top: auto;
   display: grid;
-  /* One shrinkable column: an implicit grid column grows to its longest
-     unbroken line (the signed-in email), which pushed the footer 24px past
-     the sidebar and made the sidebar scroll sideways. */
+  /* One shrinkable column, so a long account name cannot widen the sidebar. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  width: 100%;
-  box-sizing: border-box;
-  border-top: 1px solid rgb(var(--crm-slate-700) / 0.95);
-  padding: 14px 2px 0;
-}
-
-.admin-shell-footer-label {
-  padding: 0 10px;
-}
-
-.admin-shell-footer-link {
-  width: 100%;
-  box-sizing: border-box;
-  appearance: none;
-  -webkit-appearance: none;
-  font-family: inherit;
-  text-align: left;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.admin-shell-footer-profile-wrap {
-  border-top: 1px solid rgb(var(--crm-slate-700) / 0.95);
-  padding-top: 6px;
+  gap: 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.13);
+  padding: 14px 6px 6px;
 }
 
 .admin-shell-profile {
-  width: 100%;
-  box-sizing: border-box;
+  display: flex;
   min-width: 0;
+  align-items: center;
+  gap: 9px;
 }
 
 .admin-shell-profile-avatar {
-  height: 42px;
-  width: 42px;
-  flex: 0 0 42px;
+  display: inline-flex;
+  height: 32px;
+  width: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  border: 1px solid rgb(var(--crm-indigo-400) / 0.45);
-  background: linear-gradient(135deg, rgb(var(--crm-indigo-500) / 0.3), rgb(var(--crm-indigo-600) / 0.08));
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
+  background: rgb(var(--crm-indigo-100));
+  color: rgb(var(--crm-indigo-700));
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .admin-shell-profile-copy {
   min-width: 0;
-  flex: 1;
-}
-
-.admin-shell-footer .w-full {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.admin-shell-footer .w-full.inline-flex {
-  justify-content: center;
-  border-radius: 16px;
-}
-
-/* Sign-out: navitem layout, danger-tinted, fits the dark sidebar. */
-.admin-shell-signout {
-  width: 100%;
-  box-sizing: border-box;
-  appearance: none;
-  -webkit-appearance: none;
-  border: 1px solid rgb(var(--crm-rose-500) / 0.32);
-  background: rgb(var(--crm-rose-500) / 0.08);
-  color: rgb(var(--crm-rose-300));
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 11px 14px;
-  border-radius: 16px;
-  cursor: pointer;
-  text-align: center;
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
-}
-
-.admin-shell-signout:hover {
-  background: rgb(var(--crm-rose-500) / 0.16);
-  border-color: rgb(var(--crm-rose-500) / 0.5);
-  color: rgb(var(--crm-red-200));
-}
-
-.admin-shell-signout:focus-visible {
-  outline: 2px solid rgb(var(--crm-rose-500) / 0.6);
-  outline-offset: 2px;
 }
 
 .admin-shell-profile-name {
-  color: inherit;
-}
-
-.admin-shell-profile-email {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
-.admin-shell-header {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.admin-shell-profile-role {
+  font-size: 12px;
+  color: #b9cbdd;
+}
+
+.admin-shell-signout {
+  min-height: 34px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.05);
+  color: #dce7f6;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-shell-signout:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+}
+
+/* On the navy sidebar and bottom bar the brand-blue focus ring would not show. */
+.admin-shell-sidebar :focus-visible,
+.admin-shell-mobile-nav :focus-visible {
+  outline: 2px solid #7be3b8;
+  outline-offset: -2px;
 }
 
 .admin-shell-header-top {
   display: flex;
+  min-height: 52px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding: 6px 22px;
 }
 
-.admin-shell-header-title {
-  margin: 0;
-  font-size: clamp(24px, 3vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: rgb(var(--crm-slate-900));
+.admin-shell-crumbs {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-700));
+}
+
+.admin-shell-crumbs > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell-crumbs a {
+  font-weight: 500;
+  color: rgb(var(--crm-slate-500));
+}
+
+.admin-shell-crumbs a:hover {
+  color: rgb(var(--crm-indigo-600));
+  text-decoration: underline;
+}
+
+.admin-shell-crumb-sep {
+  color: rgb(var(--crm-slate-400));
 }
 
 .admin-shell-header-meta {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: rgb(var(--crm-slate-500));
+}
+
+.admin-shell-search {
+  position: relative;
+  min-width: 140px;
+  flex: 0 1 284px;
+}
+
+.admin-shell-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  height: 16px;
+  width: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.admin-shell-search input {
+  height: 34px;
+  width: 100%;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 8px;
+  background: rgb(var(--crm-slate-50));
+  padding: 0 38px 0 35px;
+  font: inherit;
+  font-size: 13px;
+  color: rgb(var(--crm-slate-900));
+}
+
+.admin-shell-search input::placeholder {
+  color: rgb(var(--crm-slate-500));
+}
+
+.admin-shell-search input:focus {
+  background: #ffffff;
+}
+
+.admin-shell-search kbd {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 5px;
+  background: #ffffff;
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.admin-shell-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-shell-date svg,
+.admin-shell-edit svg {
+  height: 15px;
+  width: 15px;
+  flex: none;
+}
+
+.admin-shell-edit {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 0 11px;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-800));
+  cursor: pointer;
+}
+
+.admin-shell-edit:hover {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.admin-shell-edit.is-active {
+  border-color: rgb(var(--crm-amber-300));
+  background: rgb(var(--crm-amber-50));
+  color: rgb(var(--crm-amber-800));
 }
 
 .admin-shell-lang-toggle {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 999px;
-  border: 1px solid #dbe4f0;
+  gap: 2px;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 8px;
   background: rgb(var(--crm-slate-50));
-  padding: 4px;
+  padding: 2px;
 }
 
 .admin-shell-lang-button {
+  min-height: 28px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
-  color: rgb(var(--crm-slate-500));
-  padding: 6px 10px;
-  font-size: 11px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  color: rgb(var(--crm-slate-500));
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .admin-shell-lang-button.is-active {
-  background: rgb(var(--crm-slate-900));
-  color: #fff;
+  background: rgb(var(--crm-indigo-600));
+  color: #ffffff;
 }
 
-.admin-shell-header-strip {
-  display: flex;
+.admin-shell-health {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-top: 1px solid rgb(var(--crm-slate-200));
-  padding-top: 14px;
-  font-size: 13px;
-  color: rgb(var(--crm-slate-500));
+  gap: 6px;
+  border-radius: 6px;
+  background: rgb(var(--crm-amber-100));
+  padding: 3px 8px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--crm-amber-700));
 }
 
-.admin-shell-header-strip strong {
-  color: rgb(var(--crm-slate-700));
+.admin-shell-health::before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  border-radius: 999px;
+  background: currentColor;
 }
 
-@media (max-width: 1024px) {
-  .admin-shell-sidebar {
-    min-height: auto;
-    gap: 18px;
+.admin-shell-health.is-ok {
+  background: rgb(var(--crm-emerald-50));
+  color: rgb(var(--crm-emerald-700));
+}
+
+.admin-shell-mobile-nav {
+  display: grid;
+  height: 58px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px 4px;
+}
+
+.admin-shell-mobile-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: #dce7f6;
+  cursor: pointer;
+}
+
+.admin-shell-mobile-item svg {
+  height: 18px;
+  width: 18px;
+  color: #9bb8d3;
+}
+
+.admin-shell-mobile-item.is-active {
+  background: #28506d;
+  box-shadow: inset 3px 0 0 #4ed39c;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.admin-shell-mobile-item.is-active svg {
+  color: #7be3b8;
+}
+
+@media (max-width: 1279px) {
+  .admin-shell-date {
+    display: none;
+  }
+}
+
+@media (max-width: 1099px) {
+  /* A healthy backend needs no words here; anything else keeps its label. */
+  .admin-shell-health.is-ok {
+    height: 10px;
+    width: 10px;
+    overflow: hidden;
+    gap: 0;
+    border-radius: 999px;
+    padding: 0;
+    font-size: 0;
+    background: rgb(var(--crm-emerald-500));
   }
 
-  .admin-shell-header-top,
-  .admin-shell-header-strip {
-    flex-direction: column;
-    align-items: flex-start;
+  .admin-shell-health.is-ok::before {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-shell-header-top {
+    gap: 10px;
+    padding: 4px 12px;
+  }
+
+  .admin-shell-header-meta {
+    flex: none;
+  }
+
+  /* Only the current page fits next to the controls. */
+  .admin-shell-crumbs > :not(:last-child) {
+    display: none;
+  }
+
+  /* The lead list has its own search box on phones. */
+  .admin-shell-search,
+  .admin-shell-edit span {
+    display: none;
+  }
+
+  .admin-shell-edit {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .admin-shell-lang-button {
+    min-height: 38px;
+    min-width: 38px;
+  }
+
+  .admin-shell-navitem,
+  .admin-shell-signout {
+    min-height: 44px;
   }
 }

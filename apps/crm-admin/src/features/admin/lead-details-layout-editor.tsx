@@ -331,11 +331,11 @@ function Lane(props: { tab: ResolvedLayoutTab; name: string; index: number; tabs
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold tabular-nums text-slate-400">{props.index + 1}</span>
+            <span className="text-xs font-semibold tabular-nums text-slate-400">{props.index + 1}</span>
             <span className="truncate text-sm font-semibold text-slate-800">{props.name}</span>
           </div>
           {visibleCount === 0 ? (
-            <div className="text-[11px] text-amber-700">{copy({ en: "Not shown: nothing visible in it", vi: "Không hiển thị: không có khối nào" })}</div>
+            <div className="text-xs text-amber-700">{copy({ en: "Not shown: nothing visible in it", vi: "Không hiển thị: không có khối nào" })}</div>
           ) : null}
         </div>
         {!tab.builtIn ? (
@@ -350,7 +350,7 @@ function Lane(props: { tab: ResolvedLayoutTab; name: string; index: number; tabs
       {!tab.builtIn ? (
         <div className="grid gap-2 border-b border-slate-200 px-3 py-2.5 sm:grid-cols-2">
           {(["vi", "en"] as const).map((lang) => (
-            <label key={lang} className="min-w-0 text-[11px] font-medium text-slate-500">
+            <label key={lang} className="min-w-0 text-xs font-medium text-slate-500">
               {lang === "vi" ? copy({ en: "Name (Vietnamese)", vi: "Tên (tiếng Việt)" }) : copy({ en: "Name (English)", vi: "Tên (tiếng Anh)" })}
               <input
                 className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-500"
@@ -422,14 +422,14 @@ function BlockCard(props: {
                   type="button"
                   aria-pressed={block.width === width}
                   onClick={() => props.onChange((tabs) => updateLayoutBlock(tabs, block.id, { width }))}
-                  className={`px-2 py-1 text-[11px] font-medium ${block.width === width ? "bg-indigo-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+                  className={`px-2 py-1 text-xs font-medium ${block.width === width ? "bg-indigo-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
                 >
                   {width === "full" ? copy({ en: "Full", vi: "Toàn phần" }) : copy({ en: "Half", vi: "Một nửa" })}
                 </button>
               ))}
             </div>
             {locked ? (
-              <span className="text-[11px] text-slate-400" title={copy({ en: "This block is what the screen is for, so it cannot be hidden.", vi: "Đây là khối chính của màn hình nên không thể ẩn." })}>
+              <span className="text-xs text-slate-400" title={copy({ en: "This block is what the screen is for, so it cannot be hidden.", vi: "Đây là khối chính của màn hình nên không thể ẩn." })}>
                 {copy({ en: "Always shown", vi: "Luôn hiển thị" })}
               </span>
             ) : (
@@ -437,7 +437,7 @@ function BlockCard(props: {
                 type="button"
                 aria-pressed={block.hidden}
                 onClick={() => props.onChange((tabs) => updateLayoutBlock(tabs, block.id, { hidden: !block.hidden }))}
-                className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                className={`rounded-lg border px-2 py-1 text-xs font-medium ${
                   block.hidden ? "border-amber-300 bg-amber-50 text-amber-800" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
@@ -446,7 +446,7 @@ function BlockCard(props: {
             )}
             <select
               aria-label={copy({ en: `Move ${label} to tab`, vi: `Chuyển ${label} sang mục` })}
-              className="min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-600"
+              className="min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs text-slate-600"
               value={props.tab.id}
               onChange={(event) => props.onChange((tabs) => moveLayoutBlock(tabs, block.id, event.target.value))}
             >
@@ -483,7 +483,7 @@ function BlockCardBody(props: { block: ResolvedLayoutBlock; handle?: ReactNode; 
             <span className="truncate text-[13px] font-semibold text-slate-800">{copy(def.label)}</span>
             {isLockedBlock(props.block.id) ? <LockIcon /> : null}
           </div>
-          <div className="line-clamp-2 text-[11px] leading-4 text-slate-500">{copy(def.description)}</div>
+          <div className="line-clamp-2 text-xs leading-4 text-slate-500">{copy(def.description)}</div>
         </div>
       </div>
       {props.controls}

@@ -1,18 +1,14 @@
-import { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   Badge,
   Button,
   EmptyState,
-  FieldGroup,
   InfoCard,
   Input,
   PaginationFooter,
-  Panel,
   SectionHeader,
   Select,
-  Toolbar,
-  ToolbarActions,
   useImeSafeInput
 } from "@social-crm/ui";
 import {
@@ -26,6 +22,7 @@ import {
 } from "@social-crm/api";
 import { createReturnState, saveRouteScroll, useRestoreRouteScroll, type NavigationReturnState } from "@/app/navigation-state";
 import { applySearchParamUpdates, readPageIndex, readStringOption, type SearchParamValue } from "@/app/search-params";
+import { InitialsAvatar } from "@/components/lead-visuals";
 import { MessageImageAttachment } from "@/components/message-image-attachment";
 import { RefreshButton } from "@/components/refresh-button";
 import { useI18n } from "@/i18n";
@@ -71,10 +68,6 @@ function toneForAnalyzeStatus(status?: string) {
   return "neutral" as const;
 }
 
-function toneForDirection(direction?: string) {
-  return direction === "inbound" ? "accent" as const : "neutral" as const;
-}
-
 type CopyFn = ReturnType<typeof useI18n>["copy"];
 type FormatFieldLabelFn = ReturnType<typeof useI18n>["formatFieldLabel"];
 type FormatFieldValueFn = ReturnType<typeof useI18n>["formatFieldValue"];
@@ -101,8 +94,8 @@ function formatAnalyzeStatus(status: string, copy: CopyFn) {
 
 function formatMessageDirection(direction: string, copy: CopyFn) {
   return direction === "inbound"
-    ? copy({ en: "Inbound", vi: "Khách nhắn" })
-    : copy({ en: "Outbound", vi: "Nhân sự nhắn" });
+    ? copy({ en: "Candidate", vi: "Ứng viên" })
+    : copy({ en: "Sao Mai", vi: "Sao Mai" });
 }
 
 function formatMessageType(type: string, copy: CopyFn) {
@@ -140,38 +133,39 @@ function ThreadCard(props: {
   copy: CopyFn;
 }) {
   const leadName = getLeadName(props.thread, props.copy({ en: "Zalo user", vi: "Người dùng Zalo" }));
+  const { formatChannel } = useI18n();
   const lastMessage = props.thread.lastMessage;
 
   return (
     <button
       type="button"
       onClick={props.onSelect}
-      className={`w-full rounded-[22px] border px-4 py-4 text-left transition ${
-        props.selected
-          ? "border-indigo-300 bg-indigo-50 shadow-[0_14px_28px_rgb(var(--crm-indigo-600)/0.12)]"
-          : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+      aria-pressed={props.selected}
+      className={`block w-full border-b border-l-[3px] border-b-slate-200 px-3 py-2.5 text-left transition-colors ${
+        props.selected ? "border-l-indigo-500 bg-indigo-50" : "border-l-transparent bg-white hover:bg-slate-50"
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-slate-900">{leadName}</div>
-          <div className="mt-1 text-xs text-slate-500">{props.thread.lead?.phone || props.thread.externalId || props.copy({ en: "No phone", vi: "Chưa có số điện thoại" })}</div>
+      <div className="flex items-center gap-2">
+        <InitialsAvatar name={leadName} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-slate-900">{leadName}</span>
+            <span className="shrink-0 text-xs text-slate-500">{formatDateTime(lastMessage?.createdAt ?? props.thread.lastMessageAt)}</span>
+          </div>
+          <div className="truncate text-[13px] text-slate-500">{props.thread.lead?.phone || props.thread.externalId || props.copy({ en: "No phone", vi: "Chưa có số điện thoại" })}</div>
         </div>
-        <Badge tone={toneForAnalyzeStatus(props.thread.analyzeStatus)}>{formatAnalyzeStatus(props.thread.analyzeStatus, props.copy)}</Badge>
       </div>
-      <div className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600">{previewText(lastMessage?.content)}</div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-        <span>{formatDateTime(lastMessage?.createdAt ?? props.thread.lastMessageAt)}</span>
-        <span>•</span>
-        <span>{props.thread.messageCount} {props.copy({ en: "messages", vi: "tin nhắn" })}</span>
-        {props.thread.unscannedTextCount > 0 ? (
-          <>
-            <span>•</span>
+      <div className="mt-1.5 line-clamp-1 text-sm font-medium text-slate-700">{previewText(lastMessage?.content)}</div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[13px] text-slate-500">
+        <span>
+          {formatChannel(props.thread.channel)} · {props.thread.messageCount} {props.copy({ en: "messages", vi: "tin nhắn" })}
+          {props.thread.unscannedTextCount > 0 ? (
             <span className="font-semibold text-amber-700">
-              {props.thread.unscannedTextCount} {props.copy({ en: "unscanned", vi: "chưa quét AI" })}
+              {" · "}{props.thread.unscannedTextCount} {props.copy({ en: "unscanned", vi: "chưa quét AI" })}
             </span>
-          </>
-        ) : null}
+          ) : null}
+        </span>
+        <Badge tone={toneForAnalyzeStatus(props.thread.analyzeStatus)}>{formatAnalyzeStatus(props.thread.analyzeStatus, props.copy)}</Badge>
       </div>
     </button>
   );
@@ -183,35 +177,33 @@ function MessageBubble(props: { message: MessageRecord; copy: CopyFn }) {
 
   return (
     <div className={`flex ${inbound ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[82%] rounded-[22px] border px-4 py-3 ${
-        inbound ? "border-slate-200 bg-white" : "border-indigo-200 bg-indigo-50"
+      <div className={`max-w-[82%] rounded-3xl border px-3.5 py-2.5 ${
+        inbound ? "rounded-tl border-slate-200 bg-white" : "rounded-tr border-[#c9e0fb] bg-[#dcebfb]"
       }`}>
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <Badge tone={toneForDirection(props.message.direction)}>{formatMessageDirection(props.message.direction, props.copy)}</Badge>
-          <Badge tone="neutral">{formatMessageType(props.message.type, props.copy)}</Badge>
-          {props.message.aiScannedAt ? (
-            <Badge tone="success">{props.copy({ en: "AI scanned", vi: "AI đã quét" })}</Badge>
-          ) : (
-            <Badge tone="warning">{props.copy({ en: "Pending AI", vi: "Chờ AI quét" })}</Badge>
-          )}
-        </div>
         <MessageImageAttachment
           message={props.message}
           alt={props.copy({ en: "Zalo image", vi: "Ảnh từ Zalo" })}
           openTitle={props.copy({ en: "Open full image", vi: "Mở ảnh đầy đủ" })}
         />
         {!isImage ? (
-          <div className="whitespace-pre-wrap text-sm leading-6 text-slate-800">
+          <div className="whitespace-pre-wrap text-[15px] leading-normal text-slate-900">
             {props.message.content || props.copy({ en: "(empty message)", vi: "(tin nhắn trống)" })}
           </div>
         ) : !props.message.mediaUrl ? (
-          <div className="whitespace-pre-wrap text-sm leading-6 text-slate-800">
+          <div className="whitespace-pre-wrap text-[15px] leading-normal text-slate-900">
             {props.copy({ en: "[Image - no URL]", vi: "[Ảnh chưa có đường dẫn]" })}
           </div>
         ) : null}
-        <div className="mt-2 text-xs text-slate-400">{formatDateTime(props.message.sentAt ?? props.message.createdAt)}</div>
+        <div className="mt-1 text-[13px] text-slate-600">
+          {[
+            formatMessageDirection(props.message.direction, props.copy),
+            props.message.type === "text" ? null : formatMessageType(props.message.type, props.copy),
+            formatDateTime(props.message.sentAt ?? props.message.createdAt),
+            props.message.aiScannedAt ? props.copy({ en: "AI scanned", vi: "AI đã quét" }) : props.copy({ en: "Pending AI", vi: "Chờ AI quét" })
+          ].filter(Boolean).join(" · ")}
+        </div>
         {props.message.rawPayload ? (
-          <details className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
+          <details className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
             <summary className="cursor-pointer text-xs font-semibold text-slate-500">
               {props.copy({ en: "Raw webhook payload", vi: "Dữ liệu webhook gốc" })}
             </summary>
@@ -243,7 +235,7 @@ function ExtractedDataPanel(props: {
           <div className="grid gap-2">
             {entries.slice(0, 8).map(([key, value]) => (
               <div key={key} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-2 last:border-b-0 last:pb-0">
-                <span className="text-xs uppercase tracking-[0.12em] text-slate-400">{props.formatFieldLabel(key)}</span>
+                <span className="text-[13px] font-medium text-slate-400">{props.formatFieldLabel(key)}</span>
                 <span className="max-w-[60%] text-right text-sm text-slate-700">
                   {formatExtractedValue(
                     key,
@@ -301,7 +293,7 @@ function ZaloAdminComposer(props: { threadId: string; copy: CopyFn }) {
 
   return (
     <form
-      className="mt-3 flex flex-col gap-2 rounded-[20px] border border-indigo-100 bg-indigo-50/40 p-3"
+      className="flex flex-col gap-1.5 border-t border-slate-200 bg-white px-3.5 py-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -313,8 +305,10 @@ function ZaloAdminComposer(props: { threadId: string; copy: CopyFn }) {
         </span>
         <span>{text.length}/{ZALO_TEXT_MAX_LENGTH}</span>
       </div>
-      <textarea
-        className="min-h-20 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+      <div className="flex items-end gap-2">
+        <textarea
+        className="min-h-[46px] flex-1 resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-[15px] text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 max-md:text-base"
+          rows={1}
         value={ime.value}
         maxLength={ZALO_TEXT_MAX_LENGTH}
         placeholder={props.copy({ en: "Type a message to this Zalo user…", vi: "Nhập tin nhắn gửi người dùng Zalo này…" })}
@@ -328,20 +322,19 @@ function ZaloAdminComposer(props: { threadId: string; copy: CopyFn }) {
           }
         }}
         disabled={sendMutation.isPending}
-      />
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-slate-500">
-          {props.copy({
-            en: "Zalo only delivers to users who messaged the OA recently. Ctrl+Enter to send.",
-            vi: "Zalo chỉ gửi được cho người dùng đã nhắn OA gần đây. Ctrl+Enter để gửi."
-          })}
-        </span>
-        <Button type="submit" disabled={!canSend}>
+        />
+        <Button type="submit" disabled={!canSend} className="min-h-[46px] min-w-[68px]">
           {sendMutation.isPending
             ? props.copy({ en: "Sending…", vi: "Đang gửi…" })
             : props.copy({ en: "Send", vi: "Gửi" })}
         </Button>
       </div>
+      <span className="text-xs text-slate-500">
+        {props.copy({
+          en: "Zalo only delivers to users who messaged the OA recently. Ctrl+Enter to send.",
+          vi: "Zalo chỉ gửi được cho người dùng đã nhắn OA gần đây. Ctrl+Enter để gửi."
+        })}
+      </span>
     </form>
   );
 }
@@ -350,6 +343,7 @@ function ConversationDetailPanel(props: {
   selectedThread: ThreadSummary | null;
   expanded: boolean;
   onToggle: () => void;
+  onBackToList: () => void;
   leadReturnState: NavigationReturnState;
   location: { pathname: string; search: string };
   copy: CopyFn;
@@ -369,17 +363,25 @@ function ConversationDetailPanel(props: {
     : undefined;
 
   return (
-    <section className="rounded-[24px] border border-slate-200/90 bg-white p-5 shadow-[0_18px_34px_rgb(var(--crm-slate-900)/0.05)]">
-      <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <div className="shrink-0 border-b border-slate-200 px-3.5 py-2.5">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button type="button" onClick={props.onBackToList} className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800 lg:hidden">
+          {props.copy({ en: "List", vi: "Danh sách" })}
+        </button>
+        {thread ? (
+          <span className="max-md:hidden">
+            <InitialsAvatar name={title} />
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={canToggle ? props.onToggle : undefined}
           disabled={!canToggle}
-          className="min-w-0 flex-1 rounded-xl text-left outline-none transition focus:ring-4 focus:ring-indigo-100 disabled:cursor-default"
+          className="min-w-0 flex-1 rounded-xl text-left outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:cursor-default"
           aria-expanded={canToggle ? props.expanded : undefined}
         >
-          <h2 className="truncate text-lg font-semibold text-slate-900">{title}</h2>
-          {subtitle ? <p className="mt-1 text-sm leading-6 text-slate-500">{subtitle}</p> : null}
+          <h2 className="truncate text-[17px] font-bold leading-tight text-slate-900">{title}</h2>
+          {subtitle ? <p className="truncate text-[13px] text-slate-500">{subtitle}</p> : null}
         </button>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -388,16 +390,17 @@ function ConversationDetailPanel(props: {
               to={`/leads/${thread.lead.id}`}
               state={props.leadReturnState}
               onClick={() => saveRouteScroll(props.location)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[34px] items-center rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-indigo-50 max-md:min-h-[44px]"
             >
-              {props.copy({ en: "Open lead", vi: "Mở ứng viên" })}
+              <span className="max-md:hidden">{props.copy({ en: "Open lead", vi: "Mở ứng viên" })}</span>
+              <span className="md:hidden">{props.copy({ en: "Lead", vi: "Ứng viên" })}</span>
             </Link>
           ) : null}
           {canToggle ? (
             <button
               type="button"
               onClick={props.onToggle}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-100"
+              className="flex h-[34px] w-[34px] items-center justify-center rounded-xl max-md:h-11 max-md:w-11 border border-slate-200 bg-white text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-100"
               aria-expanded={props.expanded}
               aria-label={props.expanded
                 ? props.copy({ en: "Collapse conversation summary", vi: "Thu gọn thông tin hội thoại" })
@@ -417,7 +420,7 @@ function ConversationDetailPanel(props: {
           />
         </div>
       ) : props.expanded ? (
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className="mt-3 grid max-h-[45vh] gap-3 overflow-y-auto md:grid-cols-3">
           <InfoCard label={props.copy({ en: "Lead phone", vi: "Số điện thoại" })} value={thread.lead?.phone || props.copy({ en: "Missing", vi: "Thiếu" })} />
           <InfoCard label={props.copy({ en: "External user", vi: "Mã người dùng Zalo" })} value={thread.externalId || "-"} />
           <InfoCard label={props.copy({ en: "Analyze status", vi: "Trạng thái phân tích" })} value={<Badge tone={toneForAnalyzeStatus(thread.analyzeStatus)}>{formatAnalyzeStatus(thread.analyzeStatus, props.copy)}</Badge>} />
@@ -446,7 +449,7 @@ function ConversationDetailPanel(props: {
           />
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -497,6 +500,9 @@ export function ConversationsPage() {
       ?? (!selectedThreadId ? threads[0] ?? null : null);
   }, [selectedThreadId, selectedThreadDetailQuery.data, threads]);
   const [detailExpanded, setDetailExpanded] = useState(false);
+  // Phones and small tablets show one pane at a time. A link that names a
+  // conversation opens on it; otherwise the list comes first.
+  const [chatOpen, setChatOpen] = useState(() => Boolean(selectedThreadId));
 
   useEffect(() => {
     if (threadsQuery.isLoading) return;
@@ -517,6 +523,14 @@ export function ConversationsPage() {
   });
   const messages = [...(messagesQuery.data?.data ?? [])].reverse();
 
+  // Open each conversation at its newest message, like any chat window.
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const newestMessageId = messages[messages.length - 1]?.id;
+  useEffect(() => {
+    const pane = messagesRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [newestMessageId, chatOpen]);
+
   const stats = useMemo(() => {
     return {
       loaded: threads.length,
@@ -527,103 +541,96 @@ export function ConversationsPage() {
   }, [threads]);
 
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        eyebrow={<UiText id="conversations.inbox.eyebrow" />}
-        title={<UiText id="conversations.inbox.title" />}
-        description={<UiText id="conversations.inbox.desc" />}
-      />
+    <div className="flex flex-col gap-3 lg:h-[calc(100vh-85px)] lg:min-h-[520px]">
+      <div className={chatOpen ? "max-lg:hidden" : undefined}>
+        <SectionHeader title={<UiText id="conversations.inbox.title" />} description={<UiText id="conversations.inbox.desc" />} />
+      </div>
 
-      <FieldGroup columns={4}>
-        <InfoCard label={copy({ en: "Loaded threads", vi: "Hội thoại đã tải" })} value={stats.loaded} hint={copy({ en: `${total} total matches`, vi: `${total} kết quả phù hợp` })} />
-        <InfoCard label={copy({ en: "Linked leads", vi: "Ứng viên liên kết" })} value={stats.linkedLeads} hint={copy({ en: "Threads with CRM lead records", vi: "Có hồ sơ ứng viên trong CRM" })} />
-        <InfoCard label={copy({ en: "Needs phone", vi: "Thiếu SĐT" })} value={stats.needsPhone} hint={copy({ en: "AI should keep enriching these", vi: "Cần bổ sung số điện thoại" })} />
-        <InfoCard label={copy({ en: "Unscanned text", vi: "Tin nhắn chờ AI" })} value={stats.unscanned} hint={copy({ en: "Pending extraction worker", vi: "Đang chờ AI trích xuất" })} />
-      </FieldGroup>
-
-      <Toolbar>
-        <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr_1fr_auto]">
-          <Input
-            label={copy({ en: "Search", vi: "Tìm kiếm" })}
-            value={search}
-            onChange={(event) => {
-              const value = event.target.value;
-              startTransition(() => {
-                updateConversationParams({ q: value, page: null, threadId: null }, { replace: true });
-              });
-            }}
-            placeholder={copy({ en: "Lead name, phone, or external Zalo id...", vi: "Tên ứng viên, số điện thoại hoặc mã Zalo..." })}
-          />
-          <Select
-            label={copy({ en: "Channel", vi: "Kênh" })}
-            value={channel}
-            onChange={(event) => {
-              updateConversationParams({ channel: event.target.value, page: null, threadId: null });
-            }}
-          >
-            <option value="all">{copy({ en: "All channels", vi: "Tất cả kênh" })}</option>
-            {CHANNEL_OPTIONS.map((value) => (
-              <option key={value} value={value}>{formatEnum(value)}</option>
-            ))}
-          </Select>
-          <Select
-            label={copy({ en: "Extraction status", vi: "Trạng thái trích xuất" })}
-            value={analyzeStatus}
-            onChange={(event) => {
-              updateConversationParams({ analyzeStatus: event.target.value, page: null, threadId: null });
-            }}
-          >
-            <option value="">{copy({ en: "All statuses", vi: "Tất cả trạng thái" })}</option>
-            {ANALYZE_STATUS_OPTIONS.map((value) => (
-              <option key={value} value={value}>{formatAnalyzeStatus(value, copy)}</option>
-            ))}
-          </Select>
-          <ToolbarActions className="justify-start xl:justify-end">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                updateConversationParams({
-                  q: null,
-                  channel: null,
-                  analyzeStatus: null,
-                  page: null,
-                  threadId: null
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
+        <section data-crm-component="panel" aria-label={copy({ en: "Conversation list", vi: "Danh sách hội thoại" })} className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card ${chatOpen ? "max-lg:hidden" : ""}`}>
+          <div className="shrink-0 space-y-2 border-b border-slate-200 p-3">
+            <Input
+              aria-label={copy({ en: "Search", vi: "Tìm kiếm" })}
+              value={search}
+              onChange={(event) => {
+                const value = event.target.value;
+                startTransition(() => {
+                  updateConversationParams({ q: value, page: null, threadId: null }, { replace: true });
                 });
               }}
-            >
-              {copy({ en: "Reset", vi: "Đặt lại" })}
-            </Button>
-          </ToolbarActions>
-        </div>
-      </Toolbar>
-
-      <div className="grid gap-5 xl:grid-cols-[420px_minmax(0,1fr)]">
-        <Panel
-          title={<UiText id="conversations.threads.title" />}
-          subtitle={<UiText id="conversations.threads.subtitle" />}
-          action={
-            <div className="flex items-center gap-2">
-              {threadsQuery.isFetching ? (
-                <Badge tone="warning">{copy({ en: "Refreshing", vi: "Đang tải lại" })}</Badge>
-              ) : null}
-              <RefreshButton
-                label={copy({ en: "Refresh conversations", vi: "Tải lại hội thoại" })}
-                refreshingLabel={copy({ en: "Refreshing conversations", vi: "Đang tải lại hội thoại" })}
-                isRefreshing={threadsQuery.isFetching}
-                onRefresh={() => void threadsQuery.refetch()}
-              />
+              placeholder={copy({ en: "Name, phone or Zalo id", vi: "Tên, số điện thoại hoặc mã Zalo" })}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Select
+                aria-label={copy({ en: "Channel", vi: "Kênh" })}
+                value={channel}
+                onChange={(event) => {
+                  updateConversationParams({ channel: event.target.value, page: null, threadId: null });
+                }}
+              >
+                <option value="all">{copy({ en: "All channels", vi: "Tất cả kênh" })}</option>
+                {CHANNEL_OPTIONS.map((value) => (
+                  <option key={value} value={value}>{formatEnum(value)}</option>
+                ))}
+              </Select>
+              <Select
+                aria-label={copy({ en: "Extraction status", vi: "Trạng thái trích xuất" })}
+                value={analyzeStatus}
+                onChange={(event) => {
+                  updateConversationParams({ analyzeStatus: event.target.value, page: null, threadId: null });
+                }}
+              >
+                <option value="">{copy({ en: "AI status", vi: "Trạng thái AI" })}</option>
+                {ANALYZE_STATUS_OPTIONS.map((value) => (
+                  <option key={value} value={value}>{formatAnalyzeStatus(value, copy)}</option>
+                ))}
+              </Select>
             </div>
-          }
-          className="xl:sticky xl:top-6 xl:flex xl:max-h-[calc(100vh-3rem)] xl:flex-col"
-        >
-          <div className="min-h-0 space-y-3 xl:flex-1 xl:overflow-y-auto xl:pr-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[13px] leading-snug text-slate-500">
+                {[
+                  copy({ en: `${total} conversations`, vi: `${total} hội thoại` }),
+                  copy({ en: `${stats.linkedLeads} linked to a lead`, vi: `${stats.linkedLeads} đã liên kết ứng viên` }),
+                  copy({ en: `${stats.needsPhone} without a phone`, vi: `${stats.needsPhone} thiếu số điện thoại` }),
+                  copy({ en: `${stats.unscanned} messages waiting for AI`, vi: `${stats.unscanned} tin nhắn chờ AI` })
+                ].join(" · ")}
+              </p>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    updateConversationParams({
+                      q: null,
+                      channel: null,
+                      analyzeStatus: null,
+                      page: null,
+                      threadId: null
+                    });
+                  }}
+                >
+                  {copy({ en: "Reset", vi: "Đặt lại" })}
+                </Button>
+                <RefreshButton
+                  label={copy({ en: "Refresh conversations", vi: "Tải lại hội thoại" })}
+                  refreshingLabel={copy({ en: "Refreshing conversations", vi: "Đang tải lại hội thoại" })}
+                  isRefreshing={threadsQuery.isFetching}
+                  onRefresh={() => void threadsQuery.refetch()}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
             {threads.length ? (
               threads.map((thread) => (
                 <ThreadCard
                   key={thread.id}
                   thread={thread}
                   selected={selectedThread?.id === thread.id}
-                  onSelect={() => updateConversationParams({ threadId: thread.id })}
+                  onSelect={() => {
+                    updateConversationParams({ threadId: thread.id });
+                    setChatOpen(true);
+                  }}
                   copy={copy}
                 />
               ))
@@ -645,12 +652,13 @@ export function ConversationsPage() {
             nextLabel={copy({ en: "Next", vi: "Sau" })}
             onPrevious={() => updateConversationParams({ page: Math.max(1, page), threadId: null })}
             onNext={() => updateConversationParams({ page: page + 2, threadId: null })}
-            className="mt-4 shrink-0 border-slate-100 px-0 pb-0 pt-4"
+            className="shrink-0"
           />
-        </Panel>
+        </section>
 
-        <div className="space-y-5">
+        <section data-crm-component="panel" aria-label={copy({ en: "Conversation", vi: "Nội dung hội thoại" })} className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card max-lg:h-[calc(100dvh-140px)] ${chatOpen ? "" : "max-lg:hidden"}`}>
           <ConversationDetailPanel
+            onBackToList={() => setChatOpen(false)}
             selectedThread={selectedThread}
             expanded={detailExpanded}
             onToggle={() => setDetailExpanded((value) => !value)}
@@ -664,12 +672,7 @@ export function ConversationsPage() {
             formatExtractionSourceSummary={formatExtractionSourceSummary}
           />
 
-          <Panel
-            title={<UiText id="conversations.messages.title" />}
-            subtitle={<UiText id="conversations.messages.subtitle" />}
-            action={messagesQuery.isFetching ? <Badge tone="warning">{copy({ en: "Loading", vi: "Đang tải" })}</Badge> : null}
-          >
-            <div className="max-h-[min(620px,calc(100vh-18rem))] space-y-3 overflow-y-auto rounded-[24px] border border-slate-200 bg-slate-50 p-4 pr-2">
+          <div ref={messagesRef} aria-busy={messagesQuery.isFetching} className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 ">
               {messages.length ? (
                 messages.map((message) => (
                   <MessageBubble key={message.id} message={message} copy={copy} />
@@ -687,8 +690,7 @@ export function ConversationsPage() {
             {isAdmin && selectedThread?.channel === "zalo" ? (
               <ZaloAdminComposer threadId={selectedThread.id} copy={copy} />
             ) : null}
-          </Panel>
-        </div>
+        </section>
       </div>
     </div>
   );

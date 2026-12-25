@@ -2,22 +2,22 @@
 
 .connect-alert {
   margin: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid rgb(var(--crm-rose-200));
   background: rgb(var(--crm-rose-50));
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgb(var(--crm-rose-700));
 }
 
 .connect-notice {
   margin: 0 0 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid rgb(var(--crm-amber-200));
   background: rgb(var(--crm-amber-50));
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgb(var(--crm-amber-800));
 }
@@ -103,16 +103,16 @@
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: rgb(var(--crm-slate-100));
+  background: var(--page-bg);
 }
 
 .connect-login-card {
   width: min(400px, 100%);
-  border-radius: 20px;
+  border-radius: 14px;
   border: 1px solid rgb(var(--crm-slate-200));
   background: #fff;
   padding: 28px;
-  box-shadow: 0 12px 32px rgb(var(--crm-slate-900) / 0.06);
+  box-shadow: 0 1px 2px rgb(var(--crm-slate-900) / 0.05);
 }
 
 .connect-login-brand {
@@ -126,7 +126,7 @@
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid rgb(var(--crm-slate-200));
   object-fit: contain;
   padding: 4px;
@@ -134,9 +134,8 @@
 
 .connect-login-brand h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
 .connect-login-brand p {
@@ -152,7 +151,7 @@
 
 .connect-login-foot {
   margin: 18px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-500));
 }
@@ -165,7 +164,7 @@
   height: 100dvh;
   flex-direction: column;
   overflow: hidden;
-  background: #fff;
+  background: var(--page-bg);
 }
 
 .connect-topbar {
@@ -175,9 +174,9 @@
   flex: none;
   align-items: center;
   gap: 16px;
-  border-bottom: 1px solid rgb(var(--crm-slate-200));
-  background: #fff;
+  background: linear-gradient(90deg, #1b2f49, #14263d);
   padding: 0 16px;
+  color: #fff;
 }
 
 .connect-topbar-brand {
@@ -187,13 +186,15 @@
   gap: 10px;
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .connect-topbar-brand img {
   width: 30px;
   height: 30px;
   object-fit: contain;
+  border-radius: 999px;
+  background: #fff;
+  padding: 2px;
 }
 
 .connect-channels {
@@ -203,7 +204,8 @@
   gap: 4px;
   margin-right: auto;
   padding-left: 12px;
-  border-left: 1px solid rgb(var(--crm-slate-200));
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+  height: 100%;
 }
 
 .connect-channel {
@@ -214,39 +216,46 @@
   border-radius: 8px;
   background: transparent;
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: rgb(var(--crm-slate-600));
+  color: #d3e0ec;
   white-space: nowrap;
+  position: relative;
+  min-height: 36px;
+}
+
+.connect-channel:not(.is-active, :disabled):hover {
+  background: rgb(255 255 255 / 0.08);
 }
 
 .connect-channel.is-active {
-  background: rgb(var(--crm-indigo-50));
-  color: rgb(var(--crm-indigo-700));
+  background: #28506d;
+  color: #fff;
+  box-shadow: inset 0 -3px 0 #4ed39c;
 }
 
 .connect-channel.is-soon {
   cursor: not-allowed;
-  color: rgb(var(--crm-slate-400));
+  color: #9fb3c6;
 }
 
 .connect-channel.is-soon::after {
   content: "Soon";
   border-radius: 999px;
-  background: rgb(var(--crm-slate-100));
+  background: rgb(255 255 255 / 0.12);
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  color: rgb(var(--crm-slate-500));
+  color: #d3e0ec;
 }
 
 .connect-channel-count {
   border-radius: 999px;
-  background: rgb(var(--crm-indigo-600));
+  background: #4ed39c;
   padding: 1px 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: #fff;
+  color: #0e2a20;
 }
 
 .connect-sr-only {
@@ -267,19 +276,20 @@
   border-radius: 8px;
   background: transparent;
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: rgb(var(--crm-slate-600));
+  color: #d3e0ec;
+  min-height: 34px;
 }
 
 .connect-bell:hover {
-  background: rgb(var(--crm-slate-50));
+  background: rgb(255 255 255 / 0.08);
 }
 
 .connect-bell.is-ask {
-  border-color: rgb(var(--crm-indigo-200));
-  background: rgb(var(--crm-indigo-50));
-  color: rgb(var(--crm-indigo-700));
+  border-color: rgb(255 255 255 / 0.35);
+  background: transparent;
+  color: #fff;
 }
 
 .connect-bell.is-blocked {
@@ -313,8 +323,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: rgb(var(--crm-slate-900));
-  color: #fff;
+  background: rgb(var(--crm-indigo-100));
+  color: rgb(var(--crm-indigo-700));
   font-size: 12px;
   font-weight: 700;
 }
@@ -326,27 +336,28 @@
 }
 
 .connect-user-name strong {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .connect-user-name span {
-  font-size: 11px;
-  color: rgb(var(--crm-slate-500));
+  font-size: 12px;
+  color: #b4c6d6;
 }
 
 .connect-signout {
-  border: 1px solid rgb(var(--crm-slate-200));
+  border: 1px solid rgb(255 255 255 / 0.3);
   border-radius: 8px;
-  background: #fff;
+  background: transparent;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: rgb(var(--crm-slate-700));
+  color: #fff;
   cursor: pointer;
+  min-height: 34px;
 }
 
 .connect-signout:hover {
-  background: rgb(var(--crm-slate-50));
+  background: rgb(255 255 255 / 0.1);
 }
 
 .connect-problems {
@@ -357,7 +368,7 @@
   border-bottom: 1px solid rgb(var(--crm-amber-200));
   background: rgb(var(--crm-amber-50));
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgb(var(--crm-amber-800));
 }
@@ -378,7 +389,9 @@
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 16px 16px;
 }
 
 /* ── Conversation list ──────────────────────────────────────────────── */
@@ -388,8 +401,10 @@
   min-height: 0;
   min-width: 0;
   flex-direction: column;
-  border-right: 1px solid rgb(var(--crm-slate-200));
   background: #fff;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .connect-list-head {
@@ -406,23 +421,22 @@
 
 .connect-list-title h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .connect-count {
   border-radius: 999px;
   background: rgb(var(--crm-slate-100));
   padding: 1px 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: rgb(var(--crm-slate-600));
 }
 
 .connect-reconnecting {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 13px;
   color: rgb(var(--crm-slate-500));
 }
 
@@ -437,18 +451,18 @@
   left: 11px;
   width: 16px;
   height: 16px;
-  fill: rgb(var(--crm-slate-400));
+  fill: rgb(var(--crm-slate-500));
   pointer-events: none;
 }
 
 .connect-search input {
   width: 100%;
   height: 38px;
-  border: 1px solid rgb(var(--crm-slate-200));
-  border-radius: 10px;
-  background: rgb(var(--crm-slate-50));
+  border: 1px solid rgb(var(--crm-slate-300));
+  border-radius: 8px;
+  background: #fff;
   padding: 0 34px 0 34px;
-  font-size: 14px;
+  font-size: 15px;
   color: rgb(var(--crm-slate-900));
   outline: none;
 }
@@ -473,7 +487,7 @@
   background: transparent;
   font-size: 18px;
   line-height: 1;
-  color: rgb(var(--crm-slate-400));
+  color: rgb(var(--crm-slate-500));
   cursor: pointer;
 }
 
@@ -488,7 +502,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-top: 1px solid rgb(var(--crm-slate-100));
+  border-top: 1px solid rgb(var(--crm-slate-200));
 }
 
 .connect-list-alert {
@@ -497,8 +511,12 @@
 
 .connect-thread-rows {
   margin: 0;
-  padding: 6px;
+  padding: 0;
   list-style: none;
+}
+
+.connect-thread-rows > li + li {
+  border-top: 1px solid rgb(var(--crm-slate-200));
 }
 
 .connect-thread-row {
@@ -508,11 +526,12 @@
   align-items: center;
   gap: 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 0;
   background: transparent;
-  padding: 10px;
+  padding: 11px 14px 11px 11px;
   text-align: left;
   cursor: pointer;
+  border-left: 3px solid transparent;
 }
 
 .connect-thread-row:hover {
@@ -521,6 +540,7 @@
 
 .connect-thread-row.is-selected {
   background: rgb(var(--crm-indigo-50));
+  border-left-color: rgb(var(--crm-indigo-500));
 }
 
 .connect-thread-row.is-skeleton {
@@ -546,14 +566,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: rgb(var(--crm-slate-900));
 }
 
 .connect-thread-top time {
   flex: none;
-  font-size: 11px;
+  font-size: 12.5px;
   color: rgb(var(--crm-slate-500));
 }
 
@@ -561,7 +581,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   color: rgb(var(--crm-slate-500));
 }
 
@@ -578,18 +598,18 @@
 
 .connect-unread {
   flex: none;
-  min-width: 18px;
+  min-width: 20px;
   border-radius: 999px;
   background: rgb(var(--crm-indigo-600));
   padding: 1px 6px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #fff;
 }
 
 .connect-thread-row.is-unread .connect-thread-top strong {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .connect-thread-row.is-unread .connect-preview {
@@ -599,7 +619,7 @@
 
 .connect-unsent-tag {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: rgb(var(--crm-rose-700));
 }
@@ -620,17 +640,18 @@
 }
 
 .connect-list-empty strong {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .connect-list-empty span {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-500));
 }
 
 .connect-list-more {
-  padding: 4px 12px 16px;
+  padding: 12px 14px;
+  border-top: 1px solid rgb(var(--crm-slate-200));
 }
 
 .connect-list-more button,
@@ -639,7 +660,7 @@
   border: 1px solid rgb(var(--crm-slate-200));
   border-radius: 10px;
   background: #fff;
-  padding: 8px 12px;
+  padding: 7px 14px;
   font-size: 13px;
   font-weight: 600;
   color: rgb(var(--crm-slate-700));
@@ -659,6 +680,9 @@
   min-width: 0;
   flex-direction: column;
   background: rgb(var(--crm-slate-50));
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .connect-convo.is-empty {
@@ -702,6 +726,7 @@
   border-bottom: 1px solid rgb(var(--crm-slate-200));
   background: #fff;
   padding: 10px 16px;
+  min-height: 62px;
 }
 
 .connect-convo-title {
@@ -714,7 +739,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -723,27 +748,32 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
   color: rgb(var(--crm-slate-500));
 }
 
 .connect-back {
   display: none;
-  width: 36px;
-  height: 36px;
+  width: auto;
+  height: 44px;
   flex: none;
   align-items: center;
   justify-content: center;
-  margin-left: -8px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
+  margin-left: 0;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 8px;
+  background: #fff;
   cursor: pointer;
+  gap: 4px;
+  padding: 0 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-800));
 }
 
 .connect-back svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   fill: rgb(var(--crm-slate-700));
 }
 
@@ -759,11 +789,12 @@
   border: 1px solid rgb(var(--crm-slate-200));
   border-radius: 8px;
   background: #fff;
-  padding: 6px 10px;
-  font-size: 12px;
+  padding: 0 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  color: rgb(var(--crm-slate-700));
+  color: rgb(var(--crm-slate-800));
+  min-height: 34px;
 }
 
 .connect-crm-link svg {
@@ -818,7 +849,7 @@
   margin: 0 auto 12px;
   max-width: 420px;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-500));
 }
@@ -830,10 +861,10 @@
 }
 
 .connect-day span {
-  border-radius: 999px;
+  border-radius: 6px;
   background: rgb(var(--crm-slate-200) / 0.7);
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: rgb(var(--crm-slate-600));
 }
@@ -842,7 +873,7 @@
   margin: 6px auto;
   max-width: 80%;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   color: rgb(var(--crm-slate-500));
 }
 
@@ -862,19 +893,19 @@
 .connect-bubble {
   max-width: min(72%, 560px);
   border: 1px solid rgb(var(--crm-slate-200));
-  border-radius: 16px 16px 16px 6px;
+  border-radius: 4px 14px 14px 14px;
   background: #fff;
-  padding: 8px 12px 6px;
+  padding: 9px 13px 8px;
 }
 
 .connect-row.is-out .connect-bubble {
-  border-color: rgb(var(--crm-indigo-600));
-  border-radius: 16px 16px 6px 16px;
-  background: rgb(var(--crm-indigo-600));
+  border-color: rgb(var(--crm-indigo-200));
+  border-radius: 14px 4px 14px 14px;
+  background: rgb(var(--crm-indigo-100));
 }
 
 .connect-row.is-cont .connect-bubble {
-  border-radius: 16px;
+  border-radius: 14px;
 }
 
 .connect-row.is-pending .connect-bubble {
@@ -885,13 +916,9 @@
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-900));
-}
-
-.connect-row.is-out .connect-bubble p {
-  color: #fff;
 }
 
 /* A reply that did not go through: the bubble, the reason and what to do. */
@@ -909,14 +936,6 @@
 .connect-row.is-unsent .connect-bubble {
   border-color: rgb(var(--crm-slate-300));
   background: rgb(var(--crm-slate-100));
-}
-
-.connect-row.is-unsent .connect-bubble p {
-  color: rgb(var(--crm-slate-900));
-}
-
-.connect-row.is-unsent .connect-bubble .connect-bubble-meta {
-  color: rgb(var(--crm-slate-500));
 }
 
 .connect-unsent-note {
@@ -952,7 +971,7 @@
 .connect-unsent-actions button {
   min-height: 34px;
   border: 1px solid rgb(var(--crm-slate-200));
-  border-radius: 10px;
+  border-radius: 8px;
   background: #fff;
   padding: 0 14px;
   font-size: 13px;
@@ -982,10 +1001,6 @@
 .connect-attachment span {
   font-style: normal;
   color: rgb(var(--crm-slate-500));
-}
-
-.connect-row.is-out .connect-attachment span {
-  color: rgb(var(--crm-indigo-100));
 }
 
 /* Photos, voice messages, videos and files. */
@@ -1087,12 +1102,6 @@
   cursor: pointer;
 }
 
-.connect-row.is-out .connect-file,
-.connect-row.is-out .connect-file small,
-.connect-row.is-out .connect-media-action {
-  color: #fff;
-}
-
 .connect-viewer {
   width: 100vw;
   height: 100dvh;
@@ -1141,14 +1150,10 @@
 
 .connect-bubble-meta {
   display: block;
-  margin-top: 2px;
-  text-align: right;
-  font-size: 11px;
-  color: rgb(var(--crm-slate-400));
-}
-
-.connect-row.is-out .connect-bubble-meta {
-  color: rgb(var(--crm-indigo-200));
+  margin-top: 3px;
+  text-align: left;
+  font-size: 12.5px;
+  color: rgb(var(--crm-slate-600));
 }
 
 .connect-skel-bubble {
@@ -1162,10 +1167,10 @@
   left: 50%;
   transform: translateX(-50%);
   border: 0;
-  border-radius: 999px;
-  background: rgb(var(--crm-slate-900));
+  border-radius: 8px;
+  background: rgb(var(--crm-indigo-600));
   padding: 7px 14px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
   box-shadow: 0 6px 18px rgb(var(--crm-slate-900) / 0.25);
@@ -1187,49 +1192,53 @@
   gap: 8px;
   margin: 0 auto;
   max-width: 860px;
-  border: 1px solid rgb(var(--crm-slate-200));
-  border-radius: 14px;
-  background: rgb(var(--crm-slate-50));
-  padding: 6px 6px 6px 14px;
-}
-
-.connect-composer-box:focus-within {
-  border-color: rgb(var(--crm-indigo-400));
-  background: #fff;
-  box-shadow: 0 0 0 3px rgb(var(--crm-indigo-100));
+  border: 0;
+  background: transparent;
+  padding: 0;
 }
 
 .connect-composer textarea {
-  min-height: 24px;
+  min-height: 44px;
   max-height: 160px;
   flex: 1;
   resize: none;
-  border: 0;
-  background: transparent;
-  padding: 6px 0;
-  font-size: 14px;
+  border: 1px solid rgb(var(--crm-slate-400));
+  background: #fff;
+  padding: 9px 12px;
+  font-size: 15px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-900));
   outline: none;
+  border-radius: 8px;
+}
+
+.connect-composer textarea:focus {
+  border-color: rgb(var(--crm-indigo-500));
+  box-shadow: 0 0 0 3px rgb(var(--crm-indigo-100));
 }
 
 .connect-send {
   display: inline-flex;
-  width: 36px;
-  height: 36px;
+  width: auto;
+  height: 44px;
   flex: none;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgb(var(--crm-indigo-600));
   cursor: pointer;
+  gap: 7px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
 }
 
 .connect-send svg {
-  width: 18px;
-  height: 18px;
-  fill: #fff;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 
 .connect-send:hover:not(:disabled) {
@@ -1237,8 +1246,9 @@
 }
 
 .connect-send:disabled {
-  background: rgb(var(--crm-slate-300));
+  background: rgb(var(--crm-slate-200));
   cursor: default;
+  color: rgb(var(--crm-slate-500));
 }
 
 .connect-composer-hint {
@@ -1248,8 +1258,8 @@
   margin: 6px auto 0;
   max-width: 860px;
   padding: 0 4px;
-  font-size: 11px;
-  color: rgb(var(--crm-slate-400));
+  font-size: 12.5px;
+  color: rgb(var(--crm-slate-500));
 }
 
 .connect-composer-hint .is-limit {
@@ -1264,7 +1274,7 @@
   background: #fff;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   color: rgb(var(--crm-slate-500));
 }
 
@@ -1300,11 +1310,11 @@
   margin: 0;
   overflow-y: auto;
   border: 1px solid rgb(var(--crm-slate-200));
-  border-radius: 16px;
+  border-radius: 14px;
   background: #fff;
   padding: 16px;
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-700));
   box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
@@ -1312,7 +1322,7 @@
 
 .connect-file-help-panel h3 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: rgb(var(--crm-slate-900));
 }
@@ -1341,7 +1351,7 @@
   min-height: 36px;
   margin: 10px 10px 0 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgb(var(--crm-indigo-600));
   padding: 0 14px;
   font-size: 13px;
@@ -1354,7 +1364,7 @@
 
 @media (max-width: 1023px) {
   .connect-main {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
   }
 
   .connect-user-name,
@@ -1398,6 +1408,7 @@
   /* One pane at a time: the list, or the open conversation. */
   .connect-main {
     grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
   }
 
   .connect-app.is-reading .connect-list,
@@ -1413,8 +1424,21 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .connect-list {
-    border-right: 0;
+  .connect-app.is-reading .connect-main {
+    padding: 0;
+  }
+
+  .connect-app.is-reading .connect-convo {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .connect-channel,
+  .connect-bell,
+  .connect-signout,
+  .connect-crm-link,
+  .connect-search input {
+    min-height: 44px;
   }
 
   .connect-back {

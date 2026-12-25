@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Button, DataTable, EmptyState, MetricCard, PaginationFooter, SectionHeader, Toolbar } from "@social-crm/ui";
+import { Badge, Button, DataTable, EmptyState, PaginationFooter, SectionHeader } from "@social-crm/ui";
 import {
   apiClient,
   triggerBlobDownload,
@@ -53,67 +53,55 @@ export function OrdersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
-        eyebrow={<UiText id="orders.catalog.eyebrow" />}
         title={<UiText id="orders.catalog.title" />}
-        description={<UiText id="orders.catalog.desc" />}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {canManageOrders ? (
+              <Link
+                to="/orders/new"
+                className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-indigo-600 bg-indigo-600 px-3.5 text-sm font-semibold text-white shadow-control transition-colors hover:border-indigo-700 hover:bg-indigo-700 max-md:min-h-[44px]"
+              >
+                {copy({ en: "+ New order", vi: "+ Tạo đơn hàng" })}
+              </Link>
+            ) : (
+              <Badge tone="neutral">{copy({ en: "Read only", vi: "Chỉ xem" })}</Badge>
+            )}
             {canExportData ? (
               <Button variant="secondary" onClick={exportCsv} disabled={isExporting}>
                 {isExporting ? copy({ en: "Exporting...", vi: "Đang xuất..." }) : copy({ en: "Export CSV", vi: "Xuất CSV" })}
               </Button>
             ) : null}
-            {canManageOrders ? (
-              <Link
-                to="/orders/new"
-                className="inline-flex items-center justify-center rounded-xl border border-indigo-600 bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white no-underline shadow-[0_10px_24px_rgb(var(--crm-indigo-600)/0.22)] transition-colors hover:border-indigo-500 hover:bg-indigo-500"
-              >
-                {copy({ en: "New order", vi: "Tạo đơn" })}
-              </Link>
-            ) : (
-              <Badge tone="neutral">{copy({ en: "Order edits need manage_orders", vi: "Sửa đơn cần quyền quản lý đơn hàng" })}</Badge>
-            )}
           </div>
         }
       />
 
-      <div className="grid gap-3 md:grid-cols-5">
-        <MetricCard label={copy({ en: "Orders", vi: "Đơn hàng" })} value={stats.total} />
-        <MetricCard label={copy({ en: "Regions", vi: "Khu vực" })} value={stats.regions} />
-        <MetricCard label={copy({ en: "Experience req.", vi: "YC kinh nghiệm" })} value={stats.experienceRequired} />
-        <MetricCard label={copy({ en: "Returnees accepted", vi: "Nhận lao động về" })} value={stats.returneesAccepted} />
-        <MetricCard label={copy({ en: "Active lead pool", vi: "Nguồn ứng viên" })} value={activeLeadPool} />
-      </div>
-
-      <Toolbar compact className="border-slate-200/90">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="text-sm font-semibold text-slate-900">
-              {copy({ en: "Demand records", vi: "Bản ghi đơn hàng" })}
-            </div>
-            <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">
-              {copy({
-                en: "List view is intentionally read-focused. Creation and editing now happen in the order detail screen.",
-                vi: "Màn hình danh sách tập trung để đọc nhanh. Tạo và chỉnh sửa được chuyển sang màn hình chi tiết đơn hàng.",
-              })}
-            </p>
+      <dl className="flex flex-wrap gap-x-7 gap-y-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-card">
+        {[
+          { label: copy({ en: "Orders", vi: "Tổng số đơn" }), value: stats.total },
+          { label: copy({ en: "Regions", vi: "Khu vực" }), value: stats.regions },
+          { label: copy({ en: "Need experience", vi: "Yêu cầu kinh nghiệm" }), value: stats.experienceRequired },
+          { label: copy({ en: "Accept returnees", vi: "Nhận lao động đi về" }), value: stats.returneesAccepted },
+          { label: copy({ en: "Leads ready to match", vi: "Ứng viên có thể ghép" }), value: activeLeadPool }
+        ].map((item) => (
+          <div key={item.label} className="flex items-baseline gap-2">
+            <dt className="text-slate-600">{item.label}</dt>
+            <dd className="text-[17px] font-bold tabular-nums text-slate-900">{item.value}</dd>
           </div>
-          <Badge tone="neutral">{copy({ en: `${orders.length} total orders`, vi: `${orders.length} đơn hàng` })}</Badge>
-        </div>
-      </Toolbar>
+        ))}
+      </dl>
 
       {visibleOrders.length ? (
         <DataTable>
-          <table className="w-full min-w-[920px] text-left text-sm">
-            <thead className="bg-white text-xs uppercase tracking-wide text-slate-500">
+          <table className="orders-table w-full text-left text-sm">
+            <thead className="bg-slate-100/70 text-[13.5px] font-semibold text-slate-600">
               <tr>
-                <th className="px-4 py-3">{copy({ en: "Order", vi: "Đơn hàng" })}</th>
-                <th className="px-4 py-3">{copy({ en: "Region / industry", vi: "Khu vực / ngành" })}</th>
-                <th className="px-4 py-3">{copy({ en: "Requirements", vi: "Yêu cầu" })}</th>
-                <th className="px-4 py-3">{copy({ en: "Compensation", vi: "Thu nhập" })}</th>
-                <th className="px-4 py-3">{copy({ en: "Action", vi: "Thao tác" })}</th>
+                <th className="px-3.5 py-2.5">{copy({ en: "Order", vi: "Đơn hàng" })}</th>
+                <th className="px-3.5 py-2.5">{copy({ en: "Region", vi: "Khu vực" })}</th>
+                <th className="px-3.5 py-2.5">{copy({ en: "Requirements", vi: "Yêu cầu" })}</th>
+                <th className="px-3.5 py-2.5">{copy({ en: "Compensation", vi: "Thu nhập" })}</th>
+                <th className="px-3.5 py-2.5">{copy({ en: "Action", vi: "Thao tác" })}</th>
               </tr>
             </thead>
             <tbody>
@@ -174,15 +162,25 @@ function OrderRow(props: {
 }) {
   const { order, copy } = props;
   const [expanded, setExpanded] = useState(false);
-  const age = order.ageRange ? `${order.ageRange.min}-${order.ageRange.max}` : copy({ en: "Any age", vi: "Không giới hạn tuổi" });
-  const height = order.heightMin ? `${order.heightMin} cm+` : copy({ en: "No minimum", vi: "Không yêu cầu" });
+  const gender =
+    order.genderRequired === "male"
+      ? copy({ en: "Men", vi: "Nam" })
+      : order.genderRequired === "female"
+        ? copy({ en: "Women", vi: "Nữ" })
+        : copy({ en: "Men and women", vi: "Nam và nữ" });
+  const age = order.ageRange
+    ? copy({ en: `${order.ageRange.min}–${order.ageRange.max} years`, vi: `${order.ageRange.min}–${order.ageRange.max} tuổi` })
+    : copy({ en: "any age", vi: "không giới hạn tuổi" });
+  const height = order.heightMin
+    ? copy({ en: `from ${order.heightMin} cm`, vi: `từ ${order.heightMin} cm` })
+    : copy({ en: "no height minimum", vi: "không yêu cầu chiều cao" });
 
   return (
     <>
-      <tr className="border-t border-slate-100 align-top transition-colors hover:bg-slate-50/70">
-        <td className="px-4 py-4">
+      <tr className="orders-row border-t border-slate-200 align-top transition-colors hover:bg-indigo-50/60">
+        <td className="px-3.5 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/orders/${order.id}`} className="font-semibold text-indigo-700 hover:underline">
+            <Link to={`/orders/${order.id}`} className="text-[15px] font-bold text-indigo-600 hover:underline">
               {order.name}
             </Link>
             {order.recruitmentStatus ? (
@@ -195,35 +193,37 @@ function OrderRow(props: {
               </Badge>
             ) : null}
           </div>
-          <div className="mt-1 line-clamp-2 max-w-md text-xs leading-5 text-slate-500">
+          <div className="mt-1 line-clamp-2 max-w-md text-[13px] leading-5 text-slate-500">
             {order.description || copy({ en: "No description provided.", vi: "Chưa có mô tả." })}
           </div>
         </td>
-        <td className="px-4 py-4">
+        <td className="px-3.5 py-3">
           <div className="font-medium text-slate-900">{order.region || copy({ en: "No region", vi: "Chưa có khu vực" })}</div>
-          <div className="mt-1 text-xs text-slate-500">{order.industry || copy({ en: "No industry", vi: "Chưa có ngành" })}</div>
+          <div className="mt-1 text-[13px] text-slate-500">{order.industry || copy({ en: "No industry", vi: "Chưa có ngành" })}</div>
         </td>
-        <td className="px-4 py-4">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="accent">{order.genderRequired}</Badge>
-            <Badge tone={order.experienceRequired ? "warning" : "neutral"}>
-              {order.experienceRequired ? copy({ en: "Experience", vi: "Kinh nghiệm" }) : copy({ en: "No experience gate", vi: "Không chặn KN" })}
-            </Badge>
-            <Badge tone={order.acceptsReturnees ? "success" : "neutral"}>
-              {order.acceptsReturnees ? copy({ en: "Returnees OK", vi: "Nhận LĐ về" }) : copy({ en: "Returnees unset", vi: "Chưa đặt LĐ về" })}
-            </Badge>
+        <td className="px-3.5 py-3">
+          <div className="text-slate-900">
+            {[gender, age, height].join(" · ")}
           </div>
-          <div className="mt-2 text-xs text-slate-500">{age} · {height}</div>
+          <div className="mt-1 text-[13px] text-slate-500">
+            {order.experienceRequired ? copy({ en: "Experience required", vi: "Yêu cầu kinh nghiệm" }) : copy({ en: "No experience needed", vi: "Không yêu cầu kinh nghiệm" })}
+            {" · "}
+            {order.acceptsReturnees === true
+              ? copy({ en: "returnees accepted", vi: "nhận lao động đi về" })
+              : order.acceptsReturnees === false
+                ? copy({ en: "returnees not accepted", vi: "không nhận lao động đi về" })
+                : copy({ en: "returnees not set", vi: "chưa đặt lao động đi về" })}
+          </div>
         </td>
-        <td className="px-4 py-4 text-slate-700">
+        <td className="px-3.5 py-3 text-slate-900">
           {order.salaryRange || copy({ en: "Not set", vi: "Chưa đặt" })}
         </td>
-        <td className="px-4 py-4">
-          <div className="flex flex-col gap-2">
+        <td className="px-3.5 py-3">
+          <div className="flex flex-wrap gap-2 xl:flex-nowrap">
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center justify-center min-h-[34px] gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[13px] font-semibold max-md:min-h-[44px] transition-colors ${
                 expanded
                   ? "border-indigo-300 bg-indigo-50 text-indigo-700"
                   : "border-slate-200 bg-white text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/60"
@@ -234,7 +234,7 @@ function OrderRow(props: {
             </button>
             <Link
               to={`/orders/${order.id}`}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 no-underline transition-colors hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex items-center min-h-[34px] justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 max-md:min-h-[44px] transition-colors hover:border-slate-300 hover:bg-slate-50"
             >
               {props.canEdit ? copy({ en: "View / edit", vi: "Xem / sửa" }) : copy({ en: "View details", vi: "Xem chi tiết" })}
             </Link>
@@ -243,7 +243,7 @@ function OrderRow(props: {
       </tr>
       {expanded ? (
         <tr className="bg-slate-50/70">
-          <td colSpan={5} className="px-4 py-4">
+          <td colSpan={5} className="px-3.5 py-3">
             <OrderSuggestedCandidates orderId={order.id} copy={copy} onOpenLink={props.onOpenLink} />
           </td>
         </tr>
@@ -278,7 +278,7 @@ function OrderSuggestedCandidates(props: {
 
   return (
     <div>
-      <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+      <div className="mb-3 text-[13px] font-semibold text-slate-400">
         {copy({ en: `Suggested candidates (${candidates.length})`, vi: `Ứng viên gợi ý (${candidates.length})` })}
       </div>
       <div className="grid gap-3 md:grid-cols-2">

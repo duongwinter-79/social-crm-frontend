@@ -1,0 +1,95 @@
+/* mark = dot and ring, ink = text, soft = fill */
+[data-stage-tone="slate"] { --stage-mark: rgb(var(--crm-slate-500)); --stage-ink: rgb(var(--crm-slate-600)); --stage-soft: rgb(var(--crm-slate-100)); }
+[data-stage-tone="blue"] { --stage-mark: rgb(var(--crm-blue-500)); --stage-ink: rgb(var(--crm-blue-700)); --stage-soft: rgb(var(--crm-blue-100)); }
+[data-stage-tone="green"] { --stage-mark: rgb(var(--crm-emerald-500)); --stage-ink: rgb(var(--crm-emerald-700)); --stage-soft: rgb(var(--crm-emerald-50)); }
+[data-stage-tone="amber"] { --stage-mark: rgb(var(--crm-amber-500)); --stage-ink: rgb(var(--crm-amber-700)); --stage-soft: rgb(var(--crm-amber-100)); }
+[data-stage-tone="red"] { --stage-mark: rgb(var(--crm-rose-500)); --stage-ink: rgb(var(--crm-rose-700)); --stage-soft: rgb(var(--crm-rose-50)); }
+[data-stage-tone="violet"] { --stage-mark: #7951bb; --stage-ink: #57388b; --stage-soft: #f1eafa; }
+[data-stage-tone="teal"] { --stage-mark: #0a8176; --stage-ink: #0b645a; --stage-soft: #e1f3ef; }
+[data-stage-tone="indigo"] { --stage-mark: #495bc5; --stage-ink: #333f91; --stage-soft: #e9edff; }
+
+.stage-tag {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  background: var(--stage-soft);
+  padding: 2px 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--stage-ink);
+}
+
+.stage-tag::before,
+.stage-filter-item[data-stage-tone]::before {
+  content: "";
+  height: 7px;
+  width: 7px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--stage-mark);
+}
+
+.initials-avatar {
+  display: inline-flex;
+  height: 32px;
+  width: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--stage-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--stage-ink);
+}
+
+.initials-avatar.is-large {
+  height: 48px;
+  width: 48px;
+  font-size: 17px;
+}
+
+.score-ring {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-ring-dial {
+  display: inline-flex;
+  height: 32px;
+  width: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background:
+    radial-gradient(closest-side, #ffffff calc(100% - 3px), transparent calc(100% - 2.5px)),
+    conic-gradient(var(--stage-mark) var(--score), rgb(var(--crm-slate-200)) 0);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-ink);
+}
+
+.score-ring.is-large .score-ring-dial {
+  height: 44px;
+  width: 44px;
+  font-size: 16px;
+}
+
+.score-ring-copy {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--stage-ink);
+}
+
+.score-ring-copy small {
+  font-size: 12px;
+  color: rgb(var(--crm-slate-500));
+}

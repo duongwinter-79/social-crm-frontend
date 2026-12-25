@@ -54,7 +54,7 @@ export function CandidateDossierPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={text("candidate.dossier.title")}
         title={getLeadDisplayName(lead)}

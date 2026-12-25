@@ -131,7 +131,7 @@ export function AdminPage() {
   }, [rows]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Admin", vi: "Quản trị" })}
         title={copy({ en: "Identity and access control", vi: "Quản lý danh tính và quyền truy cập" })}
@@ -366,7 +366,7 @@ export function AdminPage() {
 
               {selected.isActive && selected.id !== currentUser?.userId ? (
                 <div className="border-t border-slate-200 pt-4">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="text-[13px] font-semibold text-slate-500">
                     {copy({ en: "Offboarding", vi: "Nghỉ việc" })}
                   </div>
                   <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -697,7 +697,7 @@ export function AdminPage() {
           {auditLogs.data?.data?.length ? (
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
               {auditLogs.data.data.map((entry) => (
-                <div key={entry.id} className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+                <div key={entry.id} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-sm font-semibold text-slate-900">{entry.summary}</div>
@@ -734,7 +734,7 @@ export function AdminPage() {
           {sessions.data?.data?.length ? (
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
               {sessions.data.data.map((session) => (
-                <div key={session.id} className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+                <div key={session.id} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-sm font-semibold text-slate-900">{session.username ?? session.userId}</div>

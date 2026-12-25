@@ -131,7 +131,7 @@ export function CandidateDossierPanel({
       <div className="space-y-5">
         {sections.map(({ section, populated }) => (
           <div key={section}>
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mb-2 text-[13px] font-semibold text-slate-500">
               {copy(SECTION_LABELS[section])}
             </div>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

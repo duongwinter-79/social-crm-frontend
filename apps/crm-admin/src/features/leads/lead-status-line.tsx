@@ -57,7 +57,7 @@ export function LeadStatusLine(props: { status: string; className?: string }) {
         its column. Labels show from `sm`; on a phone ten labels cannot fit
         legibly, so the current step is named once underneath instead.
       */}
-      <ol className="grid grid-cols-10 pb-2 pt-1">
+      <ol className="grid grid-cols-10 py-1.5">
         {SPINE.map((step, index) => {
           const isCompleted = index <= currentIndex && !isDisqualified;
           const isCurrent = index === currentIndex && !isBranch;
@@ -66,26 +66,31 @@ export function LeadStatusLine(props: { status: string; className?: string }) {
               {index < SPINE.length - 1 ? (
                 <div
                   aria-hidden="true"
-                  className={`absolute left-1/2 top-[12px] h-1 w-full sm:top-[14px] ${
-                    index < currentIndex && !isDisqualified ? "bg-indigo-600" : "bg-slate-200"
+                  className={`absolute left-1/2 top-[11px] h-0.5 w-full ${
+                    index < currentIndex && !isDisqualified ? "bg-emerald-300" : "bg-slate-200"
                   }`}
                 />
               ) : null}
               <div
                 className={[
-                  "relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors sm:h-8 sm:w-8",
-                  isCompleted
-                    ? "border-indigo-600 bg-indigo-600 text-white"
-                    : "border-slate-300 bg-white text-slate-400",
-                  isCurrent ? "ring-4 ring-indigo-100" : "",
+                  "relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
+                  isCurrent
+                    ? "border-indigo-500 bg-indigo-500 text-white ring-4 ring-indigo-100"
+                    : isCompleted
+                      ? "border-emerald-500 bg-emerald-500 text-white"
+                      : "border-slate-200 bg-slate-100 text-slate-500",
                 ].join(" ")}
               >
-                {isCompleted && !isCurrent ? "✓" : index + 1}
+                {isCompleted && !isCurrent ? (
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+                ) : (
+                  index + 1
+                )}
               </div>
               <span
                 className={[
-                  "mt-1.5 hidden w-full break-words px-0.5 text-center text-[10px] font-medium leading-tight sm:block",
-                  isCurrent ? "text-indigo-700" : "text-slate-500",
+                  "mt-1.5 hidden w-full break-words px-0.5 text-center text-xs leading-tight sm:block",
+                  isCurrent ? "font-bold text-indigo-700" : isCompleted ? "font-medium text-slate-700" : "text-slate-500",
                 ].join(" ")}
               >
                 {formatLeadStatus(step)}

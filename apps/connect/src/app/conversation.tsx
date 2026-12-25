@@ -140,6 +140,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" />
           </svg>
+          Back
         </button>
         <Avatar key={thread.id} thread={thread} />
         <div className="connect-convo-title">
@@ -396,10 +397,11 @@ function Composer(props: {
           placeholder={`Reply on ${props.channelLabel}…`}
           aria-label={`Reply on ${props.channelLabel}`}
         />
-        <button type="submit" className="connect-send" disabled={!canSend} aria-label="Send">
+        <button type="submit" className="connect-send" disabled={!canSend}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M3.1 2.3a.75.75 0 0 0-1.02.9l1.95 6.05H11a.75.75 0 0 1 0 1.5H4.03l-1.95 6.05a.75.75 0 0 0 1.02.9l15-7a.75.75 0 0 0 0-1.36l-15-7Z" />
           </svg>
+          Send
         </button>
       </div>
       <div className="connect-composer-hint">

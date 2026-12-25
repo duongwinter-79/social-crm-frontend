@@ -4,6 +4,7 @@ import type {
   InputHTMLAttributes,
   PropsWithChildren,
   ReactNode,
+  RefObject,
   SelectHTMLAttributes
 } from "react";
 import { useImeSafeInput } from "./use-ime-safe-input";
@@ -24,16 +25,16 @@ export function Button(
 ) {
   const { children, variant = "primary", size = "md", className, ...rest } = props;
   const base =
-    "inline-flex items-center justify-center rounded-xl font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex items-center justify-center gap-1.5 rounded-xl text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none max-md:min-h-[44px]";
   const variants = {
-    primary: "border border-indigo-600 bg-indigo-600 text-white shadow-[0_10px_24px_rgb(var(--crm-indigo-600)/0.22)] hover:bg-indigo-500 hover:border-indigo-500",
-    secondary: "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
-    ghost: "bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700",
-    danger: "border border-rose-500 bg-rose-500 text-white hover:bg-rose-400 hover:border-rose-400"
+    primary: "border border-indigo-600 bg-indigo-600 text-white shadow-control hover:border-indigo-700 hover:bg-indigo-700",
+    secondary: "border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-indigo-50",
+    ghost: "border border-transparent bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+    danger: "border border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100"
   };
   const sizes = {
-    sm: "px-3 py-2 text-xs",
-    md: "px-4 py-2.5 text-sm"
+    sm: "min-h-[34px] px-3 py-1 text-[13px]",
+    md: "min-h-[38px] px-3.5 py-1.5 text-sm"
   };
 
   return (
@@ -54,11 +55,11 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement> & { label?: s
     // `min-w-0` + `w-full min-w-0` let the field shrink with its column. Without
     // them an <input> keeps its intrinsic ~20-character width as a hard
     // minimum, so a row of fields in a narrow grid track overflows sideways.
-    <label data-crm-component="input" className="flex min-w-0 flex-col gap-2 text-sm text-slate-600">
-      {label ? <span className="font-medium text-slate-600">{label}</span> : null}
+    <label data-crm-component="input" className="flex min-w-0 flex-col gap-1.5 text-sm text-slate-600">
+      {label ? <span className="text-[13px] font-semibold text-slate-600">{label}</span> : null}
       <input
         className={cx(
-          "w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100",
+          "w-full min-w-0 min-h-[36px] rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200 max-md:min-h-[44px] max-md:text-base",
           className
         )}
         {...rest}
@@ -85,11 +86,11 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement> & { label?: s
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement> & { label?: string }) {
   const { label, className, children, ...rest } = props;
   return (
-    <label data-crm-component="select" className="flex min-w-0 flex-col gap-2 text-sm text-slate-600">
-      {label ? <span className="font-medium text-slate-600">{label}</span> : null}
+    <label data-crm-component="select" className="flex min-w-0 flex-col gap-1.5 text-sm text-slate-600">
+      {label ? <span className="text-[13px] font-semibold text-slate-600">{label}</span> : null}
       <select
         className={cx(
-          "w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100",
+          "w-full min-w-0 min-h-[36px] rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-sm text-slate-900 outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200 max-md:min-h-[44px] max-md:text-base",
           className
         )}
         {...rest}
@@ -115,8 +116,8 @@ export function FieldGroup(props: PropsWithChildren<{ className?: string; column
 
 export function Field(props: PropsWithChildren<{ label: string; hint?: string; className?: string }>) {
   return (
-    <div data-crm-component="field" className={cx("flex flex-col gap-2", props.className)}>
-      <div className="text-sm font-medium text-slate-600">{props.label}</div>
+    <div data-crm-component="field" className={cx("flex flex-col gap-1.5", props.className)}>
+      <div className="text-[13px] font-semibold text-slate-600">{props.label}</div>
       {props.children}
       {props.hint ? <div className="text-xs leading-5 text-slate-500">{props.hint}</div> : null}
     </div>
@@ -126,12 +127,12 @@ export function Field(props: PropsWithChildren<{ label: string; hint?: string; c
 export function Panel(props: PropsWithChildren<{ title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; className?: string }>) {
   const { title, subtitle, action, className, children } = props;
   return (
-    <section data-crm-component="panel" className={cx("rounded-[24px] border border-slate-200/90 bg-white p-5 shadow-[0_18px_34px_rgb(var(--crm-slate-900)/0.05)]", className)}>
+    <section data-crm-component="panel" className={cx("rounded-2xl border border-slate-200 bg-white p-4 shadow-card", className)}>
       {title || action ? (
-        <header className="mb-4 flex items-start justify-between gap-4">
+        <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
           <div>
-            {title ? <h2 className="text-lg font-semibold text-slate-900">{title}</h2> : null}
-            {subtitle ? <p className="mt-1 text-sm leading-6 text-slate-500">{subtitle}</p> : null}
+            {title ? <h2 className="text-[17px] font-bold leading-snug text-slate-900">{title}</h2> : null}
+            {subtitle ? <p className="mt-0.5 text-[13px] leading-5 text-slate-500">{subtitle}</p> : null}
           </div>
           {action}
         </header>
@@ -141,25 +142,26 @@ export function Panel(props: PropsWithChildren<{ title?: ReactNode; subtitle?: R
   );
 }
 
+/** Page head: the title with its actions right beside it, and an optional line of context. */
 export function SectionHeader(props: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div data-crm-component="section-header" className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-      <div>
-        {props.eyebrow ? <div className="text-[11px] uppercase tracking-[0.26em] text-indigo-600">{props.eyebrow}</div> : null}
-        <h2 className="mt-1 text-[30px] font-semibold tracking-[-0.03em] text-slate-900">{props.title}</h2>
-        {props.description ? <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-500">{props.description}</p> : null}
+    <div data-crm-component="section-header">
+      {props.eyebrow ? <div className="mb-0.5 text-[13px] font-semibold text-indigo-600">{props.eyebrow}</div> : null}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-[22px] font-bold leading-tight text-slate-900 md:text-2xl">{props.title}</h1>
+        {props.action}
       </div>
-      {props.action}
+      {props.description ? <p className="mt-1 max-w-3xl text-[13px] leading-5 text-slate-500">{props.description}</p> : null}
     </div>
   );
 }
 
 export function StatCard(props: { label: string; value: string | number; hint?: string }) {
   return (
-    <div data-crm-component="stat-card" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="text-sm text-slate-500">{props.label}</div>
-      <div className="mt-3 text-3xl font-semibold text-slate-900">{props.value}</div>
-      {props.hint ? <div className="mt-2 text-sm text-slate-400">{props.hint}</div> : null}
+    <div data-crm-component="stat-card" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+      <div className="text-[13px] font-semibold text-slate-500">{props.label}</div>
+      <div className="mt-2 text-[26px] font-bold leading-tight text-slate-900">{props.value}</div>
+      {props.hint ? <div className="mt-1 text-[13px] text-slate-500">{props.hint}</div> : null}
     </div>
   );
 }
@@ -173,29 +175,29 @@ export function MetricCard(props: {
 }) {
   const accentClass =
     props.tone === "accent"
-      ? "border-indigo-200 bg-indigo-50"
+      ? "border-indigo-100 bg-indigo-50 text-indigo-700"
       : props.tone === "success"
-        ? "border-emerald-200 bg-emerald-50"
+        ? "border-emerald-100 bg-emerald-50 text-emerald-700"
         : props.tone === "warning"
-          ? "border-amber-200 bg-amber-50"
+          ? "border-amber-100 bg-amber-50 text-amber-700"
           : props.tone === "danger"
-            ? "border-rose-200 bg-rose-50"
-            : "border-slate-200 bg-white";
+            ? "border-rose-100 bg-rose-50 text-rose-700"
+            : "border-slate-200 bg-white text-slate-900";
 
   return (
-    <div data-crm-component="metric-card" data-crm-tone={props.tone ?? "neutral"} className={cx("rounded-[22px] border px-4 py-4 shadow-[0_14px_26px_rgb(var(--crm-slate-900)/0.04)]", accentClass, props.className)}>
-      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-500">{props.label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-slate-900">{props.value}</div>
-      {props.hint ? <div className="mt-2 text-xs text-slate-500">{props.hint}</div> : null}
+    <div data-crm-component="metric-card" data-crm-tone={props.tone ?? "neutral"} className={cx("rounded-2xl border px-4 py-3", accentClass, props.className)}>
+      <div className="text-[13px] font-semibold">{props.label}</div>
+      <div className="mt-1 text-[26px] font-bold leading-tight">{props.value}</div>
+      {props.hint ? <div className="mt-1 text-xs text-slate-600">{props.hint}</div> : null}
     </div>
   );
 }
 
 export function InfoCard(props: { label: string; value: ReactNode; hint?: ReactNode; className?: string }) {
   return (
-    <div data-crm-component="info-card" className={cx("rounded-2xl border border-slate-200 bg-white px-4 py-3", props.className)}>
-      <div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">{props.label}</div>
-      <div className="mt-2 text-sm font-medium text-slate-800">{props.value}</div>
+    <div data-crm-component="info-card" className={cx("rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5", props.className)}>
+      <div className="text-[13px] font-medium text-slate-500">{props.label}</div>
+      <div className="mt-1 text-[15px] font-semibold text-slate-900">{props.value}</div>
       {props.hint ? <div className="mt-1 text-xs leading-5 text-slate-500">{props.hint}</div> : null}
     </div>
   );
@@ -204,19 +206,28 @@ export function InfoCard(props: { label: string; value: ReactNode; hint?: ReactN
 export function Badge(props: { children: ReactNode; tone?: "neutral" | "success" | "warning" | "danger" | "accent" }) {
   const tone = props.tone ?? "neutral";
   const tones = {
-    neutral: "border border-slate-200 bg-slate-100 text-slate-700",
-    success: "border border-emerald-200 bg-emerald-50 text-emerald-700",
-    warning: "border border-amber-200 bg-amber-50 text-amber-700",
-    danger: "border border-rose-200 bg-rose-50 text-rose-700",
-    accent: "border border-indigo-200 bg-indigo-50 text-indigo-700"
+    neutral: "bg-slate-100 text-slate-700 before:bg-slate-500",
+    success: "bg-emerald-50 text-emerald-700 before:bg-emerald-500",
+    warning: "bg-amber-100 text-amber-700 before:bg-amber-500",
+    danger: "bg-rose-50 text-rose-700 before:bg-rose-500",
+    accent: "bg-indigo-100 text-indigo-700 before:bg-indigo-500"
   };
-  return <span data-crm-component="badge" data-crm-tone={tone} className={cx("inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold", tones[tone])}>{props.children}</span>;
+  // The leading dot repeats the tone as a shape, so status never rests on text colour alone.
+  return (
+    <span
+      data-crm-component="badge"
+      data-crm-tone={tone}
+      className={cx("inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] font-semibold leading-5 before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:content-['']", tones[tone])}
+    >
+      <span className="min-w-0">{props.children}</span>
+    </span>
+  );
 }
 
 export function EmptyState(props: { title: ReactNode; description: ReactNode }) {
   return (
-    <div data-crm-component="empty-state" className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-      <h3 className="text-lg font-medium text-slate-900">{props.title}</h3>
+    <div data-crm-component="empty-state" className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+      <h3 className="text-base font-bold text-slate-900">{props.title}</h3>
       <p className="mx-auto mt-2 max-w-xl text-sm text-slate-500">{props.description}</p>
     </div>
   );
@@ -235,8 +246,8 @@ export function Toolbar(props: PropsWithChildren<{ className?: string; compact?:
     <div
       data-crm-component="toolbar"
       className={cx(
-        "rounded-2xl border border-slate-200 bg-white shadow-sm",
-        props.compact ? "px-4 py-4" : "px-5 py-5",
+        "rounded-2xl border border-slate-200 bg-white shadow-card",
+        props.compact ? "px-3.5 py-3" : "px-4 py-3.5",
         props.className
       )}
     >
@@ -246,12 +257,12 @@ export function Toolbar(props: PropsWithChildren<{ className?: string; compact?:
 }
 
 export function ToolbarActions(props: PropsWithChildren<{ className?: string }>) {
-  return <div className={cx("flex flex-wrap items-end gap-3", props.className)}>{props.children}</div>;
+  return <div className={cx("flex flex-wrap items-end gap-2", props.className)}>{props.children}</div>;
 }
 
 export function DataTable(props: PropsWithChildren<{ className?: string }>) {
   return (
-    <div data-crm-component="data-table" className={cx("overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_16px_30px_rgb(var(--crm-slate-900)/0.05)]", props.className)}>
+    <div data-crm-component="data-table" className={cx("overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card", props.className)}>
       <div className="overflow-x-auto">{props.children}</div>
     </div>
   );
@@ -278,8 +289,8 @@ export function PaginationFooter(props: {
   const pageLabel = props.pageLabel ?? "Page";
 
   return (
-    <div data-crm-component="pagination" className={cx("flex flex-col gap-3 border-t border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between", props.className)}>
-      <div className="text-sm text-slate-500">
+    <div data-crm-component="pagination" className={cx("flex flex-col gap-3 border-t border-slate-200 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between", props.className)}>
+      <div className="text-[13px] text-slate-500">
         {pageLabel} {props.page + 1} · {start}-{end} / {props.total} {itemLabel}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -304,31 +315,42 @@ export function DescriptionList(props: { items: Array<{ label: string; value: Re
         : "md:grid-cols-2";
 
   return (
-    <div data-crm-component="description-list" className={cx("grid gap-x-6 gap-y-4", gridClass, props.className)}>
+    <div data-crm-component="description-list" className={cx("grid gap-x-6 gap-y-3", gridClass, props.className)}>
       {props.items.map((item) => (
-        <div key={item.label} className="min-w-0 border-b border-slate-100 pb-3 last:border-b-0">
-          <div className="text-xs uppercase tracking-[0.14em] text-slate-400">{item.label}</div>
-          <div className="mt-2 break-words text-sm text-slate-700">{item.value}</div>
+        <div key={item.label} className="min-w-0 pb-1">
+          <div className="text-[13px] text-slate-500">{item.label}</div>
+          <div className="mt-0.5 break-words text-[15px] font-medium text-slate-900">{item.value}</div>
         </div>
       ))}
     </div>
   );
 }
 
+/** Spread `buttonProps` on the button that opens the drawer; focus returns to it on close. */
+export type ShellMenuControl = {
+  open: boolean;
+  buttonProps: {
+    ref: RefObject<HTMLButtonElement | null>;
+    type: "button";
+    onClick: () => void;
+    "aria-expanded": boolean;
+    "aria-controls": string;
+  };
+};
+
 export function ShellFrame(
   props: PropsWithChildren<{
     sidebar: ReactNode;
     header: ReactNode;
-    /** Compact brand for the small-screen top bar (logo + name). */
-    mobileBrand?: ReactNode;
+    /** Small-screen bottom navigation. `menu` opens the full sidebar as a drawer. */
+    mobileNav?: (menu: ShellMenuControl) => ReactNode;
     /** Changes on navigation (e.g. the route path): closes the small-screen menu. */
     navKey?: string;
-    menuLabel?: string;
     closeMenuLabel?: string;
   }>
 ) {
-  // Below lg the sidebar is a drawer behind a menu button. Stacked above the
-  // page, as it was, it filled a phone's first screen before any content.
+  // Below lg the sidebar is a drawer opened from the bottom navigation. Stacked
+  // above the page it would fill a phone's first screen before any content.
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -365,8 +387,8 @@ export function ShellFrame(
   }, [menuOpen]);
 
   return (
-    <div data-crm-shell="frame" className="min-h-screen bg-[linear-gradient(180deg,rgb(var(--crm-slate-50))_0%,rgb(var(--crm-slate-100))_100%)] text-slate-900">
-      <div className="grid min-h-screen lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div data-crm-shell="frame" className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="grid min-h-screen lg:grid-cols-[222px_minmax(0,1fr)]">
         {menuOpen ? (
           <div aria-hidden="true" className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden" onClick={() => setMenuOpen(false)} />
         ) : null}
@@ -381,7 +403,7 @@ export function ShellFrame(
           id={drawerId}
           data-crm-shell="sidebar"
           className={cx(
-            "admin-shell-sidebar-scroll fixed inset-y-0 left-0 z-50 w-[min(86vw,300px)] overflow-y-auto border-r border-slate-800 bg-slate-950 text-slate-200 transition-transform duration-200",
+            "admin-shell-sidebar-scroll fixed inset-y-0 left-0 z-50 w-[min(86vw,300px)] overflow-y-auto bg-slate-950 text-slate-200 transition-transform duration-200",
             "lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:self-start",
             menuOpen ? "translate-x-0" : "-translate-x-full max-lg:invisible"
           )}
@@ -399,27 +421,25 @@ export function ShellFrame(
           </button>
           {props.sidebar}
         </aside>
-        <div className="min-w-0">
-          <div data-crm-shell="mobile-bar" className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-800 bg-slate-950 px-3 py-2 text-slate-100 lg:hidden">
-            <button
-              ref={menuButtonRef}
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label={props.menuLabel ?? "Open menu"}
-              aria-expanded={menuOpen}
-              aria-controls={drawerId}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-200 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-            </button>
-            <div className="min-w-0 flex-1">{props.mobileBrand}</div>
-          </div>
-          <div data-crm-shell="header" className="border-b border-slate-200/80 bg-white/90 backdrop-blur">{props.header}</div>
-          <main data-crm-shell="content" className="p-4 md:p-6 xl:p-8">{props.children}</main>
+        <div className={cx("min-w-0", props.mobileNav ? "max-lg:pb-[calc(58px+env(safe-area-inset-bottom))]" : null)}>
+          <div data-crm-shell="header" className="sticky top-0 z-30 border-b border-slate-200 bg-white">{props.header}</div>
+          <main data-crm-shell="content" className="px-3 py-3.5 md:px-[21px] md:py-4">{props.children}</main>
         </div>
       </div>
+      {props.mobileNav ? (
+        <div data-crm-shell="mobile-bar" className="fixed inset-x-0 bottom-0 z-30 bg-slate-950 pb-[env(safe-area-inset-bottom)] text-slate-200 lg:hidden">
+          {props.mobileNav({
+            open: menuOpen,
+            buttonProps: {
+              ref: menuButtonRef,
+              type: "button",
+              onClick: () => setMenuOpen(true),
+              "aria-expanded": menuOpen,
+              "aria-controls": drawerId
+            }
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

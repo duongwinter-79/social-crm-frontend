@@ -7,7 +7,7 @@ export function RegionGroupsPage() {
   const { copy } = useI18n();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Admin tool", vi: "Công cụ quản trị" })}
         title={copy({ en: "Region groups", vi: "Nhóm khu vực" })}

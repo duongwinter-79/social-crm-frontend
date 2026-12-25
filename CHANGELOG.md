@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-25
+
+### CRM and Sao Mai Connect: new look
+
+Both apps follow the SAOMAI CRM V12.16 design handover. No API, permission or workflow changes.
+
+- shared: brand blue and navy palette, system font, smaller radii, 13px minimum for most text, 44px controls on phones
+- CRM shell: grouped sidebar, breadcrumbs, a header search that opens the lead list (press `/`), and a bottom navigation bar on phones
+- leads: status filter with counts, score rings, clickable rows, cards on phones
+- lead details: one identity card with the progress line, then a **Việc cần làm** box with the next step and what blocks it
+- orders: compact table, and a summary card above the order form
+- conversations: list and chat side by side at full height; on phones, one at a time with **Danh sách** to go back
+- dashboard: coloured work queues first, status counts as bars
+- sign-in: one short card instead of the product description and technical notes
+- Connect: navy top bar, separate list and chat cards, pale-blue replies, a labelled **Send** button, and no more Google Fonts request
+- removed from the CRM shell: the Settings and Help buttons that did nothing, the developer information strip, and the made-up e-mail address under the user's name
+- the candidate portal shares the palette, so its colours change too
+- an active UI template still overrides the built-in colours
+
 ## 2026-12-16
 
 ### Sao Mai Connect: photos and files in the conversation

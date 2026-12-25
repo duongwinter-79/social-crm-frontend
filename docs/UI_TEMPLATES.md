@@ -15,7 +15,7 @@ Open **Admin → UI templates** (`/ui-templates`, full admins only).
 | Custom CSS | Loaded after the app's own styles. | Signed-in screens only, **never on the login page**; skipped in safe mode |
 | Custom JS | Runs once per page load with the `crm` API below. | Signed-in sessions only, **never on the login page**; skipped in safe mode |
 
-At most one template is active. With none active the app uses its built-in look, which is pixel-identical to the pre-template app.
+At most one template is active. With none active the app uses its built-in look (navy sidebar, Sao Mai blue, system font). An active template keeps its own colours over the built-in ones, so after a change to the built-in look, choose **Use default** to see it.
 
 ## Workflow
 
@@ -67,8 +67,8 @@ Target these instead of Tailwind class names, which change between releases.
 | `body[data-crm-page]` | `login`, `dashboard`, `leads`, `lead-workbench`, `candidate-dossier`, `conversations`, `orders`, `order-detail`, `training-finance-detail`, `import`, `extract`, `admin`, `ui-text-overrides`, `ui-templates`, `region-groups`, `audit`, `other` |
 | `body[data-crm-template]` | slug of the active template name, or `default` |
 | `body[data-crm-safe-mode]` | present while safe mode is on |
-| `[data-crm-shell]` | `frame`, `sidebar`, `brand`, `nav`, `header`, `content` |
-| `[data-crm-component]` | `button`, `input`, `select`, `field`, `panel`, `section-header`, `stat-card`, `metric-card`, `info-card`, `badge`, `empty-state`, `info-strip`, `toolbar`, `data-table`, `pagination`, `description-list` |
+| `[data-crm-shell]` | `frame`, `sidebar`, `brand`, `nav`, `header`, `content`, `mobile-bar` (the bottom navigation on phones) |
+| `[data-crm-component]` | `button`, `input`, `select`, `field`, `panel`, `section-header`, `stat-card`, `metric-card`, `info-card`, `badge`, `empty-state`, `info-strip`, `toolbar`, `data-table`, `pagination`, `description-list`, `lead-identity`, `lead-next-step`, `order-summary` |
 | `[data-crm-variant]` | button: `primary`, `secondary`, `ghost`, `danger` |
 | `[data-crm-tone]` | badge / metric card: `neutral`, `accent`, `success`, `warning`, `danger` |
 | `[data-crm-section]` | lead details tab buttons: `formStandard`, `documents`, `application`, `history`, `custom-N` |
@@ -141,7 +141,7 @@ Known limitation: two admins editing the same template at the same time overwrit
 
 ## Code map
 
-- `tailwind.config.js`: palettes routed through `--crm-*` variables, defaults equal to Tailwind's values
+- `tailwind.config.js`: palettes routed through `--crm-*` variables, defaults hold the Sao Mai palette (the `slate` and `indigo` names are kept, the values are navy-grey and brand blue)
 - `apps/crm-admin/src/templates/`: tokens → CSS variables, page ids, script runtime, provider, import/export
 - `apps/crm-admin/src/features/admin/ui-templates-page.tsx`: the editor
 - `apps/crm-admin/src/templates/lead-details-layout.ts`: lead details blocks, layout reconcile and editing helpers

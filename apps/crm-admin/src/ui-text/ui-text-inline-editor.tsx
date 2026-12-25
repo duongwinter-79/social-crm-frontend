@@ -167,7 +167,7 @@ export function UiTextInlineEditor() {
           <div className="text-sm font-semibold text-slate-900">
             {copy({ en: "Edit text", vi: "Sửa chữ hiển thị" })}
           </div>
-          <code className="text-[11px] text-slate-400">{entry.key}</code>
+          <code className="text-xs text-slate-400">{entry.key}</code>
         </div>
         <button
           type="button"
@@ -184,7 +184,7 @@ export function UiTextInlineEditor() {
             <span>{copy({ en: "English", vi: "Tiếng Anh" })}</span>
             {maxLength ? <span className="text-slate-400">{enOverride.trim().length}/{maxLength}</span> : null}
           </span>
-          <span className="text-[11px] font-normal text-slate-400">{entry.defaultText.en}</span>
+          <span className="text-xs font-normal text-slate-400">{entry.defaultText.en}</span>
           <input
             className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             value={enIme.value}
@@ -201,7 +201,7 @@ export function UiTextInlineEditor() {
             <span>{copy({ en: "Vietnamese", vi: "Tiếng Việt" })}</span>
             {maxLength ? <span className="text-slate-400">{viOverride.trim().length}/{maxLength}</span> : null}
           </span>
-          <span className="text-[11px] font-normal text-slate-400">{entry.defaultText.vi}</span>
+          <span className="text-xs font-normal text-slate-400">{entry.defaultText.vi}</span>
           <input
             className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             value={viIme.value}
@@ -214,14 +214,14 @@ export function UiTextInlineEditor() {
         </label>
 
         <div className="rounded-lg bg-slate-50 px-2.5 py-2">
-          <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+          <div className="mb-1 text-[13px] font-medium text-slate-400">
             {copy({ en: "Diff", vi: "Khác biệt" })}
           </div>
           <UiTextDiff before={entry.defaultText[lang]} after={currentInput.trim() || entry.defaultText[lang]} />
         </div>
 
         {missing.length > 0 ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
             {copy({ en: "Must keep placeholder(s): ", vi: "Phải giữ biến: " })}
             {missing.map((name) => `{${name}}`).join(", ")}
           </div>

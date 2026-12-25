@@ -28,7 +28,7 @@ export function AuditPage() {
   const revokeSession = useRevokeAdminSessionMutation();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Oversight", vi: "Giám sát" })}
         title={copy({ en: "Audit & sessions", vi: "Nhật ký & phiên đăng nhập" })}
@@ -75,7 +75,7 @@ export function AuditPage() {
           {auditLogs.data?.data?.length ? (
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
               {auditLogs.data.data.map((entry) => (
-                <div key={entry.id} className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+                <div key={entry.id} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-sm font-semibold text-slate-900">{entry.summary}</div>
@@ -112,7 +112,7 @@ export function AuditPage() {
           {sessions.data?.data?.length ? (
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
               {sessions.data.data.map((session) => (
-                <div key={session.id} className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+                <div key={session.id} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-sm font-semibold text-slate-900">{session.username ?? session.userId}</div>

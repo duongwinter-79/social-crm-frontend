@@ -27,7 +27,7 @@ function MessageBubble(props: { message: MessageRecord; formatEnum: (value: stri
     return (
         <div className={`flex ${inbound ? "justify-start" : "justify-end"}`}>
             <div
-                className={`max-w-[82%] rounded-[20px] border px-4 py-3 ${inbound ? "border-slate-200 bg-white" : "border-indigo-200 bg-indigo-50"
+                className={`max-w-[82%] rounded-2xl border px-4 py-3 ${inbound ? "border-slate-200 bg-white" : "border-indigo-200 bg-indigo-50"
                     }`}
             >
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">

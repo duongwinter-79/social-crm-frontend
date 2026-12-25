@@ -742,7 +742,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
   // ── Render ──────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header (Back-to-list + candidate picker + status badges) — hidden in
           embedded (Journey workbench) mode and in create mode (new journey is
           create-new-lead only, so there is no list to go back to or pick from). */}
@@ -806,7 +806,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(240px,0.7fr)_minmax(0,1.3fr)]">
           <div className="border-b border-slate-100 pb-5 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="text-[13px] font-semibold text-slate-500">
               {copy({ en: "Candidate context", vi: "Ứng viên" })}
             </div>
             {selectedLeadId ? (
@@ -1095,7 +1095,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
             const sectionFields = VERIFY_FIELDS.filter((f) => f.section === section);
             return (
               <div key={section} className="mb-5">
-                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <div className="mb-2 text-[13px] font-semibold text-slate-500">
                   {copy(SECTION_LABELS[section])}
                 </div>
                 {/* Multi-column card grid (was a long vertical table). The verify
@@ -1114,11 +1114,11 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
                         <div className="text-sm font-medium text-slate-700">{copy(field)}</div>
                         <div className="mt-1.5 grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <div className="text-[10px] uppercase tracking-wide text-slate-400">{copy({ en: "Current", vi: "Hiện tại" })}</div>
+                            <div className="text-[13px] font-medium text-slate-400">{copy({ en: "Current", vi: "Hiện tại" })}</div>
                             <div className={currentHasValue ? "text-slate-700" : "text-slate-300"}>{displayValue(currVal)}</div>
                           </div>
                           <div>
-                            <div className="text-[10px] uppercase tracking-wide text-slate-400">{copy({ en: "From form", vi: "Từ form" })}</div>
+                            <div className="text-[13px] font-medium text-slate-400">{copy({ en: "From form", vi: "Từ form" })}</div>
                             <div className={formHasValue ? "font-medium text-indigo-700" : "text-slate-300"}>{displayValue(formVal)}</div>
                           </div>
                         </div>
@@ -1208,7 +1208,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
           })}
         </Panel>
 
-        <div className="order-1 space-y-6">
+        <div className="order-1 space-y-4">
           {!skipSuggestions ? (
             <>
               <Panel
@@ -1336,12 +1336,12 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
                         <path d="M14 3v5h5" />
                       </svg>
                       {isVerified ? (
-                        <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white ring-2 ring-white">✓</span>
+                        <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white ring-2 ring-white">✓</span>
                       ) : null}
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <span className="text-[13px] font-semibold text-slate-500">
                           {copy({ en: "Current file", vi: "File hiện tại" })}
                         </span>
                         <Badge tone={toneForDocStatus(selectedRow.documentStatus)}>{formatDocumentStatus(selectedRow.documentStatus)}</Badge>

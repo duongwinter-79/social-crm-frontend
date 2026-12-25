@@ -17,7 +17,7 @@ export type ColorFamily = {
   palettes: string[];
   /** Shade the picked colour lands on — the one used for solid fills. */
   anchor: Shade;
-  /** Tailwind's value at `anchor` for the first palette (the built-in look). */
+  /** The built-in value at `anchor` (tailwind.config.js), shown when a template leaves the colour unset. */
   defaultHex: string;
   label: { en: string; vi: string };
   hint: { en: string; vi: string };
@@ -27,35 +27,35 @@ export const COLOR_FAMILIES: Record<UiTemplateColorKey, ColorFamily> = {
   accent: {
     palettes: ["indigo", "blue"],
     anchor: "600",
-    defaultHex: "#4f46e5",
+    defaultHex: "#095b8c",
     label: { en: "Accent / brand", vi: "Màu nhấn / thương hiệu" },
     hint: { en: "Primary buttons, links, active states", vi: "Nút chính, liên kết, trạng thái đang chọn" }
   },
   neutral: {
     palettes: ["slate"],
     anchor: "500",
-    defaultHex: "#64748b",
+    defaultHex: "#50677c",
     label: { en: "Neutral / greys", vi: "Màu trung tính" },
     hint: { en: "Text, borders, backgrounds, sidebar", vi: "Chữ, viền, nền, thanh bên" }
   },
   success: {
     palettes: ["emerald", "green"],
     anchor: "500",
-    defaultHex: "#10b981",
+    defaultHex: "#188044",
     label: { en: "Success", vi: "Thành công" },
     hint: { en: "Approved, done, healthy", vi: "Đã duyệt, hoàn tất, ổn định" }
   },
   warning: {
     palettes: ["amber", "yellow"],
     anchor: "500",
-    defaultHex: "#f59e0b",
+    defaultHex: "#ab6209",
     label: { en: "Warning", vi: "Cảnh báo" },
     hint: { en: "Pending, needs attention", vi: "Đang chờ, cần chú ý" }
   },
   danger: {
     palettes: ["rose", "red"],
     anchor: "500",
-    defaultHex: "#f43f5e",
+    defaultHex: "#ab2e3b",
     label: { en: "Danger", vi: "Nguy hiểm" },
     hint: { en: "Errors, rejections, destructive actions", vi: "Lỗi, từ chối, thao tác xóa" }
   }

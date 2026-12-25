@@ -37,7 +37,7 @@ import {
 function GateRow(props: { label: string; value: string; ok: boolean }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 bg-white px-3 py-2">
-      <span className="text-xs uppercase tracking-[0.1em] text-slate-400">{props.label}</span>
+      <span className="text-[13px] font-medium text-slate-400">{props.label}</span>
       <span className="flex items-center gap-2 text-right text-sm font-medium text-slate-800">
         {props.value}
         <span className={props.ok ? "text-emerald-600" : "text-amber-500"}>{props.ok ? "✓" : "•"}</span>
@@ -105,7 +105,7 @@ function CreateApplication(props: {
       </div>
 
       <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <div className="text-[13px] font-semibold text-slate-500">
           {copy({ en: "Creation gate", vi: "Điều kiện tạo" })}
         </div>
         <GateRow label={copy({ en: "Candidate", vi: "Ứng viên" })} ok={candidateOk} value={props.candidate?.code || props.candidate?.id || copy({ en: "None", vi: "Chưa có" })} />
@@ -176,7 +176,7 @@ function EditApplication(props: { application: ApplicationRecord }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs uppercase tracking-[0.1em] text-slate-400">{copy({ en: "Order", vi: "Đơn hàng" })}</span>
+        <span className="text-[13px] font-medium text-slate-400">{copy({ en: "Order", vi: "Đơn hàng" })}</span>
         <span className="text-sm font-semibold text-slate-900">{application.order?.name ?? application.order_id}</span>
         <Badge tone={toneForApplicationStatus(application.status)}>{formatApplicationStatus(application.status)}</Badge>
         {!hasNextStatus ? <Badge tone="neutral">{copy({ en: "Terminal", vi: "Kết thúc" })}</Badge> : null}
