@@ -627,6 +627,41 @@ export interface OrderSuggestedCandidate {
 
 export type OrderRecruitmentStatus = "recruiting" | "recruitment_complete" | "cancelled";
 
+/** Candidates still on an order. Rejected, withdrawn and failed ones are not counted. */
+export interface OrderProgress {
+  orderId: string;
+  active: number;
+  /** Interview arranged or held, no result yet. */
+  interviewing: number;
+  /** Passed the interview, whatever came after. */
+  passed: number;
+}
+
+export type NotificationKind = "departure_due" | "departure_soon" | "interview_result" | "documents_expiring";
+
+export interface NotificationItem {
+  leadId: string;
+  leadName: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** The order for an interview, the document type for a document. */
+  detail: string | null;
+  count: number;
+}
+
+export interface NotificationGroup {
+  kind: NotificationKind;
+  /** Can be more than `items`, which the server limits. */
+  total: number;
+  items: NotificationItem[];
+}
+
+export interface NotificationSummary {
+  groups: NotificationGroup[];
+  /** Null for someone who has never used Sao Mai Connect. */
+  unreadConversations: number | null;
+}
+
 export type OrderMaritalStatusRequired = "any" | "single" | "married" | "married_with_children";
 
 /** Order-detail fields sourced from the real per-order spec .docx — see order-detail-page.tsx grouping. */

@@ -496,6 +496,34 @@
   color: rgb(var(--crm-slate-700));
 }
 
+.connect-filter {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.connect-filter button {
+  min-height: 32px;
+  border: 1px solid rgb(var(--crm-slate-300));
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-600));
+  cursor: pointer;
+}
+
+.connect-filter button:hover {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.connect-filter button[aria-pressed="true"] {
+  border-color: rgb(var(--crm-indigo-600));
+  background: rgb(var(--crm-indigo-50));
+  color: rgb(var(--crm-indigo-700));
+}
+
 .connect-list-scroll {
   min-height: 0;
   flex: 1;
@@ -1360,6 +1388,220 @@
   cursor: pointer;
 }
 
+/* Personal ready-made replies. */
+.connect-quick {
+  inset: auto 16px 136px auto;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(560px, calc(100dvh - 160px));
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--crm-slate-700));
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+
+.connect-quick h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-quick .connect-alert {
+  margin-top: 10px;
+}
+
+.connect-quick small {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  color: rgb(var(--crm-slate-500));
+}
+
+.connect-quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.connect-quick-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: rgb(var(--crm-slate-500));
+  cursor: pointer;
+}
+
+.connect-quick-close:hover {
+  background: rgb(var(--crm-slate-100));
+}
+
+.connect-quick input,
+.connect-quick textarea {
+  width: 100%;
+  border: 1px solid rgb(var(--crm-slate-300));
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: rgb(var(--crm-slate-900));
+  outline: none;
+}
+
+.connect-quick textarea {
+  resize: vertical;
+}
+
+.connect-quick input:focus,
+.connect-quick textarea:focus {
+  border-color: rgb(var(--crm-indigo-400));
+  box-shadow: 0 0 0 3px rgb(var(--crm-indigo-100));
+}
+
+.connect-quick-empty {
+  margin: 14px 0;
+  color: rgb(var(--crm-slate-600));
+}
+
+.connect-quick-rows {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-quick-rows li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 10px;
+}
+
+.connect-quick-text {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  padding: 8px 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+button.connect-quick-text {
+  cursor: pointer;
+}
+
+button.connect-quick-text:hover {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.connect-quick-text strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: rgb(var(--crm-slate-900));
+}
+
+.connect-quick-text span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.connect-quick-row-actions {
+  display: flex;
+  flex: none;
+  padding: 4px 4px 0 0;
+}
+
+.connect-quick-row-actions button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-indigo-700));
+  cursor: pointer;
+}
+
+.connect-quick-row-actions button:hover {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.connect-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.connect-quick-actions button {
+  min-height: 36px;
+  border: 1px solid rgb(var(--crm-slate-300));
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-700));
+  cursor: pointer;
+}
+
+.connect-quick-actions button.is-main {
+  border-color: rgb(var(--crm-indigo-600));
+  background: rgb(var(--crm-indigo-600));
+  color: #fff;
+}
+
+.connect-quick button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.connect-quick-form label {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-700));
+}
+
+.connect-quick-form label input,
+.connect-quick-form label textarea {
+  font-weight: 400;
+}
+
+.connect-quick-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgb(var(--crm-slate-500));
+}
+
 /* ── Responsive ─────────────────────────────────────────────────────── */
 
 @media (max-width: 1023px) {
@@ -1437,8 +1679,26 @@
   .connect-bell,
   .connect-signout,
   .connect-crm-link,
-  .connect-search input {
+  .connect-search input,
+  .connect-filter button,
+  .connect-quick input,
+  .connect-quick button {
     min-height: 44px;
+  }
+
+  .connect-quick-close {
+    width: 44px;
+  }
+
+  /* The two links share a line, with the hint on its own below them. */
+  .connect-composer-hint {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .connect-composer-hint > :first-child {
+    order: 1;
+    flex: 1 0 100%;
   }
 
   .connect-back {
@@ -1478,6 +1738,8 @@
 
   /* 16px stops iOS Safari from zooming into the field on focus. */
   .connect-composer textarea,
+  .connect-quick input,
+  .connect-quick textarea,
   .connect-search input {
     font-size: 16px;
   }

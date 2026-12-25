@@ -2,6 +2,16 @@
 
 ## 2026-12-25
 
+### Quick replies, unread filter, order progress and notifications
+
+Needs the backend from the same date, with its migration. Deploy that first.
+
+- Connect: **Quick replies** under the reply box. Save the replies you type often, then search, edit, archive and restore them. Choosing one only fills the reply box. Each person sees only their own
+- Connect: **All / Unread** above the conversation list
+- CRM orders: a progress column, and the same numbers on the order page. They count candidates who passed the interview against the quantity wanted
+- CRM header: a bell with the work that needs attention, limited to what the role may handle, checked every minute
+- new optional setting `VITE_CONNECT_APP_URL` for the CRM: makes the unread line in the bell open Sao Mai Connect
+
 ### CRM and Sao Mai Connect: new look
 
 Both apps follow the SAOMAI CRM V12.16 design handover. No API, permission or workflow changes.

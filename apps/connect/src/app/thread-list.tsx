@@ -11,6 +11,10 @@ export function ThreadList(props: {
   error: unknown;
   search: string;
   onSearch: (value: string) => void;
+  unreadOnly: boolean;
+  onUnreadOnly: (value: boolean) => void;
+  /** Unread conversations on this channel, whatever is typed in the search box. */
+  unreadTotal: number;
   selectedId: string | null;
   onSelect: (thread: ThreadSummary) => void;
   canLoadMore: boolean;
@@ -44,6 +48,14 @@ export function ThreadList(props: {
               ×
             </button>
           ) : null}
+        </div>
+        <div className="connect-filter" role="group" aria-label="Show">
+          <button type="button" aria-pressed={!props.unreadOnly} onClick={() => props.onUnreadOnly(false)}>
+            All
+          </button>
+          <button type="button" aria-pressed={props.unreadOnly} onClick={() => props.onUnreadOnly(true)}>
+            Unread{props.unreadTotal ? ` (${props.unreadTotal})` : ""}
+          </button>
         </div>
       </header>
 
@@ -93,10 +105,12 @@ export function ThreadList(props: {
 
         {!props.loading && !props.error && rows.length === 0 ? (
           <div className="connect-list-empty">
-            <strong>{search.trim() ? "No matches" : `No ${props.channelLabel} conversations yet`}</strong>
+            <strong>{search.trim() ? "No matches" : props.unreadOnly ? "You're all caught up" : `No ${props.channelLabel} conversations yet`}</strong>
             <span>
               {search.trim()
-                ? `Nothing matches “${search.trim()}”. Try a name or the last digits of a phone number.`
+                ? `${props.unreadOnly ? "No unread conversation" : "Nothing"} matches “${search.trim()}”. Try a name or the last digits of a phone number.`
+                : props.unreadOnly
+                  ? `You have read every ${props.channelLabel} conversation.`
                 : `New ${props.channelLabel} messages appear here as soon as the CRM receives them.`}
             </span>
           </div>

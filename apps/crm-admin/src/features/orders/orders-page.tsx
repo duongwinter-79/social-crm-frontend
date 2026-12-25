@@ -6,13 +6,16 @@ import {
   triggerBlobDownload,
   useLeadsQuery,
   useOrderSuggestedCandidatesQuery,
+  useOrderProgressQuery,
   useOrdersQuery,
   usePermissions,
   type Order,
+  type OrderProgress,
   type OrderSuggestedCandidate,
 } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
+import { OrderProgressSummary } from "./order-progress";
 import { JourneyWorkbenchModal } from "@/features/journey/journey-workbench-modal";
 
 const ORDER_PAGE_SIZE = 10;
@@ -23,6 +26,7 @@ export function OrdersPage() {
   const { copy, lang } = useI18n();
   const { canExportData, canManageOrders } = usePermissions();
   const ordersQuery = useOrdersQuery();
+  const progressQuery = useOrderProgressQuery();
   const leadsQuery = useLeadsQuery({ offset: 0, limit: 50 });
   const [page, setPage] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
@@ -98,6 +102,7 @@ export function OrdersPage() {
             <thead className="bg-slate-100/70 text-[13.5px] font-semibold text-slate-600">
               <tr>
                 <th className="px-3.5 py-2.5">{copy({ en: "Order", vi: "Đơn hàng" })}</th>
+                <th className="px-3.5 py-2.5">{copy({ en: "Progress", vi: "Tiến độ tuyển" })}</th>
                 <th className="px-3.5 py-2.5">{copy({ en: "Region", vi: "Khu vực" })}</th>
                 <th className="px-3.5 py-2.5">{copy({ en: "Requirements", vi: "Yêu cầu" })}</th>
                 <th className="px-3.5 py-2.5">{copy({ en: "Compensation", vi: "Thu nhập" })}</th>
@@ -109,6 +114,8 @@ export function OrdersPage() {
                 <OrderRow
                   key={order.id}
                   order={order}
+                  progress={progressQuery.data?.find((row) => row.orderId === order.id)}
+                  progressLoaded={progressQuery.isSuccess}
                   copy={copy}
                   canEdit={canManageOrders}
                   onOpenLink={(leadId, orderId) => setLinkTarget({ leadId, orderId })}
@@ -156,6 +163,8 @@ function conclusionTone(conclusion: string) {
 
 function OrderRow(props: {
   order: Order;
+  progress?: OrderProgress;
+  progressLoaded: boolean;
   copy: (value: { en: string; vi: string }) => string;
   canEdit: boolean;
   onOpenLink: (leadId: string, orderId: string) => void;
@@ -196,6 +205,10 @@ function OrderRow(props: {
           <div className="mt-1 line-clamp-2 max-w-md text-[13px] leading-5 text-slate-500">
             {order.description || copy({ en: "No description provided.", vi: "Chưa có mô tả." })}
           </div>
+        </td>
+        <td className="px-3.5 py-3">
+          {/* Without the numbers, nothing is better than a wrong zero. */}
+          {props.progressLoaded ? <OrderProgressSummary progress={props.progress} quantity={order.quantity} /> : <span className="text-slate-500">—</span>}
         </td>
         <td className="px-3.5 py-3">
           <div className="font-medium text-slate-900">{order.region || copy({ en: "No region", vi: "Chưa có khu vực" })}</div>
@@ -243,7 +256,7 @@ function OrderRow(props: {
       </tr>
       {expanded ? (
         <tr className="bg-slate-50/70">
-          <td colSpan={5} className="px-3.5 py-3">
+          <td colSpan={6} className="px-3.5 py-3">
             <OrderSuggestedCandidates orderId={order.id} copy={copy} onOpenLink={props.onOpenLink} />
           </td>
         </tr>

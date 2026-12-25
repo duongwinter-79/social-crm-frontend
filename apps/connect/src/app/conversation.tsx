@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi, type OutboxItem } from "@social-crm/api/connect";
@@ -18,6 +18,8 @@ import {
   threadTitle
 } from "./format";
 import { FileHelp } from "./file-help";
+import { addToDraft } from "./quick-replies";
+import { QuickRepliesPanel } from "./quick-replies-panel";
 import { useOutbox } from "./outbox";
 import { useMarkRead } from "./read-state";
 
@@ -340,6 +342,7 @@ function Composer(props: {
   onSend: (text: string) => void;
 }) {
   const [draft, setDraft] = useState("");
+  const quickId = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const ime = useImeSafeInput<HTMLTextAreaElement>(draft, (event) => setDraft(event.target.value));
   const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches, []);
@@ -373,6 +376,15 @@ function Composer(props: {
     area.current?.focus();
   }
 
+  /** A ready-made reply goes in whole or not at all. */
+  function insertReply(body: string) {
+    const next = addToDraft(draft, body, props.maxLength);
+    if (next === null) return false;
+    setDraft(next);
+    area.current?.focus();
+    return true;
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sends on desktop. Never while an IME (Vietnamese Telex/VNI) is composing,
     // and never on touch keyboards, where Enter is the only way to add a line.
@@ -383,6 +395,7 @@ function Composer(props: {
   }
 
   return (
+    <>
     <form className="connect-composer" onSubmit={submit}>
       <div className="connect-composer-box">
         <textarea
@@ -406,6 +419,9 @@ function Composer(props: {
       </div>
       <div className="connect-composer-hint">
         <span>{touch ? props.replyWindow : `Enter to send · Shift+Enter for a new line · ${props.replyWindow}`}</span>
+        <button type="button" className="connect-file-help" popoverTarget={quickId}>
+          Quick replies
+        </button>
         <FileHelp channelLabel={props.channelLabel} onInsert={insert} />
         {draft.length >= props.maxLength - COUNTER_LAST ? (
           <span className={draft.length >= props.maxLength ? "is-limit" : undefined}>
@@ -414,5 +430,7 @@ function Composer(props: {
         ) : null}
       </div>
     </form>
+    <QuickRepliesPanel id={quickId} draft={draft} onInsert={insertReply} />
+    </>
   );
 }

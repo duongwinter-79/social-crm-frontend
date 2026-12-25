@@ -52,6 +52,8 @@ import type {
   MessageRecord,
   Order,
   OrderMutationPayload,
+  OrderProgress,
+  NotificationSummary,
   OrderDocExtractionResult,
   OrderDocStagedUpload,
   PipelineResponse,
@@ -384,6 +386,16 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
 
   async listOrders() {
     const response = await this.http.get<ApiEnvelope<Order[]> | Order[]>("/orders");
+    return unwrapEnvelope(response.data);
+  }
+
+  async listOrderProgress() {
+    const response = await this.http.get<ApiEnvelope<OrderProgress[]> | OrderProgress[]>("/orders/progress");
+    return unwrapEnvelope(response.data);
+  }
+
+  async getNotifications() {
+    const response = await this.http.get<ApiEnvelope<NotificationSummary> | NotificationSummary>("/notifications");
     return unwrapEnvelope(response.data);
   }
 

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import type { AiSuggestion, ImportRowDedupStatus, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
+import { useSessionStore } from "./session";
 
 export type BackgroundExtractionStatus = "idle" | "starting" | "running" | "completed" | "timeout" | "failed";
 
@@ -336,6 +337,24 @@ export function useOrdersQuery() {
   return useQuery({
     queryKey: ["orders"],
     queryFn: () => apiClient.listOrders()
+  });
+}
+
+export function useOrderProgressQuery() {
+  return useQuery({
+    // Under "orders", so whatever refreshes the orders refreshes this too.
+    queryKey: ["orders", "progress"],
+    queryFn: () => apiClient.listOrderProgress()
+  });
+}
+
+export function useNotificationsQuery() {
+  // Per person: what someone may see depends on their role.
+  const username = useSessionStore((state) => state.user?.username);
+  return useQuery({
+    queryKey: ["notifications", username],
+    queryFn: () => apiClient.getNotifications(),
+    refetchInterval: 60_000
   });
 }
 

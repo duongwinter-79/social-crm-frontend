@@ -9,6 +9,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { UiTextInlineEditor } from "@/ui-text/ui-text-inline-editor";
 import { UiTextReviewDrafts } from "@/ui-text/ui-text-review-drafts";
 import { useTemplate } from "@/templates/template-provider";
+import { NotificationBell } from "@/features/notifications/notification-bell";
 import "./admin-shell.css";
 
 const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page").then((m) => ({ default: m.DashboardPage })));
@@ -316,6 +317,7 @@ function ProtectedLayout() {
             <HeaderCrumbs pathname={location.pathname} />
             <div className="admin-shell-header-meta">
               <HeaderSearch />
+              <NotificationBell />
               <span className="admin-shell-date">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
                 {today}

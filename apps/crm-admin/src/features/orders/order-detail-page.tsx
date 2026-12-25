@@ -9,6 +9,7 @@ import {
   useCreateOrderMutation,
   useDeleteOrderDocumentMutation,
   useOrderDetailQuery,
+  useOrderProgressQuery,
   useOrderDocumentsQuery,
   usePermissions,
   useStageOrderIntakeDocumentMutation,
@@ -23,6 +24,7 @@ import {
   type OrderMutationPayload,
   type OrderRecruitmentStatus,
 } from "@social-crm/api";
+import { OrderProgressSummary } from "./order-progress";
 import { getLeadDisplayName } from "@/lib/lead-display";
 import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
@@ -180,6 +182,7 @@ export function OrderDetailPage() {
     if (isNew && !canManageOrders) navigate("/orders", { replace: true });
   }, [isNew, canManageOrders, navigate]);
   const orderQuery = useOrderDetailQuery(isNew ? undefined : orderId);
+  const progressQuery = useOrderProgressQuery();
   const createOrder = useCreateOrderMutation();
   const updateOrder = useUpdateOrderMutation();
   const [form, setForm] = useState<OrderFormState>(emptyOrderForm);
@@ -309,12 +312,17 @@ export function OrderDetailPage() {
               {isNew ? <UiText id="orders.detail.desc" /> : [form.industry, form.region].filter(Boolean).join(" · ") || notSet}
             </div>
           </div>
-          {form.quantity ? (
-            <div className="border-slate-200 md:border-l md:pl-5">
-              <div className="text-[13px] text-slate-500">{copy({ en: "Quantity", vi: "Số lượng cần tuyển" })}</div>
-              <div className="text-[22px] font-bold leading-tight text-indigo-600">{form.quantity}</div>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap gap-x-8 gap-y-3 border-slate-200 text-sm md:border-l md:pl-5">
+            {form.quantity ? (
+              <div>
+                <div className="text-[13px] text-slate-500">{copy({ en: "Quantity", vi: "Số lượng cần tuyển" })}</div>
+                <div className="text-[22px] font-bold leading-tight text-indigo-600">{form.quantity}</div>
+              </div>
+            ) : null}
+            {!isNew && progressQuery.isSuccess ? (
+              <OrderProgressSummary progress={progressQuery.data.find((row) => row.orderId === orderId)} quantity={orderQuery.data?.quantity} />
+            ) : null}
+          </div>
         </div>
         <div className="mt-3 border-t border-slate-200 pt-3">
           <h2 className="text-base font-bold text-slate-900"><UiText id="orders.summary.title" /></h2>

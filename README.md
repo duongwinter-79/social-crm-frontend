@@ -112,6 +112,7 @@ npm run dev:admin
 The admin app reads:
 
 - `VITE_API_BASE_URL`
+- `VITE_CONNECT_APP_URL` (optional, CRM only): address of Sao Mai Connect, for the link in the notification bell
 
 Default example file:
 

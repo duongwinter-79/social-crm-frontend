@@ -48,6 +48,17 @@ export interface ChannelSummary {
   unread: number;
 }
 
+/** A ready-made reply. Personal: the server only ever returns the signed-in person's own. */
+export interface QuickReply {
+  id: string;
+  title: string;
+  body: string;
+  /** Sent back with a change, so an older screen cannot overwrite a newer one. */
+  version: number;
+  archived: boolean;
+  updatedAt: string;
+}
+
 /** A contact's photo was fetched or replaced. */
 export interface ConnectAvatarEvent {
   channel: ConnectChannel;
@@ -79,10 +90,34 @@ export interface ConnectStreamHandlers {
  * CRM client, and it does not import CRM hooks.
  */
 export class ConnectApiClient extends AuthenticatedHttp {
-  async listThreads(params: { channel: ConnectChannel; offset: number; limit: number; search?: string }) {
+  async listThreads(params: { channel: ConnectChannel; offset: number; limit: number; search?: string; unread?: true }) {
     const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/connect/threads", {
       params
     });
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Archived ones included. */
+  async listQuickReplies(): Promise<QuickReply[]> {
+    const response = await this.http.get<ApiEnvelope<QuickReply[]> | QuickReply[]>("/connect/quick-replies");
+    return unwrapEnvelope(response.data);
+  }
+
+  async createQuickReply(input: { title: string; body: string }): Promise<QuickReply> {
+    const response = await this.http.post<ApiEnvelope<QuickReply> | QuickReply>("/connect/quick-replies", input);
+    return unwrapEnvelope(response.data);
+  }
+
+  async updateQuickReply(id: string, input: { title: string; body: string; version: number }): Promise<QuickReply> {
+    const response = await this.http.put<ApiEnvelope<QuickReply> | QuickReply>(`/connect/quick-replies/${encodeURIComponent(id)}`, input);
+    return unwrapEnvelope(response.data);
+  }
+
+  async setQuickReplyArchived(id: string, input: { version: number; archived: boolean }): Promise<QuickReply> {
+    const response = await this.http.put<ApiEnvelope<QuickReply> | QuickReply>(
+      `/connect/quick-replies/${encodeURIComponent(id)}/archived`,
+      input
+    );
     return unwrapEnvelope(response.data);
   }
 

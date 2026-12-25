@@ -72,6 +72,7 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
   const [channel, setChannel] = useState<ConnectChannel>("zalo");
   const [search, setSearch] = useState("");
   const query = useDebounced(search.trim(), SEARCH_DEBOUNCE_MS);
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [threadLimit, setThreadLimit] = useState(THREAD_PAGE);
   // Kept separately from the list so a search that no longer matches the open
   // conversation does not close it.
@@ -90,19 +91,28 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
     notifyMessage(event, thread, () => {
       setChannel(event.channel);
       setSearch("");
+      setUnreadOnly(false);
       setOpening(event.threadId);
     });
   });
 
-  useEffect(() => setThreadLimit(THREAD_PAGE), [query, channel]);
+  useEffect(() => setThreadLimit(THREAD_PAGE), [query, channel, unreadOnly]);
 
   const threads = useQuery({
-    queryKey: ["connect-threads", channel, query, threadLimit],
+    queryKey: ["connect-threads", channel, query, threadLimit, unreadOnly],
     refetchInterval: live ? POLL_LIVE_MS : POLL_MS,
     // Keep rows on screen while searching or loading more, but never show one
-    // channel's conversations under another channel's tab.
-    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === channel ? previous : undefined),
-    queryFn: () => connectApi.listThreads({ channel, offset: 0, limit: threadLimit, search: query || undefined })
+    // channel's conversations under another channel's tab, or read ones as unread.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === channel && previousQuery.queryKey[4] === unreadOnly ? previous : undefined,
+    queryFn: () =>
+      connectApi.listThreads({
+        channel,
+        offset: 0,
+        limit: threadLimit,
+        search: query || undefined,
+        unread: unreadOnly || undefined
+      })
   });
 
   // Every channel from the moment someone signs in, not only the open one.
@@ -118,7 +128,7 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
   useEffect(() => {
     for (const { id } of Object.values(CHANNELS)) {
       void queryClient.prefetchQuery({
-        queryKey: ["connect-threads", id, "", THREAD_PAGE],
+        queryKey: ["connect-threads", id, "", THREAD_PAGE, false],
         queryFn: () => connectApi.listThreads({ channel: id, offset: 0, limit: THREAD_PAGE }),
         gcTime: Infinity
       });
@@ -237,6 +247,9 @@ function ConnectShell(props: { username: string; isAdmin: boolean }) {
           error={threads.isError ? threads.error : null}
           search={search}
           onSearch={setSearch}
+          unreadOnly={unreadOnly}
+          onUnreadOnly={setUnreadOnly}
+          unreadTotal={unreadOf(channel)}
           selectedId={selected?.id ?? null}
           onSelect={setSelected}
           canLoadMore={rows.length < total}
