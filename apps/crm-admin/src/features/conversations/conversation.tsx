@@ -1,44 +1,25 @@
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
-import type { MessageRecord, ThreadSummary } from "@social-crm/api";
-import { connectApi, type OutboxItem } from "@social-crm/api/connect";
-import { useImeSafeInput } from "@social-crm/ui";
+import type { ThreadSummary } from "@social-crm/api";
+import { connectApi } from "@social-crm/api/connect";
 import { createReturnState, type NavigationReturnState } from "@/app/navigation-state";
 import { useI18n } from "@/i18n";
-import { Attachment } from "./attachment";
 import { Avatar } from "./avatar";
-import { channelOf, type ChannelInfo } from "./channels";
-import {
-  bubbleTime,
-  dayKey,
-  dayLabel,
-  fullTime,
-  messageTime,
-  nonTextLabel,
-  requestError,
-  threadSubtitle,
-  threadTitle,
-  type Copy
-} from "./format";
+import { channelOf } from "./channels";
 import { ComparisonPanel } from "./comparison-panel";
-import { keepDraft, readDraft } from "./drafts";
+import { Composer } from "./composer";
 import { FileHelp } from "./file-help";
-import { liveQuery } from "./queries";
-import { addToDraft } from "./quick-replies";
-import { QuickRepliesPanel } from "./quick-replies-panel";
+import { requestError, threadSubtitle, threadTitle } from "./format";
+import { MessageRows, MessagesSkeleton, OutgoingRow } from "./message-rows";
 import { useOutbox } from "./outbox";
+import { liveQuery, POLL_CONVERSATION_MS, POLL_LIVE_MS } from "./queries";
 import { useMarkRead } from "./read-state";
 import { TechnicalDetails } from "./technical-details";
 
 const PAGE_SIZE = 50;
-/** New messages arrive live. Polling is the fallback, and a slow safety net while live. */
-const POLL_MS = 5_000;
-const POLL_LIVE_MS = 60_000;
 /** Polling re-reads the whole window, so keep it bounded. */
 const MAX_WINDOW = 300;
-/** Show the character counter for the last stretch before the limit. */
-const COUNTER_LAST = 500;
 const NEAR_BOTTOM_PX = 96;
 
 export function Conversation(props: {
@@ -64,7 +45,7 @@ export function Conversation(props: {
   const messages = useQuery({
     ...liveQuery,
     queryKey: ["connect-messages", thread.id, limit],
-    refetchInterval: props.live ? POLL_LIVE_MS : POLL_MS,
+    refetchInterval: props.live ? POLL_LIVE_MS : POLL_CONVERSATION_MS,
     placeholderData: keepPreviousData,
     queryFn: () => connectApi.listThreadMessages(thread.id, { offset: 0, limit })
   });
@@ -273,232 +254,5 @@ export function Conversation(props: {
         </div>
       )}
     </section>
-  );
-}
-
-/** A reply that is not a message yet: on its way, refused, or without a clear answer. */
-function OutgoingRow(props: {
-  item: OutboxItem;
-  channel: ChannelInfo;
-  canAct: boolean;
-  canRetry: boolean;
-  onRetry: () => void;
-  onRemove: () => void;
-}) {
-  const { item } = props;
-  const { copy } = useI18n();
-  const failed = item.status === "failed";
-  const unconfirmed = item.status === "unconfirmed";
-  const { label, windowClosed } = props.channel;
-  const error = item.error ?? "";
-  return (
-    <div className={`connect-row is-out ${failed || unconfirmed ? "is-unsent" : "is-pending"}`}>
-      <div className="connect-outgoing">
-        <div className="connect-bubble" title={fullTime(item.attemptedAt)}>
-          <p>{item.text}</p>
-          <span className="connect-bubble-meta">{failed || unconfirmed ? bubbleTime(item.attemptedAt) : copy({ en: "Sending…", vi: "Đang gửi…" })}</span>
-        </div>
-        {failed || unconfirmed ? (
-          <div className={`connect-unsent-note${unconfirmed ? " is-unconfirmed" : ""}`}>
-            <p role="alert">
-              <strong>
-                {failed ? copy({ en: "Not sent", vi: "Chưa gửi được" }) : copy({ en: "Not sure this was delivered", vi: "Chưa rõ khách đã nhận hay chưa" })}
-              </strong>
-              {failed
-                ? windowClosed.pattern.test(error) ? copy(windowClosed.reason) : error
-                : copy({
-                    en: `Check the chat on ${label} before you send it again, so the customer doesn't get it twice.`,
-                    vi: `Bạn xem lại cuộc trò chuyện trên ${label} trước khi gửi lại, để khách không nhận tin hai lần.`
-                  })}
-            </p>
-            {props.canAct ? (
-              <span className="connect-unsent-actions">
-                <button type="button" onClick={props.onRetry} disabled={!props.canRetry}>
-                  {failed ? copy({ en: "Try again", vi: "Thử lại" }) : copy({ en: "Send again", vi: "Gửi lại" })}
-                </button>
-                <button type="button" onClick={props.onRemove}>
-                  {copy({ en: "Remove", vi: "Xóa" })}
-                </button>
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function MessageRows(props: { messages: MessageRecord[]; channelLabel: string; copy: Copy }) {
-  const { copy } = props;
-  const rows: ReactNode[] = [];
-  let previous: MessageRecord | null = null;
-  let previousDay = "";
-  const last = props.messages[props.messages.length - 1];
-  for (const message of props.messages) {
-    const sentAt = message.sentAt ?? message.createdAt;
-    const day = dayKey(sentAt);
-    const newDay = day !== previousDay;
-    if (newDay) {
-      rows.push(
-        <div key={`day-${day}-${message.id}`} className="connect-day" role="separator">
-          <span>{dayLabel(sentAt, copy)}</span>
-        </div>
-      );
-    }
-    if (message.type === "event") {
-      rows.push(
-        <p key={message.id} className="connect-event" data-message-id={message.id}>
-          {message.content?.trim() || nonTextLabel("event", copy)} · {bubbleTime(sentAt)}
-        </p>
-      );
-    } else {
-      const outbound = message.direction === "outbound";
-      const continued =
-        !newDay &&
-        previous !== null &&
-        previous.type !== "event" &&
-        previous.direction === message.direction &&
-        Math.abs(messageTime(message) - messageTime(previous)) < 5 * 60_000;
-      rows.push(
-        <div key={message.id} data-message-id={message.id} className={`connect-row${outbound ? " is-out" : ""}${continued ? " is-cont" : ""}`}>
-          <div className="connect-bubble" title={fullTime(sentAt)}>
-            {message.type === "text" ? (
-              <p>{message.content}</p>
-            ) : (
-              <Attachment message={message} channelLabel={props.channelLabel} />
-            )}
-            <span className="connect-bubble-meta">
-              {bubbleTime(sentAt)}
-              {outbound && message === last ? copy({ en: " · Sent", vi: " · Đã gửi" }) : ""}
-            </span>
-          </div>
-        </div>
-      );
-    }
-    previous = message;
-    previousDay = day;
-  }
-  return <>{rows}</>;
-}
-
-function MessagesSkeleton() {
-  return (
-    <div aria-hidden="true">
-      {[62, 40, 75, 30, 55].map((width, i) => (
-        <div key={i} className={`connect-row${i % 2 ? " is-out" : ""}`}>
-          <span className="connect-skel connect-skel-bubble" style={{ width: `${width}%` }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Composer(props: {
-  threadId: string;
-  channelLabel: string;
-  maxLength: number;
-  replyWindow: string;
-  sending: boolean;
-  onSend: (text: string) => void;
-}) {
-  const { copy } = useI18n();
-  const [draft, setDraft] = useState(() => readDraft(props.threadId));
-  const quickId = useId();
-  const area = useRef<HTMLTextAreaElement>(null);
-  const ime = useImeSafeInput<HTMLTextAreaElement>(draft, (event) => setDraft(event.target.value));
-  const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches, []);
-  const text = draft.trim();
-  const canSend = text.length > 0 && !props.sending;
-
-  useEffect(() => keepDraft(props.threadId, draft), [props.threadId, draft]);
-
-  // Grow with the text up to the CSS max-height, then scroll inside.
-  useLayoutEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [ime.value]);
-
-  useEffect(() => {
-    if (!touch) area.current?.focus();
-  }, [touch]);
-
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    if (!canSend) return;
-    // The text moves to the conversation, which also shows it if the send fails.
-    setDraft("");
-    area.current?.focus();
-    props.onSend(text);
-  }
-
-  /** Add to what is already typed, and leave sending to the person. */
-  function insert(note: string) {
-    setDraft((current) => (current.trim() ? `${current.trimEnd()}\n${note}` : note).slice(0, props.maxLength));
-    area.current?.focus();
-  }
-
-  /** A ready-made reply goes in whole or not at all. */
-  function insertReply(body: string) {
-    const next = addToDraft(draft, body, props.maxLength);
-    if (next === null) return false;
-    setDraft(next);
-    area.current?.focus();
-    return true;
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter sends on desktop. Never while an IME (Vietnamese Telex/VNI) is composing,
-    // and never on touch keyboards, where Enter is the only way to add a line.
-    if (event.key !== "Enter" || event.shiftKey || touch) return;
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    event.preventDefault();
-    submit();
-  }
-
-  return (
-    <>
-    <form className="connect-composer" onSubmit={submit}>
-      <div className="connect-composer-tools">
-        <button type="button" className="connect-crm-link" popoverTarget={quickId}>
-          {copy({ en: "Quick replies", vi: "Tin nhắn nhanh" })}
-        </button>
-        <FileHelp channelLabel={props.channelLabel} onInsert={insert} />
-      </div>
-      <div className="connect-composer-box">
-        <textarea
-          ref={area}
-          rows={1}
-          maxLength={props.maxLength}
-          value={ime.value}
-          onChange={ime.onChange}
-          onCompositionStart={ime.onCompositionStart}
-          onCompositionEnd={ime.onCompositionEnd}
-          onKeyDown={onKeyDown}
-          placeholder={copy({ en: `Reply on ${props.channelLabel}…`, vi: `Trả lời trên ${props.channelLabel}…` })}
-          aria-label={copy({ en: `Reply on ${props.channelLabel}`, vi: `Trả lời trên ${props.channelLabel}` })}
-        />
-        <button type="submit" className="connect-send" disabled={!canSend}>
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M3.1 2.3a.75.75 0 0 0-1.02.9l1.95 6.05H11a.75.75 0 0 1 0 1.5H4.03l-1.95 6.05a.75.75 0 0 0 1.02.9l15-7a.75.75 0 0 0 0-1.36l-15-7Z" />
-          </svg>
-          {copy({ en: "Send", vi: "Gửi" })}
-        </button>
-      </div>
-      <div className="connect-composer-hint">
-        <span>
-          {touch ? "" : `${copy({ en: "Enter to send · Shift+Enter for a new line", vi: "Enter để gửi · Shift+Enter để xuống dòng" })} · `}
-          {props.replyWindow}
-        </span>
-        {draft.length >= props.maxLength - COUNTER_LAST ? (
-          <span className={draft.length >= props.maxLength ? "is-limit" : undefined}>
-            {draft.length}/{props.maxLength}
-          </span>
-        ) : null}
-      </div>
-    </form>
-    <QuickRepliesPanel id={quickId} draft={draft} onInsert={insertReply} />
-    </>
   );
 }

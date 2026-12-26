@@ -3,10 +3,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import type { MessageListResponse, MessageRecord } from "@social-crm/api";
 import { connectApi, type ConnectChannel, type OutboxItem } from "@social-crm/api/connect";
 import { messageTime, requestError, type Copy } from "./format";
-import { liveQuery } from "./queries";
-
-const POLL_MS = 5_000;
-const POLL_LIVE_MS = 60_000;
+import { liveQuery, POLL_CONVERSATION_MS, POLL_LIVE_MS } from "./queries";
 
 const outboxKey = (threadId: string) => ["connect-outbox", threadId];
 /** Replies this browser is sending that the server may not know about yet. */
@@ -64,7 +61,7 @@ export function useOutbox(input: {
     queryKey: outboxKey(threadId),
     queryFn: () => connectApi.listOutbox(threadId),
     refetchInterval: (query) =>
-      input.live && !query.state.data?.some((item) => item.status === "sending") ? POLL_LIVE_MS : POLL_MS
+      input.live && !query.state.data?.some((item) => item.status === "sending") ? POLL_LIVE_MS : POLL_CONVERSATION_MS
   });
   // In the query cache, so a reply survives switching to another conversation.
   const local = useQuery<OutboxItem[]>({

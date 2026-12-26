@@ -10,9 +10,9 @@ import { UiText } from "@/ui-text/ui-text";
 import { CHANNELS } from "./channels";
 import { Conversation } from "./conversation";
 import { bubbleTime, dayKey, fullTime, requestError, type Copy } from "./format";
-import { healthQuery, POLL_LIVE_MS, POLL_MS, useLiveInbox } from "./live-inbox";
+import { useLiveInbox } from "./live-inbox";
 import { NotificationButton } from "./notification-button";
-import { liveQuery, type ChannelFilter } from "./queries";
+import { healthQuery, liveQuery, POLL_LIST_MS, POLL_LIVE_MS, type ChannelFilter } from "./queries";
 import { ThreadList } from "./thread-list";
 import "./conversations.css";
 
@@ -62,7 +62,7 @@ export function ConversationsPage() {
   const threads = useQuery({
     ...liveQuery,
     queryKey: ["connect-threads", channel, query, threadLimit, unreadOnly],
-    refetchInterval: live ? POLL_LIVE_MS : POLL_MS,
+    refetchInterval: live ? POLL_LIVE_MS : POLL_LIST_MS,
     // Keep rows on screen while searching or loading more, but never show one
     // channel's conversations as another's, or read ones as unread.
     placeholderData: (previous, previousQuery) =>

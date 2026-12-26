@@ -7,11 +7,7 @@ import { useI18n } from "@/i18n";
 import { clearDrafts } from "./drafts";
 import { useLiveUpdates } from "./live";
 import { notifyMessage, useNotifications, wantsNotification } from "./notifications";
-import { liveQuery, quiet } from "./queries";
-
-/** The live connection delivers changes. Polling is the fallback, and a slow safety net while live. */
-export const POLL_MS = 8_000;
-export const POLL_LIVE_MS = 60_000;
+import { liveQuery, POLL_LIST_MS, POLL_LIVE_MS } from "./queries";
 
 const PAGE_TITLE = document.title;
 
@@ -64,7 +60,7 @@ export function LiveInboxProvider(props: PropsWithChildren) {
     queryKey: ["connect-summary"],
     queryFn: () => connectApi.getSummary(),
     enabled: onScreen || uses,
-    refetchInterval: onScreen && !live ? POLL_MS : POLL_LIVE_MS
+    refetchInterval: onScreen && !live ? POLL_LIST_MS : POLL_LIVE_MS
   });
   const rows = summary.data ?? [];
   const unread = rows.reduce((sum, row) => sum + row.unread, 0);
@@ -89,10 +85,3 @@ export function LiveInboxProvider(props: PropsWithChildren) {
     <LiveInboxContext.Provider value={{ live, reconnecting, summary: rows, unread, notifications }}>{props.children}</LiveInboxContext.Provider>
   );
 }
-
-export const healthQuery = {
-  ...quiet,
-  queryKey: ["connect-health"],
-  queryFn: () => connectApi.listProblems(),
-  refetchInterval: 60_000
-};
