@@ -10,7 +10,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { getLeadDisplayName, getLeadFullNameLabel } from "@/lib/lead-display";
 import { InitialsAvatar, ScoreRing, StageTag, stageTone } from "@/components/lead-visuals";
 import { RefreshButton } from "@/components/refresh-button";
-import { ArchivedLeadsPage, LeadViewTabs } from "./lead-archive";
+import { ArchivedLeadsPage, LeadViewTabs } from "./archived-leads-page";
 import "./leads-page.css";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
