@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { AiSuggestion, ImportRowDedupStatus, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { AiSuggestion, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
+import { useSessionStore } from "./session";
 
 export type BackgroundExtractionStatus = "idle" | "starting" | "running" | "completed" | "timeout" | "failed";
 
@@ -28,20 +29,6 @@ export function useTriggerZaloEnrichmentWorkerMutation() {
       queryClient.setQueryData(["zalo", "enrichment-worker", "status"], status);
     },
     meta: { successMessage: { en: "Zalo enrichment worker triggered", vi: "Đã kích hoạt worker làm giàu tên Zalo" } }
-  });
-}
-
-// ── Zalo outbound send (admin) ───────────────────────────────────────
-
-export function useSendZaloMessageMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { threadId: string; text: string }) => apiClient.sendZaloMessage(input),
-    onSuccess: () => {
-      // Refresh the open thread's messages and the thread list's last-message preview.
-      void queryClient.invalidateQueries({ queryKey: ["threads"] });
-    },
-    meta: { successMessage: { en: "Zalo message sent", vi: "Đã gửi tin nhắn Zalo" } }
   });
 }
 
@@ -229,6 +216,8 @@ export function useLeadsQuery(params: {
   dateTo?: string;
   hidePlaceholderNames?: boolean;
   awaitingSignature?: boolean;
+  archived?: boolean;
+  archivedReason?: string;
 }) {
   return useQuery({
     queryKey: ["leads", params],
@@ -300,27 +289,11 @@ export function useOrderSuggestedCandidatesQuery(orderId?: string, limit = 10) {
   });
 }
 
-export function useThreadsQuery(params: { offset: number; limit: number; channel?: string; leadId?: string; analyzeStatus?: string; search?: string }) {
-  return useQuery({
-    queryKey: ["threads", params],
-    queryFn: () => apiClient.listThreads(params),
-    refetchInterval: 60000
-  });
-}
-
 export function useLeadThreadsQuery(leadId?: string, params: { offset: number; limit: number; channel?: string; analyzeStatus?: string; search?: string } = { offset: 0, limit: 20 }) {
   return useQuery({
     queryKey: ["threads", "lead", leadId, params],
     queryFn: () => apiClient.listLeadThreads(leadId as string, params),
     enabled: Boolean(leadId)
-  });
-}
-
-export function useThreadDetailQuery(id?: string) {
-  return useQuery({
-    queryKey: ["threads", id],
-    queryFn: () => apiClient.getThread(id as string),
-    enabled: Boolean(id)
   });
 }
 
@@ -336,6 +309,24 @@ export function useOrdersQuery() {
   return useQuery({
     queryKey: ["orders"],
     queryFn: () => apiClient.listOrders()
+  });
+}
+
+export function useOrderProgressQuery() {
+  return useQuery({
+    // Under "orders", so whatever refreshes the orders refreshes this too.
+    queryKey: ["orders", "progress"],
+    queryFn: () => apiClient.listOrderProgress()
+  });
+}
+
+export function useNotificationsQuery() {
+  // Per person: what someone may see depends on their role.
+  const username = useSessionStore((state) => state.user?.username);
+  return useQuery({
+    queryKey: ["notifications", username],
+    queryFn: () => apiClient.getNotifications(),
+    refetchInterval: 60_000
   });
 }
 
@@ -658,6 +649,26 @@ export function useRestoreLeadMutation() {
       queryClient.invalidateQueries({ queryKey: ["lead", lead.id, "transitions"] });
     },
     meta: { successMessage: { en: "Lead restored", vi: "Đã khôi phục ứng viên" } }
+  });
+}
+
+// Archiving moves a lead in or out of nearly every list, so all of them are read again.
+export function useArchiveLeadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; reason: LeadArchiveReason; note: string; duplicateOfId?: string }) =>
+      apiClient.archiveLead(id, payload),
+    onSuccess: () => queryClient.invalidateQueries(),
+    meta: { successMessage: { en: "Lead archived", vi: "Đã lưu trữ hồ sơ" } }
+  });
+}
+
+export function useUnarchiveLeadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) => apiClient.unarchiveLead(id, { note }),
+    onSuccess: () => queryClient.invalidateQueries(),
+    meta: { successMessage: { en: "Lead restored", vi: "Đã khôi phục hồ sơ" } }
   });
 }
 

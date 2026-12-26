@@ -1,25 +1,20 @@
-import { startTransition, useDeferredValue, useMemo, useState } from "react";
+import { startTransition, useDeferredValue, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Badge, Button, DataTable, Input, PaginationFooter, SectionHeader, Select, Toolbar, ToolbarActions } from "@social-crm/ui";
-import { apiClient, triggerBlobDownload, useLeadsQuery, usePermissions, type Lead } from "@social-crm/api";
+import { Badge, Button, DataTable, Input, PaginationFooter, SectionHeader, Select } from "@social-crm/ui";
+import { apiClient, triggerBlobDownload, useDashboardStatsQuery, useLeadsQuery, usePermissions, type Lead } from "@social-crm/api";
 import { FormIntakeModal } from "@/features/journey/form-intake-modal";
 import { createReturnState, saveRouteScroll, useRestoreRouteScroll } from "@/app/navigation-state";
 import { applySearchParamUpdates, readNumberOption, readPageIndex, readStringOption, type SearchParamValue } from "@/app/search-params";
 import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
 import { getLeadDisplayName, getLeadFullNameLabel } from "@/lib/lead-display";
+import { InitialsAvatar, ScoreRing, StageTag, stageTone } from "@/components/lead-visuals";
 import { RefreshButton } from "@/components/refresh-button";
+import { ArchivedLeadsPage, LeadViewTabs } from "./archived-leads-page";
+import "./leads-page.css";
 
 const PAGE_SIZE_OPTIONS = [20, 50, 100] as const;
 type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
-
-function toneForStatus(status: string) {
-  const normalized = status.toLowerCase();
-  if (["interview_failed", "disqualified"].includes(normalized)) return "danger" as const;
-  if (["matched", "interview_passed", "contract_signed", "departed"].includes(normalized)) return "success" as const;
-  if (["qualified", "matching", "interview_scheduled", "visa_processing"].includes(normalized)) return "warning" as const;
-  return "accent" as const;
-}
 
 /**
  * Resolve a profile field by checking verified data first, then AI-extracted
@@ -56,13 +51,6 @@ function readPreferredRegions(lead: Lead): string[] {
   return [];
 }
 
-function scoreBarTone(score: number | null | undefined): { fill: string; text: string } {
-  if (score == null) return { fill: "bg-slate-200", text: "text-slate-400" };
-  if (score >= 80) return { fill: "bg-rose-500", text: "text-rose-600" };
-  if (score >= 60) return { fill: "bg-amber-500", text: "text-amber-600" };
-  return { fill: "bg-slate-300", text: "text-slate-600" };
-}
-
 const LEAD_STATUS_OPTIONS = [
   "new",
   "contacted",
@@ -90,6 +78,12 @@ const LEAD_PARAM_DEFAULTS = {
 };
 
 export function LeadsPage() {
+  const { isAdmin } = usePermissions();
+  const [searchParams] = useSearchParams();
+  return isAdmin && searchParams.get("view") === "archived" ? <ArchivedLeadsPage /> : <WorkingLeadsPage />;
+}
+
+function WorkingLeadsPage() {
   const { copy, formatLeadStatus, formatEnum, formatChannel, lang } = useI18n();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -110,11 +104,14 @@ export function LeadsPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   // Create-from-form: the Journey "new" mode now lives here as a modal.
   const [createFormOpen, setCreateFormOpen] = useState(false);
+  // Phones only: the secondary filters stay folded until asked for.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const navigate = useNavigate();
-  const { canManageDocuments, canExportData } = usePermissions();
+  const { canManageDocuments, canExportData, isAdmin } = usePermissions();
   const deferredSearch = useDeferredValue(search);
   const leadReturnState = createReturnState(location, copy({ en: "Leads", vi: "Danh sách ứng viên" }));
 
+  const resetPageUpdate = { page: null };
   const updateLeadParams = (
     updates: Record<string, SearchParamValue>,
     options: { replace?: boolean } = {}
@@ -137,6 +134,12 @@ export function LeadsPage() {
     awaitingSignature: awaitingSignature || undefined
   });
 
+  // System-wide totals per stage. They ignore the filters below, and the page says so.
+  const statsQuery = useDashboardStatsQuery();
+  const stageCounts = statsQuery.data?.leadsByStatus;
+  const stageCount = (value: string) => (stageCounts ? stageCounts[value] ?? stageCounts[value.toUpperCase()] ?? 0 : null);
+  const selectStage = (value: string) => updateLeadParams({ status: value || null, ...resetPageUpdate });
+
   const leads = query.data?.data ?? [];
   const total = query.data?.total ?? 0;
   useRestoreRouteScroll(location, !query.isLoading);
@@ -153,6 +156,8 @@ export function LeadsPage() {
         source: source || undefined,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
+        hidePlaceholderNames: hideUnnamed || undefined,
+        awaitingSignature: awaitingSignature || undefined,
         lang
       });
       triggerBlobDownload(blob, filename);
@@ -160,8 +165,6 @@ export function LeadsPage() {
       setIsExporting(false);
     }
   };
-
-  const resetPageUpdate = { page: null };
 
   const pageLeadIds = leads.map((lead) => lead.id);
   const allSelectedOnPage = pageLeadIds.length > 0 && pageLeadIds.every((id) => selectedIds.has(id));
@@ -189,32 +192,93 @@ export function LeadsPage() {
   const stats = useMemo(() => {
     return {
       stale: leads.filter((lead) => !lead.updatedAt || lead.updatedAt === lead.createdAt).length,
-      hot: leads.filter((lead) => (lead.leadScore ?? 0) >= 80).length,
-      blocked: leads.filter((lead) => ["interview_failed", "disqualified"].includes(lead.status.toLowerCase())).length,
-      worked: leads.filter((lead) => ["qualified", "matching", "matched", "interview_scheduled"].includes(lead.status.toLowerCase())).length
+      hot: leads.filter((lead) => (lead.leadScore ?? 0) >= 80).length
     };
   }, [leads]);
 
+  // The whole row opens the lead; its own controls and a text selection keep working.
+  const openRow = (event: MouseEvent, leadId: string) => {
+    if ((event.target as HTMLElement).closest("a, button, input, label")) return;
+    if (window.getSelection()?.toString()) return;
+    saveRouteScroll(location);
+    navigate(`/leads/${leadId}`, { state: leadReturnState });
+  };
+
+  const moreFilters = `${filtersOpen ? "" : "max-md:hidden"}`;
+  const checkboxClass = "h-4 w-4 cursor-pointer rounded border-slate-300 accent-indigo-600";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <SectionHeader
-        eyebrow={<UiText id="leads.inbox.eyebrow" />}
         title={<UiText id="leads.inbox.title" />}
-        description={<UiText id="leads.inbox.desc" />}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageDocuments ? (
+              <Button onClick={() => setCreateFormOpen(true)}>
+                {copy({ en: "+ Create from form", vi: "+ Tạo từ form" })}
+              </Button>
+            ) : null}
+            {canExportData ? (
+              <Button variant="secondary" onClick={exportCsv} disabled={isExporting}>
+                {isExporting
+                  ? copy({ en: "Exporting...", vi: "Đang xuất..." })
+                  : copy({ en: "Export CSV", vi: "Xuất CSV" })}
+              </Button>
+            ) : null}
+          </div>
+        }
       />
 
-      <div className="grid gap-3 md:grid-cols-4">
-        <Strip label={copy({ en: "Loaded", vi: "Đã tải" })} value={leads.length} hint={copy({ en: "Rows on this page", vi: "Số dòng trên trang này" })} />
-      <Strip label={copy({ en: "Total", vi: "Tổng" })} value={total} hint={copy({ en: "Backend result size", vi: "Tổng kết quả từ API" })} />
-        <Strip label={copy({ en: "Hot", vi: "Nóng" })} value={stats.hot} hint={copy({ en: "Score >= 80 on this page", vi: "Điểm >= 80 trên trang này" })} tone="accent" />
-        <Strip label={copy({ en: "Blocked", vi: "Bị chặn" })} value={stats.blocked} hint={copy({ en: "Failed or disqualified on this page", vi: "Trượt hoặc bị loại trên trang này" })} tone="danger" />
+      {isAdmin ? <LeadViewTabs archived={false} /> : null}
+
+      <div>
+        <div className="max-lg:hidden">
+        <div className="stage-filter" role="group" aria-label={copy({ en: "Filter by status", vi: "Lọc theo trạng thái" })}>
+          <button type="button" className="stage-filter-item" aria-pressed={!status} onClick={() => selectStage("")}>
+            {copy({ en: "All", vi: "Tất cả" })}
+            {statsQuery.data ? <span className="stage-filter-count">{statsQuery.data.totalLeads}</span> : null}
+          </button>
+          {LEAD_STATUS_OPTIONS.map((value) => (
+            <button key={value} type="button" className="stage-filter-item" data-stage-tone={stageTone(value)} aria-pressed={status === value} onClick={() => selectStage(value)}>
+              <span>{formatLeadStatus(value)}</span>
+              {stageCount(value) !== null ? <span className="stage-filter-count">{stageCount(value)}</span> : null}
+            </button>
+          ))}
+        </div>
+        </div>
+        <div className="lg:hidden">
+          <Select
+            label={copy({ en: "Status", vi: "Trạng thái" })}
+            value={status}
+            onChange={(event) => selectStage(event.target.value)}
+          >
+            <option value="">
+              {copy({ en: "All statuses", vi: "Tất cả trạng thái" })}
+              {statsQuery.data ? ` · ${statsQuery.data.totalLeads}` : ""}
+            </option>
+            {LEAD_STATUS_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                {formatLeadStatus(value)}
+                {stageCount(value) !== null ? ` · ${stageCount(value)}` : ""}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {stageCounts ? (
+          <p className="mt-1 text-xs text-slate-500">
+            {copy({
+              en: "Status counts cover every record in the system, including unidentified Zalo accounts.",
+              vi: "Số lượng theo trạng thái tính trên toàn hệ thống, gồm cả các tài khoản Zalo chưa định danh."
+            })}
+          </p>
+        ) : null}
       </div>
 
-      <Toolbar className="border-slate-200/90">
-        <div className="flex flex-col gap-4">
-          <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr_1fr_auto]">
+      <DataTable>
+        <div className="grid gap-2.5 p-2.5 md:px-3.5 md:py-3">
+          <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1.35fr]">
             <Input
-              label={copy({ en: "Name or phone", vi: "Tên hoặc SĐT ứng viên" })}
+              aria-label={copy({ en: "Name or phone", vi: "Tên hoặc số điện thoại ứng viên" })}
               value={search}
               onChange={(event) => {
                 const value = event.target.value;
@@ -222,338 +286,254 @@ export function LeadsPage() {
                   updateLeadParams({ q: value, ...resetPageUpdate }, { replace: true });
                 });
               }}
-              placeholder={copy({ en: "Name or phone number...", vi: "Tên hoặc số điện thoại..." })}
+              placeholder={copy({ en: "Name or phone number", vi: "Tên hoặc số điện thoại" })}
             />
-            <Select
-              label={copy({ en: "Status", vi: "Trạng thái" })}
-              value={status}
-              onChange={(event) => {
-                updateLeadParams({ status: event.target.value, ...resetPageUpdate });
-              }}
-            >
-              <option value="">{copy({ en: "All statuses", vi: "Tất cả trạng thái" })}</option>
-              {LEAD_STATUS_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {formatLeadStatus(value)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label={copy({ en: "Channel", vi: "Kênh" })}
-              value={source}
-              onChange={(event) => {
-                updateLeadParams({ source: event.target.value, ...resetPageUpdate });
-              }}
-            >
-              <option value="">{copy({ en: "All channels", vi: "Tất cả kênh" })}</option>
-              {LEAD_SOURCE_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {formatChannel(value)}
-                </option>
-              ))}
-            </Select>
-            <ToolbarActions className="justify-start xl:justify-end">
-              {canManageDocuments ? (
-                <Button onClick={() => setCreateFormOpen(true)}>
-                  {copy({ en: "Create from form", vi: "Tạo từ form" })}
-                </Button>
-              ) : null}
-              {canExportData ? (
-                <Button variant="secondary" onClick={exportCsv} disabled={isExporting}>
-                  {isExporting
-                    ? copy({ en: "Exporting...", vi: "Đang xuất..." })
-                    : copy({ en: "Export CSV", vi: "Xuất CSV" })}
-                </Button>
-              ) : null}
-              <Button
-                variant="secondary"
-                onClick={() => {
+            <div className="md:hidden">
+              <Button variant="secondary" className="w-full" onClick={() => setFiltersOpen((open) => !open)}>
+                {filtersOpen ? copy({ en: "Hide filters", vi: "Ẩn bộ lọc" }) : copy({ en: "Filters", vi: "Bộ lọc" })}
+              </Button>
+            </div>
+            <div className={moreFilters}>
+              <Select
+                aria-label={copy({ en: "Channel", vi: "Kênh" })}
+                value={source}
+                onChange={(event) => {
+                  updateLeadParams({ source: event.target.value, ...resetPageUpdate });
+                }}
+              >
+                <option value="">{copy({ en: "All channels", vi: "Tất cả kênh" })}</option>
+                {LEAD_SOURCE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {formatChannel(value)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className={moreFilters}>
+              <Select
+                aria-label={copy({ en: "Standard form", vi: "FORM CHUẨN" })}
+                value={awaitingSignature ? "awaiting" : ""}
+                onChange={(event) => {
+                  updateLeadParams({ form: event.target.value || null, ...resetPageUpdate });
+                }}
+              >
+                <option value="">{copy({ en: "Any standard form state", vi: "Mọi tình trạng FORM CHUẨN" })}</option>
+                <option value="awaiting">{copy({ en: "Exported · awaiting signature", vi: "Đã xuất form · chờ ký" })}</option>
+              </Select>
+            </div>
+            <div className={moreFilters}>
+              <Select
+                aria-label={copy({ en: "Unidentified Zalo accounts", vi: "Tài khoản Zalo chưa định danh" })}
+                value={hideUnnamed ? "hide" : "show"}
+                onChange={(event) => {
                   updateLeadParams({
-                    q: null,
-                    status: null,
-                    source: null,
-                    from: null,
-                    to: null,
-                    page: null,
-                    pageSize: null,
-                    hideUnnamed: null,
-                    form: null
+                    hideUnnamed: event.target.value === "hide" ? null : "0",
+                    ...resetPageUpdate
                   });
                 }}
               >
-                {copy({ en: "Reset", vi: "Đặt lại" })}
-              </Button>
-            </ToolbarActions>
+                <option value="hide">{copy({ en: "Hide unidentified Zalo accounts", vi: "Ẩn tài khoản Zalo chưa định danh" })}</option>
+                <option value="show">{copy({ en: "Show unidentified Zalo accounts", vi: "Hiện tài khoản Zalo chưa định danh" })}</option>
+              </Select>
+            </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]">
-            <Select
-              label={copy({ en: "Unidentified Zalo accounts", vi: "Tài khoản Zalo chưa định danh" })}
-              value={hideUnnamed ? "hide" : "show"}
-              onChange={(event) => {
-                updateLeadParams({
-                  hideUnnamed: event.target.value === "hide" ? null : "0",
-                  ...resetPageUpdate
-                });
-              }}
-            >
-              <option value="hide">{copy({ en: "Hide", vi: "Ẩn" })}</option>
-              <option value="show">{copy({ en: "Show", vi: "Hiện" })}</option>
-            </Select>
-            <Select
-              label={copy({ en: "Standard form", vi: "FORM CHUẨN" })}
-              value={awaitingSignature ? "awaiting" : ""}
-              onChange={(event) => {
-                updateLeadParams({ form: event.target.value || null, ...resetPageUpdate });
-              }}
-            >
-              <option value="">{copy({ en: "All", vi: "Tất cả" })}</option>
-              <option value="awaiting">{copy({ en: "Exported · awaiting signature", vi: "Đã xuất form · chờ ký" })}</option>
-            </Select>
+          <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] text-slate-600 ${moreFilters}`}>
+            <span>{copy({ en: "Created from", vi: "Ngày tạo từ" })}</span>
             <Input
               type="date"
-              label={copy({ en: "Created from", vi: "Tạo từ" })}
+              aria-label={copy({ en: "Created from", vi: "Tạo từ ngày" })}
               value={dateFrom}
               max={dateTo || undefined}
               onChange={(event) => {
                 updateLeadParams({ from: event.target.value, ...resetPageUpdate });
               }}
             />
+            <span>{copy({ en: "to", vi: "đến" })}</span>
             <Input
               type="date"
-              label={copy({ en: "Created to", vi: "Tạo đến" })}
+              aria-label={copy({ en: "Created to", vi: "Tạo đến ngày" })}
               value={dateTo}
               min={dateFrom || undefined}
               onChange={(event) => {
                 updateLeadParams({ to: event.target.value, ...resetPageUpdate });
               }}
             />
-            <Select
-              label={copy({ en: "Rows per page", vi: "Số dòng / trang" })}
-              value={String(pageSize)}
-              onChange={(event) => {
-                const next = Number(event.target.value) as PageSize;
-                updateLeadParams({ pageSize: next, ...resetPageUpdate });
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                updateLeadParams({
+                  q: null,
+                  status: null,
+                  source: null,
+                  from: null,
+                  to: null,
+                  page: null,
+                  pageSize: null,
+                  hideUnnamed: null,
+                  form: null
+                });
               }}
-              className="min-w-[8rem] xl:w-40"
             >
-              {PAGE_SIZE_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-      </Toolbar>
-
-      <div>
-        <DataTable>
-          <div className="border-b border-slate-200 px-6 py-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div className="text-base font-semibold text-slate-900">{copy({ en: "Lead list", vi: "Danh sách ứng viên" })}</div>
-                <div className="mt-1 text-sm text-slate-500">
-                  {copy({
-                    en: `Showing ${currentStart}-${currentEnd} of ${total} records. ${stats.stale} on this page still look untouched since capture.`,
-                    vi: `Đang hiển thị ${currentStart}-${currentEnd} / ${total} hồ sơ. ${stats.stale} hồ sơ trên trang này vẫn chưa có thao tác kể từ lúc ghi nhận.`
-                  })}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <RefreshButton
-                  label={copy({ en: "Refresh lead list", vi: "Tải lại danh sách ứng viên" })}
-                  refreshingLabel={copy({ en: "Refreshing lead list", vi: "Đang tải lại danh sách ứng viên" })}
-                  isRefreshing={query.isFetching}
-                  onRefresh={() => void query.refetch()}
-                />
-                {query.isFetching ? <Badge tone="warning">{copy({ en: "Refreshing", vi: "Đang tải lại" })}</Badge> : null}
-                <Badge tone="neutral">{copy({ en: `${stats.worked} active in pipeline`, vi: `${stats.worked} đang hoạt động trong pipeline` })}</Badge>
-              </div>
+              {copy({ en: "Clear filters", vi: "Xóa bộ lọc" })}
+            </Button>
+            <div className="flex items-center gap-2 md:ml-auto">
+              <span>{copy({ en: "Rows per page", vi: "Số dòng mỗi trang" })}</span>
+              <Select
+                aria-label={copy({ en: "Rows per page", vi: "Số dòng mỗi trang" })}
+                value={String(pageSize)}
+                onChange={(event) => {
+                  const next = Number(event.target.value) as PageSize;
+                  updateLeadParams({ pageSize: next, ...resetPageUpdate });
+                }}
+              >
+                {PAGE_SIZE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </Select>
+              <RefreshButton
+                label={copy({ en: "Refresh lead list", vi: "Tải lại danh sách ứng viên" })}
+                refreshingLabel={copy({ en: "Refreshing lead list", vi: "Đang tải lại danh sách ứng viên" })}
+                isRefreshing={query.isFetching}
+                onRefresh={() => void query.refetch()}
+              />
             </div>
           </div>
+        </div>
 
-          <div className="max-h-[calc(100vh-28rem)] min-h-[360px] overflow-auto">
-            <table className="w-full min-w-[1120px] text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-left text-[11px] uppercase tracking-[0.16em] text-slate-500 shadow-[0_1px_0_rgb(var(--crm-slate-200)/1)]">
-                <tr>
-                  <th className="w-10 px-6 py-4">
-                    <input
-                      type="checkbox"
-                      aria-label={copy({ en: "Select all on this page", vi: "Chọn tất cả trang này" })}
-                      checked={allSelectedOnPage}
-                      ref={(el) => {
-                        if (el) el.indeterminate = someSelectedOnPage;
-                      }}
-                      onChange={toggleSelectAllOnPage}
-                      className="h-4 w-4 cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                    />
-                  </th>
-                  <th className="py-4 pr-4">{copy({ en: "Candidate", vi: "Ứng viên tiềm năng" })}</th>
-                  <th className="py-4 pr-4">{copy({ en: "Source", vi: "Nguồn" })}</th>
-                  <th className="py-4 pr-4">{copy({ en: "Experience & education", vi: "Kinh nghiệm & học vấn" })}</th>
-                  <th className="py-4 pr-4">{copy({ en: "Job needs", vi: "Nhu cầu" })}</th>
-                  <th className="py-4 pr-4">{copy({ en: "Assignee", vi: "Phụ trách" })}</th>
-                  <th className="py-4 pr-4">{copy({ en: "Status", vi: "Trạng thái" })}</th>
-                  <th className="py-4 pr-4">{copy({ en: "Score", vi: "Điểm số" })}</th>
-                  <th className="py-4 pr-6" />
-                </tr>
-              </thead>
-              <tbody>
-                {leads.length ? (
-                  leads.map((lead) => {
-                    const isSelected = selectedIds.has(lead.id);
-                    const age = readAge(lead);
-                    const gender = (resolveProfileField(lead, "gender") as string | null) ?? lead.gender ?? null;
-                    const experienceField =
-                      (resolveProfileField(lead, "experienceField") as string | null) ?? null;
-                    const experienceLevelRaw =
-                      (resolveProfileField(lead, "experienceLevel") as string | null) ??
-                      lead.experienceLevel ??
-                      null;
-                    const desiredIndustry =
-                      (resolveProfileField(lead, "desiredIndustry") as string | null) ?? null;
-                    const preferredRegions = readPreferredRegions(lead);
-                    const score = lead.leadScore ?? null;
-                    const scoreTone = scoreBarTone(score);
-                    const scorePct = Math.max(0, Math.min(100, score ?? 0));
-                    return (
-                      <tr
-                        key={lead.id}
-                        className={`border-t border-slate-200 align-top transition-colors ${isSelected ? "bg-indigo-50/40" : "hover:bg-slate-50"}`}
-                      >
-                        <td className="w-10 px-6 py-5">
-                          <input
-                            type="checkbox"
-                            aria-label={copy({
-                              en: `Select ${getLeadDisplayName(lead)}`,
-                              vi: `Chọn ${getLeadDisplayName(lead)}`
-                            })}
-                            checked={isSelected}
-                            onChange={() => toggleSelectOne(lead.id)}
-                            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                          />
-                        </td>
-                        <td className="py-5 pr-4">
-                          <div className="flex items-start gap-3">
-                            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">
-                              {getLeadDisplayName(lead).slice(0, 1).toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <Link
-                                to={`/leads/${lead.id}`}
-                                state={leadReturnState}
-                                onClick={() => saveRouteScroll(location)}
-                                className="font-semibold text-slate-900 hover:text-indigo-700"
-                              >
-                                {getLeadDisplayName(lead)}
-                              </Link>
-                              {getLeadFullNameLabel(lead) && (
-                                <div className="text-xs text-slate-500 truncate">{getLeadFullNameLabel(lead)}</div>
-                              )}
-                              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-5 text-slate-500">
-                                <span>{lead.phone || copy({ en: "No phone", vi: "Chưa có số" })}</span>
-                                {age != null ? (
-                                  <>
-                                    <span className="text-slate-300">·</span>
-                                    <span>{copy({ en: `${age}y`, vi: `${age}t` })}</span>
-                                  </>
-                                ) : null}
-                                {gender ? (
-                                  <>
-                                    <span className="text-slate-300">·</span>
-                                    <span>{formatEnum(gender)}</span>
-                                  </>
-                                ) : null}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-5 pr-4">
-                          <Badge tone="neutral">{formatChannel(lead.source)}</Badge>
-                        </td>
-                        <td className="py-5 pr-4">
-                          {experienceField ? (
-                            <Badge tone="success">{String(experienceField).toUpperCase()}</Badge>
-                          ) : (
-                            <span className="text-xs text-slate-400">—</span>
-                          )}
-                          {experienceLevelRaw ? (
-                            <div className="mt-1 text-xs leading-5 text-slate-500">
-                              {formatEnum(experienceLevelRaw)}
-                            </div>
-                          ) : null}
-                        </td>
-                        <td className="py-5 pr-4">
-                          {desiredIndustry ? (
-                            <div className="text-sm text-slate-700">{formatEnum(desiredIndustry)}</div>
-                          ) : (
-                            <span className="text-xs text-slate-400">—</span>
-                          )}
-                          {preferredRegions.length > 0 ? (
-                            <div className="mt-1 text-xs leading-5 text-slate-500">
-                              {formatEnum(preferredRegions[0])}
-                              {preferredRegions.length > 1 ? ` (+${preferredRegions.length - 1})` : ""}
-                            </div>
-                          ) : null}
-                        </td>
-                        <td className="py-5 pr-4">
-                          {lead.assignee?.username ? (
-                            <span className="text-sm text-slate-700">{lead.assignee.username}</span>
-                          ) : (
-                            <span className="text-xs text-slate-400">
-                              {copy({ en: "Unassigned", vi: "Chưa phân công" })}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-5 pr-4">
-                          <div className="flex flex-col items-start gap-1">
-                            <Badge tone={toneForStatus(lead.status)}>{formatLeadStatus(lead.status)}</Badge>
-                            {lead.formAwaitingSignature ? <Badge tone="warning">Đã xuất form · chờ ký</Badge> : null}
-                          </div>
-                        </td>
-                        <td className="py-5 pr-4">
-                          <div className="flex items-center gap-2">
-                            <div className={`min-w-[2ch] text-sm font-semibold ${scoreTone.text}`}>
-                              {score ?? "—"}
-                            </div>
-                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
-                              <div
-                                className={`h-full rounded-full ${scoreTone.fill}`}
-                                style={{ width: `${scorePct}%` }}
-                              />
-                            </div>
-                          </div>
-                          {lead.leadClassification ? (
-                            <div className="mt-1 text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                              {formatEnum(lead.leadClassification)}
-                            </div>
-                          ) : null}
-                        </td>
-                        <td className="py-5 pr-6 text-right">
+        <table className="leads-table">
+          <thead>
+            <tr>
+              <th className="col-select w-10">
+                <input
+                  type="checkbox"
+                  aria-label={copy({ en: "Select all on this page", vi: "Chọn tất cả trang này" })}
+                  checked={allSelectedOnPage}
+                  ref={(el) => {
+                    if (el) el.indeterminate = someSelectedOnPage;
+                  }}
+                  onChange={toggleSelectAllOnPage}
+                  className={checkboxClass}
+                />
+              </th>
+              <th>{copy({ en: "Candidate", vi: "Ứng viên" })}</th>
+              <th>{copy({ en: "Potential", vi: "Tiềm năng" })}</th>
+              <th>{copy({ en: "Status", vi: "Trạng thái" })}</th>
+              <th className="col-profile">{copy({ en: "Experience", vi: "Kinh nghiệm" })}</th>
+              <th className="col-profile">{copy({ en: "Job needs", vi: "Nhu cầu" })}</th>
+              <th>{copy({ en: "Source", vi: "Nguồn" })}</th>
+              <th className="col-assignee">{copy({ en: "Assignee", vi: "Phụ trách" })}</th>
+              <th className="col-open w-10">
+                <span className="sr-only">{copy({ en: "Open", vi: "Mở hồ sơ" })}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {leads.length ? (
+              leads.map((lead) => {
+                const name = getLeadDisplayName(lead);
+                const isSelected = selectedIds.has(lead.id);
+                const age = readAge(lead);
+                const gender = (resolveProfileField(lead, "gender") as string | null) ?? lead.gender ?? null;
+                const experienceField = (resolveProfileField(lead, "experienceField") as string | null) ?? null;
+                const experienceLevelRaw =
+                  (resolveProfileField(lead, "experienceLevel") as string | null) ?? lead.experienceLevel ?? null;
+                const desiredIndustry = (resolveProfileField(lead, "desiredIndustry") as string | null) ?? null;
+                const preferredRegions = readPreferredRegions(lead);
+                const meta = [
+                  lead.phone || copy({ en: "No phone", vi: "Chưa có số" }),
+                  age != null ? copy({ en: `${age}y`, vi: `${age} tuổi` }) : null,
+                  gender ? formatEnum(gender) : null
+                ].filter(Boolean);
+                return (
+                  <tr key={lead.id} data-lead-row className={isSelected ? "is-selected" : undefined} onClick={(event) => openRow(event, lead.id)}>
+                    <td className="col-select">
+                      <input
+                        type="checkbox"
+                        aria-label={copy({ en: `Select ${name}`, vi: `Chọn ${name}` })}
+                        checked={isSelected}
+                        onChange={() => toggleSelectOne(lead.id)}
+                        className={checkboxClass}
+                      />
+                    </td>
+                    <td className="col-name">
+                      <div className="flex items-center gap-2.5">
+                        <InitialsAvatar name={name} />
+                        <div className="min-w-0">
                           <Link
                             to={`/leads/${lead.id}`}
                             state={leadReturnState}
                             onClick={() => saveRouteScroll(location)}
-                            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                            className="font-semibold text-slate-900 hover:text-indigo-700 hover:underline"
                           >
-                            {copy({ en: "Details", vi: "Chi tiết" })}
+                            {name}
                           </Link>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={9} className="px-6 py-12 text-center text-sm text-slate-500">
-                      {copy({ en: "No leads match the current filters.", vi: "Không có ứng viên phù hợp với bộ lọc hiện tại." })}
+                          <div className="leads-sub">{meta.join(" · ")}</div>
+                          {getLeadFullNameLabel(lead) ? <div className="leads-sub">{getLeadFullNameLabel(lead)}</div> : null}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="col-score">
+                      <ScoreRing score={lead.leadScore} label={lead.leadClassification ? formatEnum(lead.leadClassification) : undefined} />
+                    </td>
+                    <td className="col-status">
+                      <div className="flex flex-col items-start gap-1">
+                        <StageTag status={lead.status} />
+                        {lead.formAwaitingSignature ? <Badge tone="warning">{copy({ en: "Exported · awaiting signature", vi: "Đã xuất form · chờ ký" })}</Badge> : null}
+                      </div>
+                    </td>
+                    <td className="col-profile">
+                      {experienceField ? formatEnum(String(experienceField)) : <span className="text-slate-400">—</span>}
+                      {experienceLevelRaw ? <div className="leads-sub">{formatEnum(experienceLevelRaw)}</div> : null}
+                    </td>
+                    <td className="col-profile">
+                      {desiredIndustry ? formatEnum(desiredIndustry) : <span className="text-slate-400">—</span>}
+                      {preferredRegions.length > 0 ? (
+                        <div className="leads-sub">
+                          {formatEnum(preferredRegions[0])}
+                          {preferredRegions.length > 1 ? ` (+${preferredRegions.length - 1})` : ""}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="col-source">{formatChannel(lead.source)}</td>
+                    <td className="col-assignee">
+                      {lead.assignee?.username ?? <span className="text-slate-500">{copy({ en: "Unassigned", vi: "Chưa phân công" })}</span>}
+                    </td>
+                    <td className="col-open text-right">
+                      <Link
+                        to={`/leads/${lead.id}`}
+                        state={leadReturnState}
+                        onClick={() => saveRouteScroll(location)}
+                        aria-label={copy({ en: `Open ${name}`, vi: `Mở hồ sơ ${name}` })}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-indigo-100 hover:text-indigo-700"
+                      >
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                      </Link>
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                );
+              })
+            ) : (
+              <tr className="max-md:block">
+                <td colSpan={9} className="px-6 py-12 text-center text-slate-500 max-md:block">
+                  {query.isLoading
+                    ? copy({ en: "Loading leads…", vi: "Đang tải danh sách ứng viên…" })
+                    : copy({ en: "No leads match the current filters.", vi: "Không có ứng viên phù hợp với bộ lọc hiện tại." })}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
 
+        <p className="border-t border-slate-200 px-3.5 pt-2.5 text-[13px] text-slate-500">
+          {copy({
+            en: `Showing ${currentStart}-${currentEnd} of ${total} records. On this page: ${stats.hot} scored 80 or more, ${stats.stale} not touched since capture.`,
+            vi: `Đang hiển thị ${currentStart}-${currentEnd} trong ${total} hồ sơ. Trang này có ${stats.hot} hồ sơ đạt từ 80 điểm và ${stats.stale} hồ sơ chưa được xử lý từ lúc tiếp nhận.`
+          })}
+        </p>
           <PaginationFooter
             page={page}
             pageSize={pageSize}
@@ -565,10 +545,9 @@ export function LeadsPage() {
             nextLabel={copy({ en: "Next", vi: "Sau" })}
             onPrevious={() => updateLeadParams({ page: Math.max(1, page) })}
             onNext={() => updateLeadParams({ page: page + 2 })}
+            className="border-t-0"
           />
-        </DataTable>
-
-      </div>
+      </DataTable>
       {createFormOpen ? (
         <FormIntakeModal
           createMode
@@ -582,21 +561,3 @@ export function LeadsPage() {
     </div>
   );
 }
-
-function Strip(props: { label: string; value: string | number; hint: string; tone?: "neutral" | "accent" | "danger" }) {
-  const accentClass =
-    props.tone === "accent"
-      ? "border-indigo-200 bg-indigo-50"
-      : props.tone === "danger"
-        ? "border-rose-200 bg-rose-50"
-        : "border-slate-200 bg-white";
-
-  return (
-    <div className={`rounded-[22px] border px-4 py-4 shadow-[0_14px_26px_rgb(var(--crm-slate-900)/0.04)] ${accentClass}`}>
-      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-500">{props.label}</div>
-      <div className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-slate-900">{props.value}</div>
-      <div className="mt-2 text-xs text-slate-500">{props.hint}</div>
-    </div>
-  );
-}
-

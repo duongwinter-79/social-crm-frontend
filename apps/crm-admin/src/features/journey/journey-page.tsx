@@ -84,10 +84,10 @@ function PhaseSegment(props: {
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center justify-between gap-1">
-        <span className={`truncate text-[10px] font-semibold uppercase tracking-[0.14em] ${STATE_LABEL[phase.state]}`}>
+        <span className={`truncate text-[13px] font-semibold ${STATE_LABEL[phase.state]}`}>
           {copy({ en: phase.labelEn, vi: phase.labelVi })}
         </span>
-        {phase.state === "blocked" ? <span className="text-[10px] font-bold text-rose-600">!</span> : null}
+        {phase.state === "blocked" ? <span className="text-xs font-bold text-rose-600">!</span> : null}
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200/80">
         <div
@@ -96,7 +96,7 @@ function PhaseSegment(props: {
         />
       </div>
       <div
-        className={`mt-1 truncate text-[11px] leading-4 ${STATE_DETAIL[phase.state]} ${isFailed ? "line-through decoration-rose-300" : ""}`}
+        className={`mt-1 truncate text-xs leading-4 ${STATE_DETAIL[phase.state]} ${isFailed ? "line-through decoration-rose-300" : ""}`}
         title={copy({ en: phase.detailEn, vi: phase.detailVi })}
       >
         {copy({ en: phase.detailEn, vi: phase.detailVi })}
@@ -154,7 +154,7 @@ function JourneyRow(props: {
         {/* Next action + open */}
         <div className="flex w-full shrink-0 flex-col items-start gap-2 lg:w-52 lg:items-end">
           <div className="text-right text-xs text-slate-500 lg:text-right">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <span className="block text-[13px] font-semibold text-slate-400">
               {copy({ en: "Next action", vi: "Việc tiếp theo" })}
             </span>
             <span className="mt-0.5 block font-medium text-slate-700">{formatPipelineNextAction(row.nextAction)}</span>
@@ -170,7 +170,7 @@ function JourneyRow(props: {
 
       {row.blockers.length ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-rose-500">
+          <span className="text-[13px] font-semibold text-rose-500">
             {copy({ en: "Blockers", vi: "Điểm nghẽn" })}
           </span>
           {row.blockers.map((blocker) => (
@@ -239,7 +239,7 @@ export function JourneyPage() {
   }, [filters.stage, filters.search]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Journey", vi: "Hành trình" })}
         title={<UiText id="journey.board.title" />}
@@ -295,7 +295,7 @@ export function JourneyPage() {
 
         {/* Phase filter — click a phase to see only candidates currently parked there. */}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          <span className="text-[13px] font-semibold text-slate-400">
             {copy({ en: "Stuck at", vi: "Đang dừng ở" })}
           </span>
           <button

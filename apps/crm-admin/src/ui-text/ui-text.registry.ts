@@ -883,62 +883,20 @@ export const uiTextRegistry = [
     description: "Order stored-record (metadata) panel title."
   },
   {
-    key: "conversations.inbox.eyebrow",
-    namespace: "conversations",
-    screen: "conversations",
-    slot: "subtitle",
-    defaultText: { en: "Zalo OA operations", vi: "Vận hành Zalo OA" },
-    maxLength: 60,
-    description: "Conversations page eyebrow."
-  },
-  {
     key: "conversations.inbox.title",
     namespace: "conversations",
     screen: "conversations",
     slot: "header",
-    defaultText: { en: "Conversation inbox", vi: "Hộp thư hội thoại" },
+    defaultText: { en: "Candidate conversations", vi: "Hội thoại ứng viên" },
     maxLength: 60,
     description: "Conversations page main title."
-  },
-  {
-    key: "conversations.inbox.desc",
-    namespace: "conversations",
-    screen: "conversations",
-    slot: "subtitle",
-    defaultText: {
-      en: "Inspect Zalo threads, recent messages, lead linkage, and extraction status from the CRM database.",
-      vi: "Theo dõi hội thoại Zalo, tin nhắn gần đây, ứng viên liên kết và trạng thái AI trong CRM."
-    },
-    maxLength: 200,
-    description: "Conversations page description."
-  },
-  {
-    key: "conversations.threads.title",
-    namespace: "conversations",
-    screen: "conversations",
-    slot: "header",
-    defaultText: { en: "Thread queue", vi: "Danh sách hội thoại" },
-    maxLength: 60,
-    description: "Conversations thread-list panel title."
-  },
-  {
-    key: "conversations.threads.subtitle",
-    namespace: "conversations",
-    screen: "conversations",
-    slot: "subtitle",
-    defaultText: {
-      en: "Latest active conversations from interaction storage.",
-      vi: "Các hội thoại gần đây đã lưu trong CRM."
-    },
-    maxLength: 140,
-    description: "Conversations thread-list panel subtitle."
   },
   {
     key: "conversations.threads.empty.title",
     namespace: "conversations",
     screen: "conversations",
     slot: "empty_state",
-    defaultText: { en: "No conversations found", vi: "Chưa tìm thấy hội thoại" },
+    defaultText: { en: "No conversations yet", vi: "Chưa có hội thoại nào" },
     maxLength: 60,
     description: "Empty state when no threads match."
   },
@@ -948,8 +906,8 @@ export const uiTextRegistry = [
     screen: "conversations",
     slot: "empty_state",
     defaultText: {
-      en: "Change filters or wait for new Zalo OA webhook messages to arrive.",
-      vi: "Đổi bộ lọc hoặc chờ tin nhắn webhook mới từ Zalo OA."
+      en: "New Zalo and Facebook messages appear here as soon as they arrive.",
+      vi: "Tin nhắn mới từ Zalo và Facebook sẽ hiện ở đây ngay khi khách nhắn."
     },
     maxLength: 160,
     description: "Empty-state description when no threads match."
@@ -969,32 +927,11 @@ export const uiTextRegistry = [
     screen: "conversations",
     slot: "empty_state",
     defaultText: {
-      en: "Conversation detail and messages will appear here.",
-      vi: "Chi tiết hội thoại và tin nhắn sẽ hiển thị tại đây."
+      en: "Choose someone in the list to read and reply.",
+      vi: "Chọn một người trong danh sách để xem tin nhắn và trả lời."
     },
     maxLength: 160,
     description: "Empty-state description before a thread is selected."
-  },
-  {
-    key: "conversations.messages.title",
-    namespace: "conversations",
-    screen: "conversations",
-    slot: "header",
-    defaultText: { en: "Recent messages", vi: "Tin nhắn gần đây" },
-    maxLength: 60,
-    description: "Conversations recent-messages panel title."
-  },
-  {
-    key: "conversations.messages.subtitle",
-    namespace: "conversations",
-    screen: "conversations",
-    slot: "subtitle",
-    defaultText: {
-      en: "Messages are loaded from the database, not from live Zalo history.",
-      vi: "Tin nhắn được tải từ dữ liệu đã lưu trong CRM, không phải lịch sử trực tiếp từ Zalo."
-    },
-    maxLength: 180,
-    description: "Conversations recent-messages panel subtitle."
   },
   {
     key: "journey.board.title",

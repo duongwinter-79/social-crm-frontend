@@ -3,7 +3,11 @@ import { useEffect } from "react";
 export type NavigationReturnState = {
   from?: string;
   fromLabel?: string;
+  /** What `from` itself was opened with, so its own way back still works. */
+  fromState?: unknown;
 };
+
+export type ResolvedReturnState = Required<Omit<NavigationReturnState, "fromState">>;
 
 type RouteLocation = {
   pathname: string;
@@ -16,10 +20,11 @@ export function currentRoutePath(location: RouteLocation) {
   return `${location.pathname}${location.search}`;
 }
 
-export function createReturnState(location: RouteLocation, fromLabel: string): NavigationReturnState {
+export function createReturnState(location: RouteLocation, fromLabel: string, fromState?: unknown): NavigationReturnState {
   return {
     from: currentRoutePath(location),
-    fromLabel
+    fromLabel,
+    fromState
   };
 }
 
@@ -69,7 +74,7 @@ export function useRestoreRouteScroll(location: RouteLocation, ready = true) {
 export function resolveReturnState(
   state: unknown,
   fallback: { from: string; fromLabel: string }
-): Required<NavigationReturnState> {
+): ResolvedReturnState {
   if (state && typeof state === "object") {
     const candidate = state as NavigationReturnState;
     if (candidate.from && isInternalPath(candidate.from)) {

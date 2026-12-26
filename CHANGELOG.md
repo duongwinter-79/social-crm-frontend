@@ -1,5 +1,136 @@
 # Changelog
 
+## 2026-12-26
+
+### Signing out clears what was loaded
+
+- everything loaded for one person is dropped when they sign out or another person signs in. Before, the next person on the same tab could briefly see the previous one's data, such as full phone numbers their role hides
+
+### Lead CSV export matches the screen
+
+Needs the backend from the same date.
+
+- **Xuất CSV** also sends "hide unnamed" and "awaiting signature", so the file holds the leads on the screen
+
+### One app: Sao Mai Connect is now the CRM's "Hội thoại" screen
+
+Needs the backend from the same date. Deploy that first.
+
+- `apps/connect` is gone. Its inbox replaces the old Zalo-only conversation page, at the same address, `/conversations`
+- one list for Zalo and Facebook, with a channel filter and **Chưa đọc**. Search finds a name, phone number, candidate code or words in a message
+- buttons at the top of a chat switch between the same person's channels
+- **Mở hồ sơ** and **Về hội thoại** go between a chat and its lead, and return to the same chat, filters and unsent text
+- unread count on the menu item and in the tab title, and browser notifications on every CRM screen, for people who have opened the inbox before. Tabs away from the inbox share one live connection
+- the screen is in Vietnamese and English. Enter sends and Shift+Enter starts a new line, as in Connect
+- admins find the AI status, extracted data and raw webhook data under **⋯** in a chat, on a computer. The filter by AI status is gone
+- links to `/conversations?threadId=…` keep working
+- `VITE_CONNECT_APP_URL` and `VITE_CRM_APP_URL` are no longer used. The old Connect address needs to be closed or redirected
+
+## 2026-12-25
+
+### Archive a lead
+
+Needs the backend from the same date, with its migration. Deploy that first.
+
+- lead details, admins only: **Thao tác hồ sơ → Lưu trữ hồ sơ** takes a lead out of the working lists, with a reason and an explanation. A duplicate names its main lead
+- lead list, admins only: a **Lưu trữ** tab with the archived leads, searchable and filtered by reason
+- an archived lead opens as before, with a notice of why and by whom, and **Khôi phục hồ sơ**. Its status cannot be changed meanwhile
+- uploading a form that matches an archived lead says so and does not let it be picked
+- Connect: a conversation whose lead is archived as a duplicate links to the main lead
+
+### Sao Mai Connect: AI comparison
+
+Needs the backend from the same date.
+
+- **AI comparison** at the top of a conversation shows what the AI read in the chat next to the CRM, with the message that says it
+- what needs checking comes first: a value that differs from the CRM, chats that gave different values, or a phone number another lead already has
+- it changes nothing. **Open lead in CRM** is where a value is corrected or verified
+
+### Quick replies, unread filter, order progress and notifications
+
+Needs the backend from the same date, with its migration. Deploy that first.
+
+- Connect: **Quick replies** under the reply box. Save the replies you type often, then search, edit, archive and restore them. Choosing one only fills the reply box. Each person sees only their own
+- Connect: **All / Unread** above the conversation list
+- CRM orders: a progress column, and the same numbers on the order page. They count candidates who passed the interview against the quantity wanted
+- CRM header: a bell with the work that needs attention, limited to what the role may handle, checked every minute
+- new optional setting `VITE_CONNECT_APP_URL` for the CRM: makes the unread line in the bell open Sao Mai Connect
+
+### CRM and Sao Mai Connect: new look
+
+Both apps follow the SAOMAI CRM V12.16 design handover. No API, permission or workflow changes.
+
+- shared: brand blue and navy palette, system font, smaller radii, 13px minimum for most text, 44px controls on phones
+- CRM shell: grouped sidebar, breadcrumbs, a header search that opens the lead list (press `/`), and a bottom navigation bar on phones
+- leads: status filter with counts, score rings, clickable rows, cards on phones
+- lead details: one identity card with the progress line, then a **Việc cần làm** box with the next step and what blocks it
+- orders: compact table, and a summary card above the order form
+- conversations: list and chat side by side at full height; on phones, one at a time with **Danh sách** to go back
+- dashboard: coloured work queues first, status counts as bars
+- sign-in: one short card instead of the product description and technical notes
+- Connect: navy top bar, separate list and chat cards, pale-blue replies, a labelled **Send** button, and no more Google Fonts request
+- removed from the CRM shell: the Settings and Help buttons that did nothing, the developer information strip, and the made-up e-mail address under the user's name
+- the candidate portal shares the palette, so its colours change too
+- an active UI template still overrides the built-in colours
+
+## 2026-12-16
+
+### Sao Mai Connect: photos and files in the conversation
+
+- photos, GIFs and stickers show in the conversation instead of "Photo (view in the CRM)". Click one to see it large and save it
+- voice messages and videos play in place; files have a **Save** button and keep their own name
+- a file that has expired, could not be loaded, or cannot be shown by the browser (for example an iPhone HEIC photo) says so, with **Try again** or **Save**
+- a file over 50 MB shows a highlighted note that it was not kept and what to do
+- **Photos and files: up to 50 MB** under the reply box explains the limits (size, iPhone photos, voice formats). Customers do not see Connect, so it can also put a ready-made note for them in the reply box; staff send it themselves
+- the conversation stays at the newest message while its photos load
+- needs the backend from the same date, with its migration
+
+## 2026-12-15
+
+### Sao Mai Connect: unread messages and notifications
+
+- every channel is loaded at sign-in, not only the open tab. The number on a channel tab is now the **unread** conversations; before, it was the total, and only after opening that tab
+- conversations with new messages are bold with a count, and the browser tab shows the number, for example "(2) Sao Mai Connect"
+- **Turn on notifications**: a desktop notification when a customer writes while you are in another tab or program. Clicking it opens the conversation. One per conversation, and it closes once the conversation is read
+- a conversation is read when its newest message is on screen in a window you are using, on all your devices at once
+- notifications need Connect to be open in a computer's browser. They do not work on phones or when Connect is closed
+- needs the backend from the same date, with its migration
+
+### Sao Mai Connect: profile photos
+
+- the conversation list and the open conversation show the contact's Zalo or Facebook photo. The coloured initials stay while it loads and when there is no photo
+- a new contact's photo appears by itself a moment after their first message
+- photos load only when they come into view, and the browser keeps them for a week
+- needs the backend from the same date, with its migration. Zalo photos also need `ENABLE_ZALO_AVATARS` there
+
+### Sao Mai Connect: safe sending, correct order, and a warning when messages stop
+
+- a reply can no longer reach the customer twice: each one gets its own id, and the server never sends the same id again, even after a lost connection or a double retry
+- a reply that fails stays in the conversation with the reason, **Try again** and **Remove**. It no longer goes back into the text box
+- a reply the platform did not answer is marked as not confirmed, because the customer may have it. It settles by itself when the platform reports the message. **Send again** first withdraws it, and sends nothing if it turns out to be delivered
+- the list marks conversations that hold a reply that was not sent
+- messages are shown in the order they were sent, with that time, also when one arrives late. The CRM's conversation views show the same time
+- a bar at the top warns when Facebook messages stop arriving, when access to the Page is lost, or when messages could not be saved, and says what to do meanwhile
+- the newest reply says "Sent". A reply refused because the reply time has passed explains that in plain words instead of the platform's error
+- photos, stickers and files show a plain name instead of "[Image]"; "1 new message" now always goes to the newest message
+- needs the backend from the same date, with its migration
+
+### Sao Mai Connect: live updates
+
+- new messages appear the moment the server stores them, in the open conversation and in the list, also while the tab is in the background
+- if the live connection drops, Connect reconnects by itself and reloads what is on screen, so nothing is missed. Meanwhile it checks every 5–8 seconds as before, and shows "Reconnecting…" after 5 seconds
+- while live, the regular checks run once a minute, so an open tab makes far fewer requests
+- needs the backend with `GET /connect/stream`
+
+### Sao Mai Connect: Facebook tab
+
+- the **Facebook** tab is live beside Zalo, with its own conversations, count and search. Replies go through the Facebook Page; a reply Facebook refuses shows the reason and keeps the draft
+- the reply hint names each channel's limit (Zalo 7 days, Facebook 24 hours)
+- on phones the top bar shows only the logo, so both channel tabs fit
+- new messages show as soon as you return to the Connect tab (Zalo and Facebook); before, they waited for the next check, up to 8 seconds later
+- a sent reply leaves the box at once and shows only as the "Sending…" message; it returns to the box if the send fails. You can type the next reply while one is sending
+- needs the backend from the same date; with Facebook off on the server the tab is empty
+
 ## 2026-11-10 (2)
 
 ### Lead workbench — "Rớt đơn" returns to "Đang ghép đơn" (customer correction)

@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from "react";
+import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
 import { LeadStatusLine } from "@/features/leads/lead-status-line";
 
 /**
  * Candidate workbench shell.
  *
- * It owns the chrome — the horizontal status line, the grouped section nav,
- * and the active-section switching — while the consumer supplies the actual
- * section content (data sections on the left, pipeline stage on top).
+ * It owns the chrome — the horizontal status line, the section tabs, and the
+ * active-section switching — while the consumer supplies the section content.
  *
  * The section keys/labels/groups are the single source of truth for how a
  * candidate is decomposed — see SECTION_META. A key only belongs here once
@@ -67,10 +67,11 @@ export function CandidateWorkbench(props: {
   header?: ReactNode;
   /** Action bar (Save / Cancel). */
   footer?: ReactNode;
-  /** Sidebar footer — e.g. the score "System action" hint. */
-  sidebarFooter?: ReactNode;
+  /** Shown at the end of the tab row on wide screens. */
+  tabsAction?: ReactNode;
   className?: string;
 }) {
+  const { copy } = useI18n();
   const available = props.sections.filter((s) => !s.disabled);
   const [active, setActive] = useState<string>(props.defaultSection ?? available[0]?.key ?? "formStandard");
 
@@ -90,61 +91,38 @@ export function CandidateWorkbench(props: {
         </div>
       ) : null}
 
-      {/*
-        The cap is what makes this shell's scrolling work at all. `nav` and the
-        content pane below both carry `overflow-y-auto`, but overflow only
-        scrolls an element whose height is constrained — and nothing above
-        constrains it, because this layout came from a modal, where the dialog
-        supplied the height. On a page it had none, so the pane simply grew and
-        pushed the whole document down: this screen measured 5291px tall.
-
-        `max-h` rather than `h` so a short section (History on a quiet lead)
-        still collapses to its content instead of padding out a fixed box.
-        Capped only from `lg`: on mobile the nav is a horizontal strip and the
-        page should scroll normally.
-      */}
-      <div className="flex min-h-0 flex-1 flex-col lg:max-h-[calc(100vh-6rem)] lg:flex-row">
-        {/* Section nav — wrapping buttons on small screens (never a sideways
-            scroll strip), sidebar on lg. */}
-        <nav className="flex shrink-0 gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2 lg:w-60 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-0 lg:py-4">
-          <div className="flex flex-wrap gap-1.5 lg:block lg:space-y-1 lg:px-3">
-            {items.map((section) => {
-              const meta = builtInMeta(section.key);
-              const isActive = section.key === activeKey;
-              return (
-                <button
-                  key={section.key}
-                  type="button"
-                  data-crm-section={section.key}
-                  aria-current={isActive ? "true" : undefined}
-                  disabled={section.disabled}
-                  onClick={() => setActive(section.key)}
-                  className={`flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors lg:w-full ${
-                    isActive
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-white hover:text-slate-900"
-                  } ${section.disabled ? "cursor-not-allowed opacity-40" : ""}`}
-                >
-                  <span className={isActive ? "text-white" : "text-slate-400"}>{meta?.icon ?? <IconGrid />}</span>
-                  <span className="lg:flex-1 lg:truncate">
-                    {section.label ?? (meta ? <UiText id={meta.uiTextId} /> : section.key)}
-                  </span>
-                  {section.badge ? <span>{section.badge}</span> : null}
-                </button>
-              );
-            })}
-          </div>
-
-          {props.sidebarFooter ? (
-            <div className="hidden px-3 lg:mt-auto lg:block lg:border-t lg:border-slate-200 lg:pt-3">{props.sidebarFooter}</div>
-          ) : null}
+      {/* Section tabs. They wrap on small screens rather than scroll sideways,
+          and the page scrolls as one: no box with its own scrollbar inside it. */}
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 border-b border-slate-200">
+        <nav className="flex flex-wrap gap-x-5" aria-label={copy({ en: "Lead sections", vi: "Các phần của hồ sơ" })}>
+          {items.map((section) => {
+            const meta = builtInMeta(section.key);
+            const isActive = section.key === activeKey;
+            return (
+              <button
+                key={section.key}
+                type="button"
+                data-crm-section={section.key}
+                aria-current={isActive ? "true" : undefined}
+                disabled={section.disabled}
+                onClick={() => setActive(section.key)}
+                className={`-mb-px flex min-h-[44px] items-center gap-2 whitespace-nowrap border-b-[3px] px-0.5 text-left text-[15px] transition-colors ${
+                  isActive
+                    ? "border-indigo-600 font-bold text-indigo-600"
+                    : "border-transparent font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                } ${section.disabled ? "cursor-not-allowed opacity-40" : ""}`}
+              >
+                <span>{meta?.icon ?? <IconGrid />}</span>
+                <span>{section.label ?? (meta ? <UiText id={meta.uiTextId} /> : section.key)}</span>
+                {section.badge ? <span>{section.badge}</span> : null}
+              </button>
+            );
+          })}
         </nav>
-
-        {/* Active section content */}
-        {/* overflow-x-hidden backs up the layouts inside: this pane scrolls
-            up and down only. */}
-        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-white p-4 sm:p-6">{activeSection?.content}</div>
+        {props.tabsAction ? <div className="pb-2.5 max-md:hidden">{props.tabsAction}</div> : null}
       </div>
+
+      <div className="min-w-0">{activeSection?.content}</div>
 
       {props.footer ? <div className="shrink-0 border-t border-slate-200 bg-white px-6 py-4">{props.footer}</div> : null}
     </div>

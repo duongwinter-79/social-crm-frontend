@@ -80,13 +80,13 @@ export function UiTextReviewDrafts(props: { open: boolean; onClose: () => void }
                 <div key={draft.key} className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <code className="text-[11px] text-slate-500">{draft.key}</code>
+                      <code className="text-xs text-slate-500">{draft.key}</code>
                       {entry ? (
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-xs text-slate-400">
                           {entry.screen} · {entry.slot}
                         </div>
                       ) : (
-                        <div className="text-[11px] text-rose-500">{copy({ en: "Unknown key", vi: "Mã không xác định" })}</div>
+                        <div className="text-xs text-rose-500">{copy({ en: "Unknown key", vi: "Mã không xác định" })}</div>
                       )}
                     </div>
                     <button

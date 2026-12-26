@@ -13,7 +13,7 @@ export function RefreshButton(props: {
       disabled={props.isRefreshing}
       title={title}
       aria-label={title}
-      className="group inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-100 disabled:cursor-wait disabled:opacity-70"
+      className="group inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 max-md:h-11 max-md:w-11 disabled:cursor-wait disabled:opacity-70"
     >
       <svg
         viewBox="0 0 24 24"

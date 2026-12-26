@@ -469,7 +469,7 @@ function ConfidenceBar({ pct, copy }: { pct: number; copy: (v: { en: string; vi:
     return (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <div className="text-[13px] font-semibold text-slate-400">
                     {copy({ en: "AI confidence", vi: "Độ tin cậy AI" })}
                 </div>
                 <Badge tone={tone}>{percentage}%</Badge>
@@ -491,11 +491,11 @@ function CoveragePill({
     const tone = cov.pct >= 70 ? "success" : cov.pct >= 40 ? "warning" : "neutral";
     return (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <div className="text-[13px] font-semibold text-slate-400">
                 {copy({ en: "Coverage", vi: "Độ phủ dữ liệu" })}
             </div>
             <div className="mt-3 flex items-end justify-between gap-3">
-                <span className="text-2xl font-semibold tracking-[-0.03em] text-slate-900">
+                <span className="text-2xl font-semibold text-slate-900">
                     {cov.extracted}/{cov.total}
                 </span>
                 <Badge tone={tone}>{cov.pct}%</Badge>
@@ -514,11 +514,11 @@ function ConflictsPill({
     const tone = count === 0 ? "success" : count <= 2 ? "warning" : "danger";
     return (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <div className="text-[13px] font-semibold text-slate-400">
                 {copy({ en: "Conflicts", vi: "Mâu thuẫn" })}
             </div>
             <div className="mt-3 flex items-end justify-between gap-3">
-                <span className="text-2xl font-semibold tracking-[-0.03em] text-slate-900">{count}</span>
+                <span className="text-2xl font-semibold text-slate-900">{count}</span>
                 <Badge tone={tone}>
                     {count === 0
                         ? copy({ en: "Clean", vi: "Không có" })
@@ -824,7 +824,7 @@ export function LeadAiSnapshotCard(props: Props) {
         >
             {sentences.length > 0 ? (
                 <div className="rounded-2xl border border-indigo-100 bg-white/85 p-4 text-sm leading-7 text-slate-800 shadow-sm">
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-indigo-500">
+                    <div className="mb-2 text-[13px] font-semibold text-indigo-500">
                         {copy({ en: "Fast read", vi: "Tóm tắt nhanh" })}
                     </div>
                     <div className="grid gap-1 lg:grid-cols-2">
@@ -1069,7 +1069,7 @@ export function LeadAiSnapshotCard(props: Props) {
                             return (
                                 <div key={section.id}>
                                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                                        <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                        <div className="text-[13px] font-semibold text-slate-500">
                                             {copy(section.label)}
                                         </div>
                                         <Badge tone="neutral">{section.rows.length}</Badge>
@@ -1108,7 +1108,7 @@ export function LeadAiSnapshotCard(props: Props) {
             ) : null}
 
             <details className="mt-5 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3">
-                <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <summary className="cursor-pointer text-[13px] font-semibold text-slate-500">
                     {copy({ en: "Raw JSONB", vi: "JSONB thô" })}
                 </summary>
                 <pre className="mt-3 max-h-72 overflow-auto rounded-xl bg-slate-950 p-4 text-xs leading-5 text-slate-100">

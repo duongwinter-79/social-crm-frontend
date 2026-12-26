@@ -260,7 +260,7 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
       </ul>
 
       {!canManageDocuments ? (
-        <p className="mt-3 text-xs italic text-slate-500">
+        <p className="mt-3 text-xs text-slate-500">
           {copy({ en: "Read-only — requires edit_leads permission to update the checklist.", vi: "Chỉ xem — cần quyền edit_leads để cập nhật danh sách." })}
         </p>
       ) : null}

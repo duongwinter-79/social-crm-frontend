@@ -1,0 +1,128 @@
+.admin-bell {
+  position: relative;
+  display: inline-flex;
+  height: 34px;
+  width: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 8px;
+  background: #ffffff;
+  color: rgb(var(--crm-slate-800));
+  cursor: pointer;
+}
+
+.admin-bell:hover {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.admin-bell svg {
+  height: 18px;
+  width: 18px;
+}
+
+.admin-bell-count {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  min-width: 18px;
+  border-radius: 999px;
+  background: rgb(var(--crm-rose-600));
+  padding: 0 5px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #ffffff;
+}
+
+.admin-bell-panel {
+  inset: 56px 16px auto auto;
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 80px);
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgb(var(--crm-slate-600));
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+
+.admin-bell-panel h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: rgb(var(--crm-slate-900));
+}
+
+.admin-bell-panel p {
+  margin-top: 8px;
+}
+
+.admin-bell-panel section {
+  margin-top: 12px;
+  border-top: 1px solid rgb(var(--crm-slate-200));
+  padding-top: 10px;
+}
+
+.admin-bell-panel h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgb(var(--crm-slate-700));
+}
+
+.admin-bell-panel section[data-kind="departure_due"] h3,
+.admin-bell-panel section[data-kind="documents_expiring"] h3 {
+  color: rgb(var(--crm-rose-700));
+}
+
+.admin-bell-item {
+  display: block;
+  margin: 2px -8px 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.admin-bell-item:hover {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.admin-bell-item strong {
+  display: block;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-900));
+}
+
+.admin-bell-item span {
+  font-size: 13px;
+}
+
+.admin-bell-panel section > button {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--crm-indigo-700));
+}
+
+@media (max-width: 767px) {
+  .admin-bell {
+    height: 44px;
+    width: 44px;
+  }
+
+  .admin-bell-panel {
+    inset: 60px 12px auto auto;
+  }
+
+  .admin-bell-item,
+  .admin-bell-panel section > button {
+    min-height: 44px;
+  }
+}

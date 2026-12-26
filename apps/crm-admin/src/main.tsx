@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
+import { forgetOnUserChange } from "./app/forget-on-user-change";
 import { AppRouter } from "./app/router";
 import { RequestNotificationsProvider, emitRequestNotification, getRequestErrorMessage } from "./app/request-notifications";
 import { I18nProvider } from "./i18n";
@@ -14,6 +15,8 @@ import "./styles/index.css";
  * Mutations opt into success toasts by passing
  *   meta: { successMessage: { en: 'Lead saved', vi: 'Đã lưu hồ sơ' } }
  * (or a plain string / function for cases that don't need translation).
+ *
+ * A query or mutation with meta: { quiet: true } shows its own errors, so no toast.
  *
  * The language is read from localStorage at toast time using the same key
  * as I18nProvider — no React context needed here.
@@ -44,7 +47,8 @@ const queryClient = new QueryClient({
     }
   },
   queryCache: new QueryCache({
-    onError: (error) => {
+    onError: (error, query) => {
+      if (query.meta?.quiet) return;
       emitRequestNotification({
         message: getRequestErrorMessage(error, { en: "Unable to load data. Please refresh the page.", vi: "Không tải được dữ liệu. Vui lòng tải lại trang." })
       });
@@ -59,13 +63,16 @@ const queryClient = new QueryClient({
         emitRequestNotification({ message, tone: "success" });
       }
     },
-    onError: (error) => {
+    onError: (error, _variables, _context, mutation) => {
+      if (mutation.meta?.quiet) return;
       emitRequestNotification({
         message: getRequestErrorMessage(error, { en: "Unable to complete the request. Please try again.", vi: "Không thể thực hiện yêu cầu. Vui lòng thử lại." })
       });
     }
   })
 });
+
+forgetOnUserChange(queryClient);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

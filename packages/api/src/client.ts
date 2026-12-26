@@ -44,14 +44,16 @@ import type {
   ImportNotesLeadGroup,
   ImportRowDedupStatus,
   Lead,
+  LeadArchiveReason,
   LeadQualificationSnapshot,
   LeadTriageEvaluation,
   LeadListResponse,
   LeadTransitions,
   MessageListResponse,
-  MessageRecord,
   Order,
   OrderMutationPayload,
+  OrderProgress,
+  NotificationSummary,
   OrderDocExtractionResult,
   OrderDocStagedUpload,
   PipelineResponse,
@@ -59,7 +61,6 @@ import type {
   UpsertRegionGroupPayload,
   VietnamProvinceOption,
   ThreadListResponse,
-  ThreadSummary,
   TrainingFinanceListResponse,
   TrainingFinanceRecord,
   TrainingFinanceCurrency,
@@ -109,15 +110,6 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
       "/webhook/zalo/enrich-names/trigger",
       {}
     );
-    return unwrapEnvelope(response.data);
-  }
-
-  // ── Zalo outbound send (admin) ──────────────────────────────────────
-  /** Send a text message from the OA to the Zalo user behind a CRM thread. Admin-only. */
-  async sendZaloMessage(input: { threadId: string; text: string }): Promise<{ ok: boolean; messageId: string; message: MessageRecord }> {
-    const response = await this.http.post<
-      ApiEnvelope<{ ok: boolean; messageId: string; message: MessageRecord }> | { ok: boolean; messageId: string; message: MessageRecord }
-    >("/webhook/zalo/send", input);
     return unwrapEnvelope(response.data);
   }
 
@@ -240,6 +232,8 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     dateTo?: string;
     hidePlaceholderNames?: boolean;
     awaitingSignature?: boolean;
+    archived?: boolean;
+    archivedReason?: string;
   }) {
     const response = await this.http.get<ApiEnvelope<LeadListResponse> | LeadListResponse>("/leads", { params });
     return unwrapEnvelope(response.data);
@@ -250,7 +244,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
    * the server-suggested filename (from Content-Disposition) so the caller
    * can trigger a browser download.
    */
-  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; lang?: "vi" | "en" } = {}) {
+  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; hidePlaceholderNames?: boolean; awaitingSignature?: boolean; lang?: "vi" | "en" } = {}) {
     const response = await this.http.get<Blob>("/leads/export.csv", {
       params: { lang: params.lang ?? "vi", ...params },
       responseType: "blob"
@@ -307,6 +301,17 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
+  /** Take a lead out of the working lists. Admins only. A duplicate names its main lead. */
+  async archiveLead(id: string, payload: { reason: LeadArchiveReason; note: string; duplicateOfId?: string }) {
+    const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/archive`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async unarchiveLead(id: string, payload: { note: string }) {
+    const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/unarchive`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
   async getLeadQualification(leadId: string) {
     const response = await this.http.get<ApiEnvelope<LeadQualificationSnapshot> | LeadQualificationSnapshot>(`/leads/${leadId}/qualification`);
     return unwrapEnvelope(response.data);
@@ -355,18 +360,8 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return { blob: response.data, filename };
   }
 
-  async listThreads(params: { offset: number; limit: number; channel?: string; leadId?: string; analyzeStatus?: string; search?: string }) {
-    const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/interactions/threads", { params });
-    return unwrapEnvelope(response.data);
-  }
-
   async listLeadThreads(leadId: string, params: { offset: number; limit: number; channel?: string; analyzeStatus?: string; search?: string }) {
     const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>(`/interactions/leads/${leadId}/threads`, { params });
-    return unwrapEnvelope(response.data);
-  }
-
-  async getThread(id: string) {
-    const response = await this.http.get<ApiEnvelope<ThreadSummary> | ThreadSummary>(`/interactions/threads/${id}`);
     return unwrapEnvelope(response.data);
   }
 
@@ -384,6 +379,16 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
 
   async listOrders() {
     const response = await this.http.get<ApiEnvelope<Order[]> | Order[]>("/orders");
+    return unwrapEnvelope(response.data);
+  }
+
+  async listOrderProgress() {
+    const response = await this.http.get<ApiEnvelope<OrderProgress[]> | OrderProgress[]>("/orders/progress");
+    return unwrapEnvelope(response.data);
+  }
+
+  async getNotifications() {
+    const response = await this.http.get<ApiEnvelope<NotificationSummary> | NotificationSummary>("/notifications");
     return unwrapEnvelope(response.data);
   }
 

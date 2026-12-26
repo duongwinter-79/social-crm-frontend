@@ -73,7 +73,7 @@ function PhaseRail(props: {
   return (
     <nav aria-label={copy({ en: "Phase navigation", vi: "Điều hướng giai đoạn" })} className="lg:sticky lg:top-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-        <div className="hidden px-2 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400 lg:block">
+        <div className="hidden px-2 pb-2 pt-1 text-[13px] font-semibold text-slate-400 lg:block">
           {copy({ en: "Journey", vi: "Hành trình" })}
         </div>
         {/* Horizontal scroll strip on mobile; sticky vertical list on lg. */}
@@ -89,7 +89,7 @@ function PhaseRail(props: {
                   className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${selected ? "bg-indigo-50 ring-1 ring-indigo-200" : "hover:bg-slate-50"}`}
                 >
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold ${NODE_RING[phase.state]}`}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold ${NODE_RING[phase.state]}`}
                   >
                     {phase.state === "complete" ? "✓" : index + 1}
                   </span>
@@ -153,7 +153,7 @@ function PhaseSection(props: {
 function SummaryRow(props: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-slate-100 py-2 last:border-b-0">
-      <span className="text-xs uppercase tracking-[0.1em] text-slate-400">{props.label}</span>
+      <span className="text-[13px] font-medium text-slate-400">{props.label}</span>
       <span className="text-right text-sm font-medium text-slate-800">{props.value}</span>
     </div>
   );

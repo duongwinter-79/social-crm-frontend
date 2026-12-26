@@ -249,7 +249,7 @@ export function blockSpanClass(width: LayoutBlockWidth) {
  * at least 48rem wide: each track is at least half the pane, or 24rem.
  */
 export const LAYOUT_GRID_CLASS =
-  "grid items-start gap-6 grid-cols-[repeat(auto-fill,minmax(max(min(100%,24rem),calc(50%_-_0.75rem)),1fr))]";
+  "grid items-start gap-3 grid-cols-[repeat(auto-fill,minmax(max(min(100%,24rem),calc(50%_-_0.375rem)),1fr))]";
 
 // ── Editing (pure; the drag-and-drop editor calls these) ───────────────────
 

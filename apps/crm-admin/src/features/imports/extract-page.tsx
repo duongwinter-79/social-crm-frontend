@@ -136,7 +136,7 @@ export function ExtractPage() {
   const allPicked = totalSuggestions > 0 && picked.size === totalSuggestions;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={<UiText id="extract.eyebrow" />}
         title={<UiText id="extract.title" />}
@@ -339,7 +339,7 @@ function LeadGroupBlock(props: {
 
       <DataTable className="mt-3">
         <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-[0.16em] text-slate-500">
+          <thead className="bg-slate-50 text-left text-[13px] font-medium text-slate-500">
             <tr>
               <th className="w-10 px-4 py-3" />
               <th className="py-3 pr-3">{copy({ en: "Field", vi: "Trường" })}</th>

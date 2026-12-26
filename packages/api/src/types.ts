@@ -319,10 +319,16 @@ export interface MessageRecord {
   thumbnailUrl?: string | null;
   rawPayload?: Record<string, unknown> | null;
   externalId?: string | null;
+  /** When the platform says it was sent. Conversations sort by this. */
+  sentAt?: string;
+  /** Live events only: the reply this message came from. */
+  clientId?: string;
   aiScannedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
+
+export type LeadArchiveReason = "mistake" | "inactive" | "duplicate";
 
 export interface Lead {
   id: string;
@@ -357,6 +363,13 @@ export interface Lead {
   disqualifiedByUsername?: string | null;
   disqualifiedReason?: string | null;
   previousStatus?: string | null;
+  // Archive. Set only while the lead is out of the working lists.
+  archivedAt?: string | null;
+  archivedByUsername?: string | null;
+  archivedReason?: LeadArchiveReason | null;
+  archivedNote?: string | null;
+  /** The main lead, when this one is archived as a duplicate. */
+  archivedDuplicateOfId?: string | null;
   verifiedKeys?: string[] | null;
   /** Last FORM CHUẨN export (ISO). */
   formExportedAt?: string | null;
@@ -372,6 +385,14 @@ export interface ThreadSummary extends Thread {
   lastMessage?: MessageRecord | null;
   messageCount: number;
   unscannedTextCount: number;
+  /** Replies that failed or were never confirmed. */
+  unsentCount?: number;
+  /** Customer messages the signed-in person has not read. Only from `/connect`. */
+  unreadCount?: number;
+  /** Version of the contact's photo. Null when there is none. Only from `/connect`. */
+  avatar?: string | null;
+  /** This lead's conversations on every channel, this one included. Only from `/connect`. */
+  leadThreads?: Array<{ id: string; channel: string }>;
 }
 
 export interface ThreadListResponse {
@@ -616,6 +637,41 @@ export interface OrderSuggestedCandidate {
 }
 
 export type OrderRecruitmentStatus = "recruiting" | "recruitment_complete" | "cancelled";
+
+/** Candidates still on an order. Rejected, withdrawn and failed ones are not counted. */
+export interface OrderProgress {
+  orderId: string;
+  active: number;
+  /** Interview arranged or held, no result yet. */
+  interviewing: number;
+  /** Passed the interview, whatever came after. */
+  passed: number;
+}
+
+export type NotificationKind = "departure_due" | "departure_soon" | "interview_result" | "documents_expiring";
+
+export interface NotificationItem {
+  leadId: string;
+  leadName: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** The order for an interview, the document type for a document. */
+  detail: string | null;
+  count: number;
+}
+
+export interface NotificationGroup {
+  kind: NotificationKind;
+  /** Can be more than `items`, which the server limits. */
+  total: number;
+  items: NotificationItem[];
+}
+
+export interface NotificationSummary {
+  groups: NotificationGroup[];
+  /** Null for someone who has never opened the conversation screen. */
+  unreadConversations: number | null;
+}
 
 export type OrderMaritalStatusRequired = "any" | "single" | "married" | "married_with_children";
 
@@ -900,6 +956,7 @@ export interface FormStandardLeadSuggestion {
   displayName: string | null;
   phone: string | null;
   status: string | null;
+  archived?: boolean;
 }
 
 /**

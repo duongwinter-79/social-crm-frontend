@@ -17,7 +17,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
   const nextSteps = props.nextSteps ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Capability-gated", vi: "Tính năng đang giới hạn" })}
         title={props.title}
@@ -42,7 +42,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
       </Toolbar>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_360px]">
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Panel
             title={copy({ en: "Planned workspace surfaces", vi: "Màn hình vận hành dự kiến" })}
             subtitle={copy({
@@ -53,7 +53,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
             {surfaces.length ? (
               <div className="grid gap-3 md:grid-cols-2">
                 {surfaces.map((surface) => (
-                  <div key={surface} className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+                  <div key={surface} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                     <div className="text-sm font-semibold text-slate-800">{surface}</div>
                     <div className="mt-2 text-xs leading-5 text-slate-500">
                       {copy({
@@ -85,7 +85,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
             {blockers.length ? (
               <div className="space-y-3">
                 {blockers.map((blocker) => (
-                  <div key={blocker} className="rounded-[22px] border border-rose-200 bg-rose-50 px-4 py-4 text-sm leading-7 text-rose-800">
+                  <div key={blocker} className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm leading-7 text-rose-800">
                     {blocker}
                   </div>
                 ))}
@@ -102,7 +102,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
           </Panel>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Panel
             title={copy({ en: "Recommended next implementation steps", vi: "Bước triển khai đề xuất" })}
             subtitle={copy({
@@ -113,7 +113,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
             {nextSteps.length ? (
               <div className="space-y-3">
                 {nextSteps.map((step, index) => (
-                  <div key={step} className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4">
+                  <div key={step} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
                     <div className="flex items-start gap-3">
                       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
                         {index + 1}
@@ -141,7 +141,7 @@ export function CapabilityPage(props: CapabilityPageProps) {
               vi: "Chỉ chuyển khu vực này thành màn hình thao tác thật khi API hỗ trợ đầy đủ từ đầu đến cuối."
             })}
           >
-            <div className="rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-4 text-sm leading-7 text-slate-600">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm leading-7 text-slate-600">
               {copy({
                 en: "Keep the shell visible for navigation completeness, but do not add fake tables, simulations, or optimistic controls here. This area should graduate directly from roadmap shell to backend-backed work surface.",
                 vi: "Giữ khung này để điều hướng đầy đủ, nhưng không thêm bảng giả, mô phỏng hoặc thao tác giả. Khu vực này chỉ nên mở thành màn hình làm việc thật khi có API hỗ trợ."
@@ -165,9 +165,9 @@ function GateStat(props: { label: string; value: string | number; tone?: "neutra
           : "border-slate-200 bg-white";
 
   return (
-    <div className={`rounded-[22px] border px-4 py-4 shadow-[0_14px_26px_rgb(var(--crm-slate-900)/0.04)] ${accentClass}`}>
-      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-500">{props.label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-slate-900">{props.value}</div>
+    <div className={`rounded-2xl border px-4 py-4 shadow-card ${accentClass}`}>
+      <div className="text-[13px] font-medium text-slate-500">{props.label}</div>
+      <div className="mt-2 text-2xl font-semibold text-slate-900">{props.value}</div>
     </div>
   );
 }

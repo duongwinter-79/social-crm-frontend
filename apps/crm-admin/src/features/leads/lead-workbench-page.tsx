@@ -10,8 +10,6 @@ import {
   InfoStrip,
   Input,
   Panel,
-  SectionHeader,
-  Toolbar,
   ToolbarActions
 } from "@social-crm/ui";
 import {
@@ -32,6 +30,7 @@ import {
   useUpdateLeadQualificationMutation,
   usePermissions
 } from "@social-crm/api";
+import { InitialsAvatar, ScoreRing, StageTag } from "@/components/lead-visuals";
 import { LeadStatusLine } from "./lead-status-line";
 import { CandidateWorkbench } from "@/features/candidate-workbench/candidate-workbench";
 import { useTemplate } from "@/templates/template-provider";
@@ -43,10 +42,11 @@ import {
   type LeadDetailsBlockId
 } from "@/templates/lead-details-layout";
 import { DossierModal } from "./dossier-modal";
+import { LeadArchiveDialog, LeadArchivedNotice } from "./lead-archive";
 import { FormChuanEntryPanel } from "./form-chuan-entry-panel";
 import { useI18n } from "../../i18n";
 import { UiText } from "@/ui-text/ui-text";
-import { type NavigationReturnState, resolveReturnState } from "@/app/navigation-state";
+import { createReturnState, resolveReturnState, type ResolvedReturnState } from "@/app/navigation-state";
 import {
   findPhoneMergeCandidate,
 } from "./field-with-provenance";
@@ -59,13 +59,6 @@ import { ApplicationPhasePanel } from "@/features/journey/application-phase-pane
 import { FormIntakeModal } from "@/features/journey/form-intake-modal";
 import { TrainingFinanceDetailPage } from "@/features/training-finance/training-finance-detail-page";
 
-function toneForStatus(status: string) {
-  if (["INTERVIEW_FAILED", "DISQUALIFIED"].includes(status)) return "danger" as const;
-  if (["MATCHED", "INTERVIEW_PASSED", "CONTRACT_SIGNED", "DEPARTED"].includes(status)) return "success" as const;
-  if (["QUALIFIED", "MATCHING", "INTERVIEW_SCHEDULED", "VISA_PROCESSING"].includes(status)) return "warning" as const;
-  return "accent" as const;
-}
-
 function ArrowLeftIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
@@ -76,7 +69,7 @@ function ArrowLeftIcon() {
 }
 
 function resolveReturnLabel(
-  returnState: Required<NavigationReturnState>,
+  returnState: ResolvedReturnState,
   copy: (value: { en: string; vi: string }) => string
 ) {
   if (returnState.from.startsWith("/conversations")) {
@@ -90,23 +83,24 @@ function resolveReturnLabel(
 
 function ReturnNavigation(props: {
   label: string;
+  toConversations: boolean;
   onBack: () => void;
   copy: (value: { en: string; vi: string }) => string;
 }) {
   return (
-    // Pinned from lg only: on a phone a pinned button floats over the form's
+    // Pinned from lg only (just under the page header): on a phone a pinned button floats over the form's
     // inputs as the page scrolls, and the browser's own back is at hand there.
-    <div className="z-20 flex w-fit lg:sticky lg:top-3">
+    <div className="z-20 flex w-fit lg:sticky lg:top-[62px]">
       <button
         type="button"
         onClick={props.onBack}
-        className="group inline-flex max-w-[min(100vw-2rem,360px)] items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-left text-sm font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-100"
+        className="group inline-flex max-w-[min(100vw-2rem,360px)] items-center gap-1.5 rounded-xl border border-slate-200 bg-white py-1 pl-1.5 pr-3 text-left text-[13px] font-semibold text-slate-700 shadow-card transition max-md:min-h-[44px] hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-100"
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition group-hover:bg-indigo-100 group-hover:text-indigo-700">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center text-slate-500 group-hover:text-indigo-700">
           <ArrowLeftIcon />
         </span>
         <span className="truncate">
-          {props.copy({ en: `Back to ${props.label}`, vi: `Quay lại` })}
+          {props.copy({ en: `Back to ${props.label}`, vi: props.toConversations ? "Về hội thoại" : "Quay lại" })}
         </span>
       </button>
     </div>
@@ -114,7 +108,7 @@ function ReturnNavigation(props: {
 }
 
 export function LeadWorkbenchPage() {
-  const { copy, formatLeadStatus, formatEnum, formatDocumentStatus, yesNoUnknown } = useI18n();
+  const { copy, formatLeadStatus, formatEnum, formatChannel, formatDocumentStatus, yesNoUnknown } = useI18n();
   const { leadId = "" } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -123,6 +117,7 @@ export function LeadWorkbenchPage() {
     fromLabel: copy({ en: "Leads", vi: "Danh sách ứng viên" })
   });
   const returnLabel = resolveReturnLabel(returnState, copy);
+  const toConversation = createReturnState(location, copy({ en: "Lead", vi: "Hồ sơ" }), location.state);
   const leadQuery = useLeadDetailQuery(leadId);
   const candidateQuery = useCandidateByLeadQuery(leadId);
   const transitionsQuery = useLeadTransitionsQuery(leadId);
@@ -158,6 +153,7 @@ export function LeadWorkbenchPage() {
   // operator rarely needs to open it at all.
   const [aiVisible, setAiVisible] = useState(false);
   const [dossierOpen, setDossierOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [qualificationForm, setQualificationForm] = useState({
     birthYear: "",
@@ -292,7 +288,7 @@ export function LeadWorkbenchPage() {
           </span>
         </button>
         {aiVisible ? (
-          <div className="space-y-6 border-t border-indigo-100 p-4">
+          <div className="space-y-4 border-t border-indigo-100 p-4">
             <FormExtractionProgress leadId={leadId} />
             <LeadAiSnapshotCard
               lead={lead}
@@ -327,7 +323,7 @@ export function LeadWorkbenchPage() {
               isVerifyAllPending={qualificationMutation.isPending}
               isRerunPending={runExtraction.isPending}
               extractionStatus={runExtraction.backgroundStatus}
-              className="border-indigo-200/80 bg-gradient-to-br from-white via-white to-indigo-50/50"
+              className="border-indigo-200/80"
             />
           </div>
         ) : null}
@@ -473,7 +469,7 @@ export function LeadWorkbenchPage() {
             {selectedThreadId ? (
               <Button
                 variant="ghost"
-                onClick={() => navigate(`/conversations?threadId=${selectedThreadId}`)}
+                onClick={() => navigate(`/conversations?threadId=${selectedThreadId}`, { state: toConversation })}
               >
                 {copy({ en: "Open full page", vi: "Mở trang hội thoại" })}
               </Button>
@@ -534,26 +530,67 @@ export function LeadWorkbenchPage() {
     )
   };
 
+  // The forward step the banner leads with: the first allowed move that is not a drop-out.
+  const nextStatus = (transitionsQuery.data?.allowed ?? []).find(
+    (status) => status !== transitionsQuery.data?.previous && status !== "disqualified" && !status.toLowerCase().includes("failed")
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ReturnNavigation
         label={returnLabel}
+        toConversations={returnState.from.startsWith("/conversations")}
         onBack={() => navigate(returnState.from)}
         copy={copy}
       />
 
-      <SectionHeader
-        eyebrow={<UiText id="lead.workbench.eyebrow" />}
-        title={getLeadDisplayName(lead)}
-        description={[
-          getLeadFullNameLabel(lead),
-          `${lead.source.toUpperCase()} · ${lead.phone || copy({ en: "No phone", vi: "Chưa có số điện thoại" })} · ${lead.region || copy({ en: "No region", vi: "Chưa có khu vực" })}`,
-        ].filter(Boolean).join(" · ")}
-      />
-
-      <div className="rounded-2xl border border-slate-200 bg-white px-6 pt-4 shadow-sm">
-        <LeadStatusLine status={lead.status} />
-      </div>
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-card" data-crm-component="lead-identity">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-3.5 py-2.5">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <InitialsAvatar name={getLeadDisplayName(lead)} size="lg" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h1 className="text-xl font-bold leading-tight text-slate-900">{getLeadDisplayName(lead)}</h1>
+                <StageTag status={lead.status} />
+              </div>
+              <div className="mt-1 text-sm text-slate-500">
+                {[
+                  getLeadFullNameLabel(lead),
+                  lead.region || copy({ en: "No region", vi: "Chưa có khu vực" }),
+                  formatChannel(lead.source),
+                  lead.phone || copy({ en: "No phone", vi: "Chưa có số điện thoại" })
+                ].filter(Boolean).join(" · ")}
+              </div>
+              <div className="mt-0.5 text-[13px] text-slate-500">
+                {candidate
+                  ? `${copy({ en: "Candidate", vi: "Mã ứng viên" })} ${candidate.code ?? candidate.id}`
+                  : copy({ en: "No candidate created yet", vi: "Chưa tạo hồ sơ ứng viên" })}
+              </div>
+            </div>
+          </div>
+          <div className="border-slate-200 md:border-l md:pl-5">
+            <ScoreRing
+              size="lg"
+              score={lead.leadScore}
+              label={lead.leadClassification ? formatEnum(lead.leadClassification) : copy({ en: "Unclassified", vi: "Chưa phân loại" })}
+              caption={copy({ en: "Lead score", vi: "Điểm ứng viên" })}
+            />
+          </div>
+          {lead.threads?.[0] ? (
+            <Link
+              to={`/conversations?threadId=${lead.threads[0].id}`}
+              state={toConversation}
+              className="ml-auto inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-indigo-600 bg-indigo-600 px-3.5 text-sm font-semibold text-white shadow-control hover:bg-indigo-700 max-md:ml-0 max-md:min-h-[44px]"
+            >
+              {copy({ en: "Open conversation", vi: "Mở hội thoại" })}
+              {lead.threads.length > 1 ? ` (${lead.threads.length})` : ""}
+            </Link>
+          ) : null}
+        </div>
+        <div className="border-t border-slate-200 px-2 pt-1">
+          <LeadStatusLine status={lead.status} />
+        </div>
+      </section>
 
       {phoneMergeConflictId ? (
         <InfoStrip className="border-rose-300 bg-rose-50 text-rose-900">
@@ -570,17 +607,26 @@ export function LeadWorkbenchPage() {
         </InfoStrip>
       ) : null}
 
-      <Toolbar compact className="border-slate-200/90">
-        {/* Side by side only on very wide screens: with Back plus up to three
-            "Move to" actions, sharing a row any earlier squeezes the cards. */}
-        <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
-          <div className="grid gap-3 md:grid-cols-4 2xl:flex-1">
-            <InfoCard label={copy({ en: "Status", vi: "Trạng thái" })} value={<Badge tone={toneForStatus(lead.status)}>{formatLeadStatus(lead.status)}</Badge>} className="bg-slate-50" />
-            <InfoCard label={copy({ en: "Lead score", vi: "Điểm ứng viên" })} value={<Badge tone={(lead.leadScore ?? 0) >= 80 ? "success" : (lead.leadScore ?? 0) >= 60 ? "warning" : "neutral"}>{lead.leadScore ?? "-"}</Badge>} className="bg-slate-50" />
-            <InfoCard label={copy({ en: "Classification", vi: "Phân loại" })} value={lead.leadClassification ?? copy({ en: "Unclassified", vi: "Chưa phân loại" })} className="bg-slate-50" />
-            <InfoCard label={copy({ en: "Threads", vi: "Luồng hội thoại" })} value={lead.threads?.length ?? 0} className="bg-slate-50" />
+      {lead.archivedAt ? <LeadArchivedNotice lead={lead} onRestore={() => setArchiveOpen(true)} /> : null}
+
+      {!lead.archivedAt && (canTransitionLeadStatus || (transitionsQuery.data?.blocked ?? []).length) ? (
+      <section className="rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-3" data-crm-component="lead-next-step">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-bold text-indigo-700">{copy({ en: "Next step", vi: "Việc cần làm" })}</div>
+            <div className="text-[17px] font-bold leading-snug text-slate-900">
+              {nextStatus
+                ? copy({ en: `Move to ${formatLeadStatus(nextStatus)}`, vi: `Đưa hồ sơ sang bước ${formatLeadStatus(nextStatus)}` })
+                : copy({ en: "No forward step is available from here", vi: "Hồ sơ hiện chưa có bước tiếp theo" })}
+            </div>
+            {(transitionsQuery.data?.blocked ?? []).map((b) => (
+              <div key={b.status} className="mt-0.5 text-sm text-slate-600">
+                {copy({ en: `${formatLeadStatus(b.status)} is locked: `, vi: `Chưa thể chuyển sang ${formatLeadStatus(b.status)}: ` })}
+                <span className="font-semibold text-slate-800">{b.reason}</span>
+              </div>
+            ))}
           </div>
-          <ToolbarActions className="2xl:justify-end">
+          <ToolbarActions>
             {/* Back: undo the last step (one place along the status line). */}
             {canTransitionLeadStatus && transitionsQuery.data?.previous ? (
               <span
@@ -611,7 +657,7 @@ export function LeadWorkbenchPage() {
               return (
                 <span key={next} title={blocker?.reason ?? ""} className={isBlocked ? "cursor-not-allowed" : undefined}>
                   <Button
-                    variant={isBlocked ? "ghost" : isDanger ? "danger" : "secondary"}
+                    variant={isDanger ? "danger" : next === nextStatus ? "primary" : "secondary"}
                     size="sm"
                     onClick={() => {
                       if (isDisqualify) {
@@ -631,9 +677,19 @@ export function LeadWorkbenchPage() {
             })}
           </ToolbarActions>
         </div>
-      </Toolbar>
+      </section>
+      ) : null}
 
-      {disqualifyDraft !== null ? (
+      {isAdmin && !lead.archivedAt ? (
+        <details>
+          <summary className="w-fit cursor-pointer rounded-lg px-1 text-sm font-semibold text-slate-700">{copy({ en: "Lead actions", vi: "Thao tác hồ sơ" })}</summary>
+          <div className="mt-2">
+            <Button variant="secondary" size="sm" onClick={() => setArchiveOpen(true)}>{copy({ en: "Archive lead", vi: "Lưu trữ hồ sơ" })}</Button>
+          </div>
+        </details>
+      ) : null}
+
+      {disqualifyDraft !== null && !lead.archivedAt ? (
         <InfoStrip className="border-rose-300 bg-rose-50 text-rose-900">
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-2">
@@ -728,7 +784,7 @@ export function LeadWorkbenchPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={restoreLead.isPending || !lead.previousStatus}
+                  disabled={restoreLead.isPending || !lead.previousStatus || Boolean(lead.archivedAt)}
                   onClick={() => restoreLead.mutate(leadId)}
                 >
                   {restoreLead.isPending
@@ -741,7 +797,7 @@ export function LeadWorkbenchPage() {
                       : copy({ en: "Restore unavailable", vi: "Không thể khôi phục" })}
                 </Button>
               ) : (
-                <span className="text-xs italic text-slate-500">
+                <span className="text-xs text-slate-500">
                   {copy({ en: "Admin only", vi: "Chỉ admin có thể khôi phục" })}
                 </span>
               )}
@@ -750,49 +806,15 @@ export function LeadWorkbenchPage() {
         </InfoStrip>
       ) : null}
 
-      {(transitionsQuery.data?.blocked ?? []).length ? (
-        <InfoStrip className="border-amber-300 bg-amber-50 text-amber-900">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Badge tone="warning">{copy({ en: "Pipeline gate", vi: "Chốt pipeline" })}</Badge>
-              <span className="font-medium">
-                {copy({ en: "Some transitions are blocked", vi: "Một số chuyển trạng thái đang bị chặn" })}
-              </span>
-            </div>
-            {(transitionsQuery.data?.blocked ?? []).map((b) => (
-              <div key={b.status} className="text-xs">
-                <span className="font-semibold">{formatLeadStatus(b.status)}</span>
-                {": "}
-                <span>{b.reason}</span>
-              </div>
-            ))}
-          </div>
-        </InfoStrip>
-      ) : null}
-
-      <InfoStrip>
-        <div className="flex flex-wrap items-center gap-3">
-          <span>{copy({ en: "Use backend state transitions first.", vi: "Ưu tiên dùng luồng chuyển trạng thái do hệ thống kiểm soát." })}</span>
-          <Badge tone="neutral">{copy({ en: "Profile completeness drives matching quality", vi: "Độ đầy đủ hồ sơ ảnh hưởng chất lượng ghép đơn" })}</Badge>
-          {/* One badge, not two: the tone-carrying one below already says
-              "Chưa tạo hồ sơ ứng viên" when there is no candidate, and says
-              strictly more (the code) when there is. A second neutral badge
-              rendered the same sentence twice side by side. */}
-          <Badge tone={candidate ? "success" : "warning"}>{candidate ? `${copy({ en: "Candidate", vi: "Ứng viên" })} ${candidate.code ?? candidate.id}` : copy({ en: "No candidate created yet", vi: "Chưa tạo hồ sơ ứng viên" })}</Badge>
-          {/* Template authoring is full-admin only (ui-templates is @Roles(Admin)). */}
-          {isAdmin ? (
-            <Link
-              to="/ui-templates?tab=layout"
-              className="ml-auto text-xs font-medium text-indigo-700 hover:text-indigo-900 hover:underline"
-            >
+      <CandidateWorkbench
+        // Template authoring is full-admin only (ui-templates is @Roles(Admin)).
+        tabsAction={
+          isAdmin ? (
+            <Link to="/ui-templates?tab=layout" className="text-[13px] font-semibold text-indigo-600 hover:underline">
               {copy({ en: "Customize layout", vi: "Tùy chỉnh bố cục" })}
             </Link>
-          ) : null}
-        </div>
-      </InfoStrip>
-
-      <CandidateWorkbench
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+          ) : null
+        }
         // Opens on the layout's first tab (Worker profile in the built-in layout).
         sections={visibleLeadDetailsTabs(leadDetailsLayout).map((tab) => ({
           key: tab.id,
@@ -809,6 +831,7 @@ export function LeadWorkbenchPage() {
         }))}
       />
 
+      {archiveOpen ? <LeadArchiveDialog lead={lead} onClose={() => setArchiveOpen(false)} /> : null}
       {dossierOpen ? (
         <DossierModal
           name={getLeadDisplayName(lead)}
@@ -849,8 +872,8 @@ function renderAiQueryResult(
 ) {
   if (result === null || result === undefined) {
     return (
-      <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">AI</div>
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+        <div className="mb-2 text-[13px] font-semibold text-slate-400">AI</div>
         {copy({ en: "No response.", vi: "Không có phản hồi." })}
       </div>
     );
@@ -858,8 +881,8 @@ function renderAiQueryResult(
 
   if (typeof result === "string") {
     return (
-      <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">AI</div>
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+        <div className="mb-2 text-[13px] font-semibold text-slate-400">AI</div>
         {result}
       </div>
     );
@@ -873,11 +896,11 @@ function renderAiQueryResult(
     pickStringField(result, "content");
 
   return (
-    <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">AI</div>
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+      <div className="mb-2 text-[13px] font-semibold text-slate-400">AI</div>
       {headline ? <div className="mb-3 whitespace-pre-wrap">{headline}</div> : null}
       <details className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
-        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <summary className="cursor-pointer text-[13px] font-semibold text-slate-500">
           {copy({ en: "Full response (JSON)", vi: "Phản hồi đầy đủ (JSON)" })}
         </summary>
         <pre className="mt-2 max-h-72 overflow-auto text-xs leading-5 text-slate-600">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Badge, Button, DescriptionList, EmptyState, FieldGroup, InfoCard, Input, Panel, SectionHeader, Select } from "@social-crm/ui";
+import { Badge, Button, DescriptionList, EmptyState, FieldGroup, Input, Panel, SectionHeader, Select } from "@social-crm/ui";
 import {
   apiClient,
   useApplicationsQuery,
@@ -9,6 +9,7 @@ import {
   useCreateOrderMutation,
   useDeleteOrderDocumentMutation,
   useOrderDetailQuery,
+  useOrderProgressQuery,
   useOrderDocumentsQuery,
   usePermissions,
   useStageOrderIntakeDocumentMutation,
@@ -23,6 +24,7 @@ import {
   type OrderMutationPayload,
   type OrderRecruitmentStatus,
 } from "@social-crm/api";
+import { OrderProgressSummary } from "./order-progress";
 import { getLeadDisplayName } from "@/lib/lead-display";
 import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
@@ -180,6 +182,7 @@ export function OrderDetailPage() {
     if (isNew && !canManageOrders) navigate("/orders", { replace: true });
   }, [isNew, canManageOrders, navigate]);
   const orderQuery = useOrderDetailQuery(isNew ? undefined : orderId);
+  const progressQuery = useOrderProgressQuery();
   const createOrder = useCreateOrderMutation();
   const updateOrder = useUpdateOrderMutation();
   const [form, setForm] = useState<OrderFormState>(emptyOrderForm);
@@ -263,7 +266,7 @@ export function OrderDetailPage() {
 
   if (!isNew && orderQuery.isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <SectionHeader title={<UiText id="orders.detail.loading" />} />
       </div>
     );
@@ -278,27 +281,87 @@ export function OrderDetailPage() {
     );
   }
 
+  const notSet = copy({ en: "Not set", vi: "Chưa đặt" });
+
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        eyebrow={<UiText id="orders.detail.eyebrow" />}
-        title={isNew ? <UiText id="orders.detail.new-title" /> : form.name || <UiText id="orders.detail.eyebrow" />}
-        description={<UiText id="orders.detail.desc" />}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/orders" className="inline-flex rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 no-underline hover:bg-slate-50">
-              <UiText id="orders.detail.back" />
-            </Link>
-            {!canManageOrders ? <Badge tone="neutral">{copy({ en: "Read only", vi: "Chỉ xem" })}</Badge> : null}
+    <div className="space-y-3">
+      <Link to="/orders" className="inline-flex min-h-[34px] items-center rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-indigo-50 max-md:min-h-[44px]">
+        ← <span className="ml-1"><UiText id="orders.detail.back" /></span>
+      </Link>
+
+      <section className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-card" data-crm-component="order-summary">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-indigo-600"><UiText id="orders.detail.eyebrow" /></div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1 className="text-2xl font-bold leading-tight text-slate-900">
+                {isNew ? <UiText id="orders.detail.new-title" /> : form.name || <UiText id="orders.detail.eyebrow" />}
+              </h1>
+              {form.recruitmentStatus ? (
+                <Badge tone={form.recruitmentStatus === "recruiting" ? "success" : form.recruitmentStatus === "cancelled" ? "danger" : "neutral"}>
+                  {form.recruitmentStatus === "recruiting"
+                    ? copy({ en: "Recruiting", vi: "Đang tuyển" })
+                    : form.recruitmentStatus === "cancelled"
+                      ? copy({ en: "Cancelled", vi: "Đã hủy" })
+                      : copy({ en: "Recruitment complete", vi: "Đã tuyển xong" })}
+                </Badge>
+              ) : null}
+              {!canManageOrders ? <Badge tone="neutral">{copy({ en: "Read only", vi: "Chỉ xem" })}</Badge> : null}
+            </div>
+            <div className="mt-1 text-sm text-slate-500">
+              {isNew ? <UiText id="orders.detail.desc" /> : [form.industry, form.region].filter(Boolean).join(" · ") || notSet}
+            </div>
           </div>
-        }
-      />
+          <div className="flex flex-wrap gap-x-8 gap-y-3 border-slate-200 text-sm md:border-l md:pl-5">
+            {form.quantity ? (
+              <div>
+                <div className="text-[13px] text-slate-500">{copy({ en: "Quantity", vi: "Số lượng cần tuyển" })}</div>
+                <div className="text-[22px] font-bold leading-tight text-indigo-600">{form.quantity}</div>
+              </div>
+            ) : null}
+            {!isNew && progressQuery.isSuccess ? (
+              <OrderProgressSummary progress={progressQuery.data.find((row) => row.orderId === orderId)} quantity={orderQuery.data?.quantity} />
+            ) : null}
+          </div>
+        </div>
+        <div className="mt-3 border-t border-slate-200 pt-3">
+          <h2 className="text-base font-bold text-slate-900"><UiText id="orders.summary.title" /></h2>
+          <dl className="mt-1.5 grid grid-cols-2 gap-x-6 gap-y-2.5 md:grid-cols-3 xl:grid-cols-6">
+            {[
+              {
+                label: copy({ en: "Gender", vi: "Giới tính" }),
+                value:
+                  form.genderRequired === "male"
+                    ? copy({ en: "Male", vi: "Nam" })
+                    : form.genderRequired === "female"
+                      ? copy({ en: "Female", vi: "Nữ" })
+                      : copy({ en: "Both", vi: "Nam và nữ" })
+              },
+              { label: copy({ en: "Age", vi: "Độ tuổi" }), value: form.ageMin || form.ageMax ? `${form.ageMin || "?"}–${form.ageMax || "?"} ${copy({ en: "years", vi: "tuổi" })}` : notSet },
+              { label: copy({ en: "Height", vi: "Chiều cao" }), value: form.heightMin ? copy({ en: `From ${form.heightMin} cm`, vi: `Từ ${form.heightMin} cm` }) : notSet },
+              {
+                label: copy({ en: "Experience", vi: "Kinh nghiệm" }),
+                value: form.experienceRequired === "true" ? copy({ en: "Required", vi: "Bắt buộc" }) : form.experienceRequired === "false" ? copy({ en: "Not required", vi: "Không bắt buộc" }) : notSet
+              },
+              {
+                label: copy({ en: "Returnees", vi: "Lao động đi về" }),
+                value: form.acceptsReturnees === "true" ? copy({ en: "Accepted", vi: "Có nhận" }) : form.acceptsReturnees === "false" ? copy({ en: "Not accepted", vi: "Không nhận" }) : notSet
+              },
+              { label: copy({ en: "Salary", vi: "Mức lương" }), value: form.salaryRange || notSet }
+            ].map((item) => (
+              <div key={item.label} className="min-w-0">
+                <dt className="text-[13px] text-slate-500">{item.label}</dt>
+                <dd className="mt-0.5 break-words text-[15px] font-semibold text-slate-900">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
       {!isNew && orderId ? (
         <OrderLinkedCandidates orderId={orderId} cancelling={form.recruitmentStatus === "cancelled"} />
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel
           title={<UiText id="orders.requirement.title" />}
           subtitle={<UiText id="orders.requirement.subtitle" />}
@@ -389,7 +452,7 @@ export function OrderDetailPage() {
             <Input label={copy({ en: "Requirement notes", vi: "Ghi chú yêu cầu" })} value={form.requirements} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, requirements: e.target.value }))} />
           </FieldGroup>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="mt-5 border-t border-slate-200 pt-4 text-[15px] font-bold text-slate-900">
             {copy({ en: "Order intake", vi: "Tiếp nhận đơn hàng" })}
           </h3>
           <FieldGroup className="mt-2" columns={3}>
@@ -398,7 +461,7 @@ export function OrderDetailPage() {
             <Input label={copy({ en: "Quantity", vi: "Số lượng" })} type="number" min={0} value={form.quantity} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, quantity: e.target.value }))} />
           </FieldGroup>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="mt-5 border-t border-slate-200 pt-4 text-[15px] font-bold text-slate-900">
             {copy({ en: "Employer / factory", vi: "Chủ sử dụng / Nhà máy" })}
           </h3>
           <FieldGroup className="mt-2" columns={3}>
@@ -413,7 +476,7 @@ export function OrderDetailPage() {
             <Input label={copy({ en: "Work shift pattern", vi: "Chế độ ca làm việc" })} value={form.workShiftPattern} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, workShiftPattern: e.target.value }))} />
           </FieldGroup>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="mt-5 border-t border-slate-200 pt-4 text-[15px] font-bold text-slate-900">
             {copy({ en: "Benefits", vi: "Chế độ phúc lợi" })}
           </h3>
           <FieldGroup className="mt-2" columns={2}>
@@ -421,7 +484,7 @@ export function OrderDetailPage() {
             <Input label={copy({ en: "Overtime", vi: "Tăng ca" })} value={form.overtimeInfo} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, overtimeInfo: e.target.value }))} />
           </FieldGroup>
 
-          <h3 className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="mt-5 border-t border-slate-200 pt-4 text-[15px] font-bold text-slate-900">
             {copy({ en: "Candidate criteria & process", vi: "Điều kiện tuyển & quy trình" })}
           </h3>
           <FieldGroup className="mt-2" columns={3}>
@@ -461,22 +524,7 @@ export function OrderDetailPage() {
           </div>
         </Panel>
 
-        <div className="space-y-6">
-          <Panel
-            title={<UiText id="orders.summary.title" />}
-            subtitle={<UiText id="orders.summary.subtitle" />}
-          >
-            <div className="space-y-3">
-              <InfoCard label={copy({ en: "Region", vi: "Khu vực" })} value={form.region || copy({ en: "Not set", vi: "Chưa đặt" })} className="bg-slate-50" />
-              <InfoCard label={copy({ en: "Industry", vi: "Ngành" })} value={form.industry || copy({ en: "Not set", vi: "Chưa đặt" })} className="bg-slate-50" />
-              <InfoCard label={copy({ en: "Age", vi: "Tuổi" })} value={form.ageMin || form.ageMax ? `${form.ageMin || "?"}-${form.ageMax || "?"}` : copy({ en: "Not set", vi: "Chưa đặt" })} className="bg-slate-50" />
-              <InfoCard label={copy({ en: "Height", vi: "Chiều cao" })} value={form.heightMin ? `${form.heightMin} cm+` : copy({ en: "Not set", vi: "Chưa đặt" })} className="bg-slate-50" />
-            </div>
-          </Panel>
-
-          {!isNew && orderQuery.data ? <ReadOnlyMetadata order={orderQuery.data} copy={copy} /> : null}
-        </div>
-      </div>
+      {!isNew && orderQuery.data ? <ReadOnlyMetadata order={orderQuery.data} copy={copy} /> : null}
 
       {!isNew && orderId ? <OrderDocumentsPanel orderId={orderId} canManageOrders={canManageOrders} copy={copy} formatDocumentType={formatDocumentType} formatDocumentStatus={formatDocumentStatus} /> : null}
     </div>

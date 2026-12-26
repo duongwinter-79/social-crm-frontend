@@ -1,0 +1,149 @@
+.stage-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 2px 4px;
+  border: 1px solid rgb(var(--crm-slate-200));
+  border-radius: 10px;
+  background: rgb(var(--crm-slate-100) / 0.55);
+  padding: 4px;
+}
+
+.stage-filter-item {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 4px 8px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgb(var(--crm-slate-700));
+  cursor: pointer;
+}
+
+.stage-filter-item:hover {
+  background: #ffffff;
+}
+
+.stage-filter-item[aria-pressed="true"] {
+  border-color: rgb(var(--crm-indigo-600));
+  background: rgb(var(--crm-indigo-100));
+  color: rgb(var(--crm-indigo-700));
+}
+
+.stage-filter-count {
+  min-width: 20px;
+  border-radius: 999px;
+  background: var(--stage-soft, #ffffff);
+  padding: 1px 6px;
+  text-align: center;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-ink, rgb(var(--crm-indigo-700)));
+}
+
+.leads-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.leads-table th {
+  background: rgb(var(--crm-slate-100) / 0.75);
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: rgb(var(--crm-slate-600));
+}
+
+.leads-table td {
+  border-top: 1px solid rgb(var(--crm-slate-200) / 0.8);
+  padding: 8px 12px;
+  color: rgb(var(--crm-slate-900));
+}
+
+.leads-table tbody tr:nth-child(even) td {
+  background: rgb(var(--crm-slate-50) / 0.6);
+}
+
+.leads-table tbody tr[data-lead-row] {
+  cursor: pointer;
+}
+
+.leads-table tbody tr[data-lead-row]:hover td,
+.leads-table tbody tr.is-selected td {
+  background: rgb(var(--crm-indigo-50));
+}
+
+.leads-sub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: rgb(var(--crm-slate-500));
+}
+
+/* Between the phone layout and a wide screen, the two profile columns give way first. */
+@media (min-width: 768px) and (max-width: 1239px) {
+  .leads-table .col-profile {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 939px) {
+  .leads-table .col-assignee {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .leads-table,
+  .leads-table tbody {
+    display: block;
+  }
+
+  .leads-table thead,
+  .leads-table .col-select,
+  .leads-table .col-profile,
+  .leads-table .col-open {
+    display: none;
+  }
+
+  .leads-table tbody tr[data-lead-row] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 10px;
+    border-top: 1px solid rgb(var(--crm-slate-200));
+    padding: 11px 10px;
+  }
+
+  .leads-table tbody tr:nth-child(even),
+  .leads-table tbody tr[data-lead-row]:active {
+    background: rgb(var(--crm-slate-50));
+  }
+
+  .leads-table tbody tr[data-lead-row] td {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  .leads-table .col-name,
+  .leads-table .col-archive {
+    grid-column: 1 / -1;
+  }
+
+  .leads-table .col-status {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .leads-table .col-score {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

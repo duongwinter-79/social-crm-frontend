@@ -4,6 +4,7 @@ import { Badge, EmptyState, Panel, SectionHeader } from "@social-crm/ui";
 import { useDashboardStatsQuery, usePipelineQuery } from "@social-crm/api";
 import type { PipelineRow } from "@social-crm/api";
 import { useI18n } from "@/i18n";
+import { StageTag, stageTone } from "@/components/lead-visuals";
 import { UiText } from "@/ui-text/ui-text";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import "./dashboard-page.css";
@@ -26,14 +27,6 @@ function workflowValue(stats: Record<string, number> | undefined, key: string) {
   return Number(stats?.[key] ?? 0);
 }
 
-function toneForLeadStatus(status: string) {
-  const value = normalizeStatus(status);
-  if (["interview_failed", "disqualified"].includes(value)) return "danger" as const;
-  if (["matched", "interview_passed", "contract_signed", "departed"].includes(value)) return "success" as const;
-  if (["qualified", "matching", "interview_scheduled", "visa_processing"].includes(value)) return "warning" as const;
-  return "accent" as const;
-}
-
 function toneForApplicationStatus(status: string) {
   const value = normalizeStatus(status);
   if (["interview_failed", "rejected", "withdrawn"].includes(value)) return "danger" as const;
@@ -44,10 +37,14 @@ function toneForApplicationStatus(status: string) {
 
 function toneForDocumentStatus(status: string) {
   const value = normalizeStatus(status);
-  if (["rejected", "expired"].includes(value)) return "danger" as const;
-  if (value === "verified") return "success" as const;
-  if (value === "submitted") return "warning" as const;
-  return "neutral" as const;
+  if (["rejected", "expired"].includes(value)) return "red";
+  if (value === "verified") return "green";
+  if (value === "submitted") return "amber";
+  return "slate";
+}
+
+function maxCount(bucket: Record<string, number>) {
+  return Math.max(1, ...Object.values(bucket));
 }
 
 function rowHasDocumentWork(row: PipelineRow) {
@@ -150,7 +147,7 @@ export function DashboardPage() {
       value: formReady,
       caption: copy({ en: "Form done; not yet matched to an order", vi: "Đã có form; chưa ghép đơn hàng" }),
       href: "/leads?status=qualified",
-      tone: "warning",
+      tone: "teal",
     },
     {
       label: copy({ en: "Application follow-up", vi: "Cần theo ứng tuyển" }),
@@ -171,7 +168,7 @@ export function DashboardPage() {
       value: departurePending,
       caption: copy({ en: "Visa in flight without departure", vi: "Đã đóng visa, chưa có ngày xuất cảnh" }),
       href: "/leads?status=visa_processing",
-      tone: "success",
+      tone: "violet",
     },
   ];
 
@@ -195,9 +192,9 @@ export function DashboardPage() {
 
   const applicationChart = useMemo(() => {
     const rows = [
-      { name: copy({ en: "Active", vi: "Đang xử lý" }), value: activeApplications, color: "#4f46e5" },
-      { name: copy({ en: "Ready", vi: "Sẵn sàng" }), value: readyToDepart, color: "#059669" },
-      { name: copy({ en: "Closed", vi: "Đã đóng" }), value: sum(applicationStatus, ["interview_failed", "rejected", "withdrawn"]), color: "#94a3b8" },
+      { name: copy({ en: "Active", vi: "Đang xử lý" }), value: activeApplications, color: "rgb(var(--crm-indigo-500))" },
+      { name: copy({ en: "Ready", vi: "Sẵn sàng" }), value: readyToDepart, color: "rgb(var(--crm-emerald-500))" },
+      { name: copy({ en: "Closed", vi: "Đã đóng" }), value: sum(applicationStatus, ["interview_failed", "rejected", "withdrawn"]), color: "rgb(var(--crm-slate-300))" },
     ];
     return rows.filter((row) => row.value > 0);
   }, [activeApplications, applicationStatus, copy, readyToDepart]);
@@ -216,13 +213,21 @@ export function DashboardPage() {
   return (
     <div className="dashboard-page">
       <SectionHeader
-        eyebrow={copy({ en: "Operations overview", vi: "Tổng quan vận hành" })}
         title={<UiText id="dashboard.work-queue.title" />}
-        description={copy({
-          en: "A compact view of intake, application, document, and downstream blockers. Use it to choose the next screen to work in.",
-          vi: "Góc nhìn gọn về đầu vào, ứng tuyển, hồ sơ và điểm nghẽn phía sau. Dùng màn hình này để chọn nơi cần xử lý tiếp.",
-        })}
       />
+
+      <div className="dashboard-attention-grid">
+        {workflowCards.map((card) => (
+          <Link key={card.label} to={card.href} className={`dashboard-attention-card tone-${card.tone}`}>
+            <span className="dashboard-attention-label">{card.label}</span>
+            <span className="dashboard-attention-value">
+              <strong>{card.value}</strong>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+            </span>
+            <span className="dashboard-attention-caption">{card.caption}</span>
+          </Link>
+        ))}
+      </div>
 
       <section className="dashboard-summary">
         <SummaryMetric label={copy({ en: "Leads", vi: "Lead" })} value={dashboardStats?.totalLeads ?? 0} />
@@ -232,21 +237,11 @@ export function DashboardPage() {
         <SummaryMetric label={copy({ en: "Threads", vi: "Hội thoại" })} value={dashboardStats?.totalThreads ?? 0} />
       </section>
 
-      <div className="dashboard-attention-grid">
-        {workflowCards.map((card) => (
-          <Link key={card.label} to={card.href} className={`dashboard-attention-card tone-${card.tone}`}>
-            <span className="dashboard-attention-label">{card.label}</span>
-            <strong>{card.value}</strong>
-            <span className="dashboard-attention-caption">{card.caption}</span>
-          </Link>
-        ))}
-      </div>
-
       <div className="dashboard-grid">
         <Panel
           className="dashboard-module"
-          title={<span className="dashboard-panel-title"><UiText id="dashboard.role-queues.title" /></span>}
-          subtitle={<span className="dashboard-panel-subtitle">{copy({ en: "Based on the visible pipeline rows and their blockers.", vi: "Dựa trên các hồ sơ pipeline đang hiển thị và điểm nghẽn của chúng." })}</span>}
+          title={<UiText id="dashboard.role-queues.title" />}
+          subtitle={copy({ en: "Based on the visible pipeline rows and their blockers.", vi: "Dựa trên các hồ sơ pipeline đang hiển thị và điểm nghẽn của chúng." })}
         >
           <div className="dashboard-role-list">
             {roleQueues.map((queue) => (
@@ -263,14 +258,14 @@ export function DashboardPage() {
 
         <Panel
           className="dashboard-module"
-          title={<span className="dashboard-panel-title"><UiText id="dashboard.application-health.title" /></span>}
-          subtitle={<span className="dashboard-panel-subtitle">{copy({ en: "Global application status grouped into active, ready, and closed work.", vi: "Trạng thái ứng tuyển toàn hệ thống được gom theo đang xử lý, sẵn sàng và đã đóng." })}</span>}
+          title={<UiText id="dashboard.application-health.title" />}
+          subtitle={copy({ en: "Global application status grouped into active, ready, and closed work.", vi: "Trạng thái ứng tuyển toàn hệ thống được gom theo đang xử lý, sẵn sàng và đã đóng." })}
         >
           {applicationChart.length ? (
             <div className="dashboard-chart-wrap">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={applicationChart} dataKey="value" nameKey="name" innerRadius={58} outerRadius={86}>
+                  <Pie data={applicationChart} dataKey="value" nameKey="name" innerRadius={58} outerRadius={86} isAnimationActive={false}>
                     {applicationChart.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
@@ -296,8 +291,8 @@ export function DashboardPage() {
       <div className="dashboard-lower-grid">
         <Panel
           className="dashboard-module"
-          title={<span className="dashboard-panel-title"><UiText id="dashboard.pipeline-distribution.title" /></span>}
-          subtitle={<span className="dashboard-panel-subtitle">{copy({ en: "Global lead statuses from the backend aggregate.", vi: "Trạng thái lead toàn hệ thống từ thống kê backend." })}</span>}
+          title={<UiText id="dashboard.pipeline-distribution.title" />}
+          subtitle={copy({ en: "Global lead statuses from the backend aggregate.", vi: "Trạng thái lead toàn hệ thống từ thống kê backend." })}
         >
           {leadStatus && Object.keys(leadStatus).length ? (
             <div className="dashboard-status-list">
@@ -305,10 +300,7 @@ export function DashboardPage() {
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 8)
                 .map(([status, value]) => (
-                  <div key={status} className="dashboard-status-item">
-                    <Badge tone={toneForLeadStatus(status)}>{formatLeadStatus(status)}</Badge>
-                    <strong>{value}</strong>
-                  </div>
+                  <StatusBar key={status} label={formatLeadStatus(status)} value={value} max={maxCount(leadStatus)} tone={stageTone(status)} />
                 ))}
             </div>
           ) : (
@@ -318,20 +310,15 @@ export function DashboardPage() {
 
         <Panel
           className="dashboard-module"
-          title={<span className="dashboard-panel-title"><UiText id="dashboard.document-status.title" /></span>}
-          subtitle={<span className="dashboard-panel-subtitle">{copy({ en: "Global document status counts, including computed expired documents.", vi: "Số lượng hồ sơ toàn hệ thống, bao gồm hồ sơ hết hạn được tính tự động." })}</span>}
+          title={<UiText id="dashboard.document-status.title" />}
+          subtitle={copy({ en: "Global document status counts, including computed expired documents.", vi: "Số lượng hồ sơ toàn hệ thống, bao gồm hồ sơ hết hạn được tính tự động." })}
         >
           {documentStatus && Object.keys(documentStatus).length ? (
             <div className="dashboard-status-list">
               {Object.entries(documentStatus)
                 .sort((a, b) => b[1] - a[1])
                 .map(([status, value]) => (
-                  <div key={status} className="dashboard-status-item">
-                    <Badge tone={toneForDocumentStatus(status)}>
-                      {formatDocumentStatus(status)}
-                    </Badge>
-                    <strong>{value}</strong>
-                  </div>
+                  <StatusBar key={status} label={formatDocumentStatus(status)} value={value} max={maxCount(documentStatus)} tone={toneForDocumentStatus(status)} />
                 ))}
             </div>
           ) : (
@@ -342,8 +329,8 @@ export function DashboardPage() {
 
       <Panel
         className="dashboard-module"
-        title={<span className="dashboard-panel-title">{copy({ en: "Priority action queue", vi: "Hàng đợi cần xử lý" })}</span>}
-        subtitle={<span className="dashboard-panel-subtitle">{copy({ en: "Pipeline rows with blockers or a concrete next action. Open the suggested workspace directly from each row.", vi: "Các hồ sơ có điểm nghẽn hoặc hành động tiếp theo rõ ràng. Mở thẳng màn hình xử lý từ từng dòng." })}</span>}
+        title={copy({ en: "Priority action queue", vi: "Hàng đợi cần xử lý" })}
+        subtitle={copy({ en: "Pipeline rows with blockers or a concrete next action. Open the suggested workspace directly from each row.", vi: "Các hồ sơ có điểm nghẽn hoặc hành động tiếp theo rõ ràng. Mở thẳng màn hình xử lý từ từng dòng." })}
       >
         {actionRows.length ? (
           <div className="dashboard-action-table-wrap">
@@ -367,7 +354,7 @@ export function DashboardPage() {
                       <div className="dashboard-cell-sub">{row.phone || copy({ en: "No phone", vi: "Chưa có số điện thoại" })} · {formatChannel(row.source)}</div>
                     </td>
                     <td>
-                      <Badge tone={toneForLeadStatus(row.currentStage)}>{formatPipelineStage(row.currentStage)}</Badge>
+                      <StageTag status={row.currentStage}>{formatPipelineStage(row.currentStage)}</StageTag>
                     </td>
                     <td>
                       {row.applicationStatus ? (
@@ -395,6 +382,17 @@ export function DashboardPage() {
           <EmptyState title={copy({ en: "No pipeline work loaded", vi: "Chưa có hồ sơ cần xử lý" })} description={copy({ en: "The visible pipeline query did not return any rows.", vi: "Truy vấn pipeline hiện tại chưa trả về hồ sơ nào." })} />
         )}
       </Panel>
+    </div>
+  );
+}
+
+/** One labelled horizontal bar; the count is always printed next to it. */
+function StatusBar(props: { label: string; value: number; max: number; tone: string }) {
+  return (
+    <div className="dashboard-status-item" data-stage-tone={props.tone}>
+      <span>{props.label}</span>
+      <strong>{props.value}</strong>
+      <i aria-hidden="true"><b style={{ width: `${(props.value / props.max) * 100}%` }} /></i>
     </div>
   );
 }

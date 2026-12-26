@@ -469,7 +469,7 @@ export function UiTemplatesPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Admin tool", vi: "Công cụ quản trị" })}
         title={copy({ en: "UI templates", vi: "Mẫu giao diện" })}

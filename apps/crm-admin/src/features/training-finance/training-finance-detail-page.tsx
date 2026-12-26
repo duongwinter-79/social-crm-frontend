@@ -350,7 +350,7 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
 
   if (!isNew && detailQuery.isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <SectionHeader title={<UiText id="tf.detail.loading" />} />
       </div>
     );
@@ -366,7 +366,7 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {!embedded ? (
         <SectionHeader
           eyebrow={<UiText id="tf.detail.eyebrow" />}
@@ -613,7 +613,7 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
           </div>
         </Panel>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Panel
             title={<UiText id="tf.linked.title" />}
             subtitle={<UiText id="tf.linked.subtitle" />}
@@ -636,7 +636,7 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
                   a saved visa date advances the lead to Visa processing, and a
                   departure date to Departed. */}
               <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                <div className="text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                <div className="text-[13px] font-medium text-slate-400">
                   {copy({ en: "Exit milestones", vi: "Mốc xuất cảnh" })}
                 </div>
                 <div className="mt-2 space-y-2">

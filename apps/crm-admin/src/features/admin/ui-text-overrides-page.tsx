@@ -7,7 +7,7 @@ export function UiTextOverridesPage() {
   const { copy } = useI18n();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SectionHeader
         eyebrow={copy({ en: "Admin tool", vi: "Công cụ quản trị" })}
         title={copy({ en: "UI text — manage all", vi: "Chữ hiển thị — quản lý tất cả" })}

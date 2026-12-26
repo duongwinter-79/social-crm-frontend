@@ -8,9 +8,9 @@
   --surface: #ffffff;
   --surface-muted: rgb(var(--crm-slate-50));
   --panel-border: rgb(var(--crm-slate-200));
-  --page-bg: rgb(var(--crm-slate-100));
+  --page-bg: rgb(var(--crm-slate-50));
   /* Overridden by the active UI template's fontFamily token (docs/UI_TEMPLATES.md). */
-  --crm-font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  --crm-font-sans: system-ui, "Segoe UI", Arial, sans-serif;
 }
 
 html {
@@ -33,6 +33,13 @@ a {
   text-decoration: none;
 }
 
+:where(a, button, summary, [tabindex]):focus-visible,
+/* Fields that draw their own focus ring switch this one off. */
+:where(input:focus-visible, select:focus-visible, textarea:focus-visible) {
+  outline: 2px solid rgb(var(--crm-indigo-600));
+  outline-offset: 2px;
+}
+
 #root {
   min-height: 100vh;
 }
@@ -51,7 +58,7 @@ a {
 
 .request-notice {
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 10px;
   border: 1px solid rgb(var(--crm-rose-500) / 0.18);
   background: rgb(var(--crm-slate-900) / 0.96);
   box-shadow: 0 20px 44px rgb(var(--crm-slate-900) / 0.3);
@@ -88,10 +95,8 @@ a {
 
 .request-notice__title {
   padding: 14px 16px 0;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
 }
 
 .request-notice--error .request-notice__title { color: rgb(var(--crm-rose-300)); }
@@ -100,8 +105,31 @@ a {
 .request-notice--warning .request-notice__title { color: rgb(var(--crm-amber-300)); }
 
 .request-notice__message {
-  padding: 8px 16px 16px;
+  padding: 4px 16px 14px;
   font-size: 14px;
   line-height: 1.5;
   color: rgb(var(--crm-slate-200));
+}
+
+/* On phones each order row stacks into a card instead of scrolling sideways. */
+@media (max-width: 767px) {
+  .orders-table,
+  .orders-table tbody {
+    display: block;
+  }
+
+  .orders-table thead {
+    display: none;
+  }
+
+  .orders-table tr {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .orders-table td {
+    display: block;
+    padding: 0;
+  }
 }
