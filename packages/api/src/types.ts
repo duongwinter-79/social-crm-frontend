@@ -856,6 +856,9 @@ export interface CandidateRef {
   profile?: Record<string, unknown> | null;
 }
 
+export type ClosedAs = "failed" | "rejected" | "withdrawn" | "cancelled" | "transferred";
+export type InterviewSituation = "no_show" | "postponed";
+
 export interface ApplicationRecord {
   id: string;
   lead_id: string;
@@ -865,7 +868,16 @@ export interface ApplicationRecord {
   status: string;
   interviewDate?: string | null;
   interviewResult?: string | null;
+  /** Why it ended, when it is closed. */
   rejectReason?: string | null;
+  closedAs?: ClosedAs | null;
+  closedAt?: string | null;
+  closedBy?: string | null;
+  /** A missed or postponed interview. The application stays open. */
+  situation?: InterviewSituation | null;
+  situationNote?: string | null;
+  /** How the person matched the order when nominated. */
+  matchResult?: { eligible: boolean; conclusion: string; score: number; rejectReason: string | null; flags: string[]; checkedAt: string } | null;
   contractDate?: string | null;
   visaStatus?: VisaStatus | null;
   visaDate?: string | null;

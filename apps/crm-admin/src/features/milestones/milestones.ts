@@ -1,3 +1,4 @@
+import { isOpenApplication } from "../applications/application-logic";
 import type { ApplicationRecord } from "@social-crm/api";
 
 const SELECTED = ["interview_passed", "signing", "ready_to_depart"];
@@ -5,9 +6,9 @@ const SELECTED = ["interview_passed", "signing", "ready_to_depart"];
 /** Selected for the order: from here a contract and a visa can be recorded. */
 export const isSelected = (application: Pick<ApplicationRecord, "status">) => SELECTED.includes(application.status);
 
-/** The application the person is leaving on. A closed one never hides it. The list is newest first. */
+/** The application the person is leaving on, or the open one. A closed one keeps its dates in the history. */
 export function pickPlacement(applications: ApplicationRecord[]): ApplicationRecord | null {
-  return applications.find((a) => a.departedOn) ?? applications.find(isSelected) ?? applications[0] ?? null;
+  return applications.find((a) => a.departedOn) ?? applications.find(isSelected) ?? applications.find(isOpenApplication) ?? null;
 }
 
 /** Today in Vietnam as YYYY-MM-DD, whatever the computer's time zone. */

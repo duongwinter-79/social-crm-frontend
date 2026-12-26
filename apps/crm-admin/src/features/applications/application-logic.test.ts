@@ -4,12 +4,13 @@ import {
   applicationStatusOptions,
   applicationToDraft,
   hasApplicationNextStatus,
-  hasVerifiedForm,
   isCreateStage,
   isDraftDirty,
   requiresInterviewDate,
-  requiresRejectReason,
+  closingsFor,
+  isRecruiting,
 } from "./application-logic";
+import { matchReason } from "./match-reason";
 
 function app(overrides: Partial<ApplicationRecord> = {}): ApplicationRecord {
   return { id: "A1", lead_id: "L1", order_id: "O1", status: "matching", revision: 1, ...overrides };
@@ -17,14 +18,8 @@ function app(overrides: Partial<ApplicationRecord> = {}): ApplicationRecord {
 
 describe("application state machine", () => {
   it("offers only valid next statuses plus the current one", () => {
-    expect(applicationStatusOptions("matching")).toEqual(["matching", "referred", "rejected", "withdrawn"]);
-    expect(applicationStatusOptions("interview_scheduled")).toEqual([
-      "interview_scheduled",
-      "interview_passed",
-      "interview_failed",
-      "rejected",
-      "withdrawn",
-    ]);
+    expect(applicationStatusOptions("matching")).toEqual(["matching", "referred"]);
+    expect(applicationStatusOptions("interview_scheduled")).toEqual(["interview_scheduled", "interview_passed"]);
   });
 
   it("terminal statuses expose no further transitions", () => {
@@ -33,13 +28,9 @@ describe("application state machine", () => {
     expect(hasApplicationNextStatus("matching")).toBe(true);
   });
 
-  it("interview_scheduled requires an interview date; closed outcomes require a reason", () => {
+  it("interview_scheduled requires an interview date", () => {
     expect(requiresInterviewDate("interview_scheduled")).toBe(true);
     expect(requiresInterviewDate("referred")).toBe(false);
-    expect(requiresRejectReason("rejected")).toBe(true);
-    expect(requiresRejectReason("withdrawn")).toBe(true);
-    expect(requiresRejectReason("interview_failed")).toBe(true);
-    expect(requiresRejectReason("signing")).toBe(false);
   });
 
   it("isCreateStage gates on qualified or matching only", () => {
@@ -49,18 +40,26 @@ describe("application state machine", () => {
     expect(isCreateStage(null)).toBe(false);
   });
 
-  it("hasVerifiedForm needs both a file and verified status", () => {
-    expect(hasVerifiedForm({ hasFile: true, documentStatus: "verified" } as never)).toBe(true);
-    expect(hasVerifiedForm({ hasFile: false, documentStatus: "verified" } as never)).toBe(false);
-    expect(hasVerifiedForm({ hasFile: true, documentStatus: "submitted" } as never)).toBe(false);
-    expect(hasVerifiedForm(null)).toBe(false);
+  it("only an admin can cancel or move to another order, and only an interview can be failed", () => {
+    expect(closingsFor("interview_scheduled", false)).toEqual(["failed", "rejected", "withdrawn"]);
+    expect(closingsFor("signing", false)).toEqual(["rejected", "withdrawn"]);
+    expect(closingsFor("signing", true)).toEqual(["rejected", "withdrawn", "cancelled", "transferred"]);
   });
 
-  it("draft dirtiness ignores untouched values and reason whitespace", () => {
-    const a = app({ status: "matching", interviewDate: null, rejectReason: null });
+  it("an order without a status still recruits", () => {
+    expect(isRecruiting({ recruitmentStatus: null } as never)).toBe(true);
+    expect(isRecruiting({ recruitmentStatus: "cancelled" } as never)).toBe(false);
+  });
+
+  it("shows the engine's reasons in Vietnamese, and an unknown one as it is", () => {
+    expect(matchReason("Candidate's home province (Nghệ An) is excluded by this order").vi).toBe("Đơn hàng không nhận ứng viên ở Nghệ An.");
+    expect(matchReason("Something new").vi).toBe("Something new");
+  });
+
+  it("a draft is dirty only after a change", () => {
+    const a = app({ status: "matching", interviewDate: null });
     const clean = applicationToDraft(a);
     expect(isDraftDirty(a, clean)).toBe(false);
-    expect(isDraftDirty(a, { ...clean, rejectReason: "   " })).toBe(false);
     expect(isDraftDirty(a, { ...clean, status: "referred" })).toBe(true);
   });
 });

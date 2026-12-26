@@ -1,6 +1,8 @@
 import { AuthenticatedHttp, unwrapEnvelope } from "./http";
 import type {
   ApplicationCommand,
+  ClosedAs,
+  InterviewSituation,
   DepartureCheck,
   VisaStatus,
   AiExtractionWorkerStatus,
@@ -471,7 +473,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async createApplication(payload: { candidateId: string; orderId: string; status?: string; interviewDate?: string; interviewResult?: string; rejectReason?: string }) {
+  async createApplication(payload: { candidateId: string; orderId: string }) {
     const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>("/applications", payload);
     return unwrapEnvelope(response.data);
   }
@@ -496,8 +498,13 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async withdrawApplicationForRematch(id: string, reason: string) {
-    const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/withdraw-for-rematch`, { reason });
+  async closeApplication(id: string, payload: ApplicationCommand & { as: ClosedAs; reason: string }) {
+    const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/close`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async recordInterviewSituation(id: string, payload: ApplicationCommand & { situation: InterviewSituation; note: string }) {
+    const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/situation`, payload);
     return unwrapEnvelope(response.data);
   }
 

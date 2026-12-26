@@ -12,6 +12,7 @@ describe("milestones", () => {
     expect(pickPlacement([app({ id: "closed", status: "withdrawn" }), active])).toBe(active);
     expect(pickPlacement([app({ id: "matching", status: "matching" })])?.id).toBe("matching");
     expect(pickPlacement([])).toBeNull();
+    expect(pickPlacement([app({ id: "closed", status: "withdrawn" })])).toBeNull();
   });
 
   it("counts days in Vietnam", () => {

@@ -396,8 +396,6 @@ export function JourneyWorkbench(props: {
                 leadId={leadId}
                 leadStatus={lead.status}
                 candidate={candidate}
-                form={form}
-                application={application}
                 presetOrderId={presetOrderId}
               />
             ) : (

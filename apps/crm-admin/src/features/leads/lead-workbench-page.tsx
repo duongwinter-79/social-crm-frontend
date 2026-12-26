@@ -398,8 +398,6 @@ export function LeadWorkbenchPage() {
           leadId={leadId}
           leadStatus={lead.status}
           candidate={candidate ?? null}
-          form={form}
-          application={application}
         />
       </Panel>
     ),

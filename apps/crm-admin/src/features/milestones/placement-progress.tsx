@@ -31,6 +31,9 @@ export function PlacementProgress({ leadId }: { leadId: string }) {
   const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 50, leadId }, { enabled: Boolean(leadId) });
   const costsQuery = useTrainingFinanceByLeadQuery(leadId, { enabled: canViewFinance });
   const placement = pickPlacement(applicationsQuery.data?.data ?? []);
+  // Costs stay with the application they were recorded for. Old records may have none.
+  const records = costsQuery.data ?? [];
+  const costs = placement ? records.find((r) => r.application_id === placement.id) ?? records.find((r) => !r.application_id) : records[0];
 
   return (
     <div className="space-y-4">
@@ -52,7 +55,7 @@ export function PlacementProgress({ leadId }: { leadId: string }) {
         </Panel>
       ) : null}
       {canViewFinance && costsQuery.isSuccess ? (
-        <TrainingFinanceDetailPage embeddedRecordId={costsQuery.data[0]?.id ?? "new"} embeddedLeadId={leadId} />
+        <TrainingFinanceDetailPage key={costs?.id ?? `new-${placement?.id}`} embeddedRecordId={costs?.id ?? "new"} embeddedLeadId={leadId} />
       ) : null}
     </div>
   );

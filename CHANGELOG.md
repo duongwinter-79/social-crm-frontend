@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-27
+
+### Ending an application and applying again
+
+Needs the backend from the same date. Deploy that first.
+
+- **Đóng ứng tuyển** in the "Ứng tuyển" section replaces "Rút & tư vấn lại" and the closed statuses in the step list. It asks what happened and why, and says what follows. Cancelling and moving to another order are for admins
+- **Ghi vắng phỏng vấn** and **Hoãn phỏng vấn** record what happened and keep the application open
+- without an open application, the section checks the person against an order first, shows the result in plain words, and nominates from there. A poor match warns but does not block. Orders that no longer recruit cannot be chosen
+- a signed form is no longer asked for here. The server only needs the form's required data, since 2026-10-29
+- **Các lần ứng tuyển trước** lists earlier applications with their reason and dates. **Ứng tuyển lại** starts a new one for the same order
+- a closed application's contract, visa, flight and costs no longer appear as the current ones
+
 ## 2026-12-26
 
 ### Contract, visa and flight are separate from costs

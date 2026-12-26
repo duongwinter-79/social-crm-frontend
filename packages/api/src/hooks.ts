@@ -833,9 +833,13 @@ export function useMatchingEvaluationMutation() {
   });
 }
 
-export function useCandidateMatchingEvaluationMutation() {
-  return useMutation({
-    mutationFn: ({ candidateId, orderId }: { candidateId: string; orderId: string }) => apiClient.evaluateCandidateMatch(candidateId, orderId)
+/** How this candidate matches this order now. Asked again for every choice. */
+export function useCandidateMatchQuery(candidateId?: string, orderId?: string) {
+  return useQuery({
+    queryKey: ["candidate", "match", candidateId, orderId],
+    queryFn: () => apiClient.evaluateCandidateMatch(candidateId!, orderId!),
+    enabled: Boolean(candidateId && orderId),
+    staleTime: 0
   });
 }
 
@@ -899,18 +903,10 @@ export function useCancelOrderIntakePendingMutation() {
 }
 
 export function useUpdateApplicationMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) => apiClient.updateApplication(id, patch),
-    onSuccess: (application) => {
-      queryClient.setQueryData(["application", application.id], application);
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      // Status transitions drive lead status forward — keep status bar in sync.
-      queryClient.invalidateQueries({ queryKey: ["lead", application.lead_id] });
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
-    },
-    meta: { successMessage: { en: "Application updated", vi: "Đã cập nhật hồ sơ ứng tuyển" } }
-  });
+  return useApplicationCommand(
+    ({ id, patch }: { id: string; patch: Record<string, unknown> }) => apiClient.updateApplication(id, patch),
+    { en: "Application updated", vi: "Đã cập nhật hồ sơ ứng tuyển" }
+  );
 }
 
 /** What still blocks the departure. Asked again whenever the application changes. */
@@ -974,42 +970,25 @@ export function useDeleteApplicationMutation() {
   });
 }
 
-/**
- * Order-cancellation re-match: withdraw the application, return the candidate
- * to consulting, and roll the lead back to CONTACTED. Invalidates the lead and
- * application caches so the workbench reflects the reset pipeline stage.
- */
-export function useWithdrawApplicationForRematchMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string; leadId: string }) =>
-      apiClient.withdrawApplicationForRematch(id, reason),
-    onSuccess: (application, { leadId }) => {
-      queryClient.setQueryData(["application", application.id], application);
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
-      queryClient.invalidateQueries({ queryKey: ["candidates"] });
-    },
-    meta: { successMessage: { en: "Application withdrawn — lead returned to consulting for re-match", vi: "Đã rút hồ sơ — ứng viên quay lại tư vấn để ghép đơn mới" } }
-  });
+export function useCloseApplicationMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.closeApplication>[1]) => apiClient.closeApplication(id, payload),
+    { en: "Application closed", vi: "Đã đóng lần ứng tuyển" }
+  );
+}
+
+export function useRecordInterviewSituationMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.recordInterviewSituation>[1]) => apiClient.recordInterviewSituation(id, payload),
+    { en: "Saved. The application stays open", vi: "Đã lưu. Ứng tuyển vẫn đang được xử lý" }
+  );
 }
 
 export function useCreateApplicationMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: { candidateId: string; orderId: string; status?: string; interviewDate?: string; interviewResult?: string; rejectReason?: string }) =>
-      apiClient.createApplication(payload),
-    onSuccess: (application) => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.setQueryData(["application", application.id], application);
-      // Creating an application auto-advances lead status via backend workflow
-      // side-effects — invalidate so the status bar reflects the new status.
-      queryClient.invalidateQueries({ queryKey: ["lead", application.lead_id] });
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
-    },
-    meta: { successMessage: { en: "Application created", vi: "Đã tạo hồ sơ ứng tuyển" } }
-  });
+  return useApplicationCommand(
+    (payload: Parameters<typeof apiClient.createApplication>[0]) => apiClient.createApplication(payload),
+    { en: "Candidate nominated", vi: "Đã tiến cử ứng viên" }
+  );
 }
 
 export function useCreateDocumentMutation() {

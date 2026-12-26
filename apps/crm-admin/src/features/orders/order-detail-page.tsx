@@ -74,8 +74,8 @@ function OrderLinkedCandidates(props: { orderId: string; cancelling: boolean }) 
       <p className={`mt-1 text-xs leading-5 ${cancelling ? "text-rose-800" : "text-amber-800"}`}>
         {cancelling
           ? copy({
-              en: "Cancelling the order does not move these candidates automatically. Open each one and use “Withdraw & re-consult” on the Application tab to return them to consulting for a new order — their documents are kept.",
-              vi: "Hủy đơn hàng không tự chuyển các ứng viên này. Hãy mở từng ứng viên và dùng “Rút & tư vấn lại” ở tab Ứng tuyển để đưa họ về trạng thái tư vấn cho đơn mới — giấy tờ được giữ nguyên.",
+              en: "Cancelling the order does not move these candidates automatically. Open each one and use “Close application” on the Application tab, so they can be matched to another order. Their documents are kept.",
+              vi: "Hủy đơn hàng không tự chuyển các ứng viên này. Hãy mở từng ứng viên và dùng “Đóng ứng tuyển” ở phần Ứng tuyển để họ có thể ghép với đơn khác. Giấy tờ của họ được giữ nguyên.",
             })
           : copy({
               en: "If this order is cancelled, each candidate must be re-matched individually from their Application tab.",
