@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import { Badge, Button, Panel } from "@social-crm/ui";
-import { useLeadOrderSuggestionsQuery, useOrdersQuery, usePermissions, useSaveOrderMutation, useSavedOrdersQuery } from "@social-crm/api";
+import { useLeadOrderSuggestionsQuery, useOrdersQuery, usePermissions, useReservesQuery, useSaveOrderMutation, useSavedOrdersQuery, useSetReserveMutation } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { matchReason } from "../applications/match-reason";
+import { formatDay, vietnamToday } from "../milestones/milestones";
 import { ORDER_STATES } from "../orders/order-status";
 
 /** Orders this person is interested in, and the ones that fit best. Neither nominates anyone. */
@@ -12,6 +13,8 @@ export function LeadOrdersPanel({ leadId }: { leadId: string }) {
   const saved = useSavedOrdersQuery(leadId);
   const suggestions = useLeadOrderSuggestionsQuery(leadId, 5);
   const save = useSaveOrderMutation(leadId);
+  const reserves = useReservesQuery(leadId);
+  const setReserve = useSetReserveMutation();
   const states = new Map(useOrdersQuery().data?.map((order) => [order.id, order.state ?? order.status]));
   const savedIds = new Set(saved.data?.map((row) => row.order_id));
 
@@ -43,6 +46,26 @@ export function LeadOrdersPanel({ leadId }: { leadId: string }) {
         })}
       </ul>
 
+      {reserves.isError ? <p className="mt-4 text-sm text-rose-700">{copy({ en: "The reserve registrations could not be loaded.", vi: "Không tải được danh sách đăng ký dự bị." })}</p> : null}
+      {reserves.data?.length ? (
+        <>
+          <h3 className="mt-4 text-sm font-semibold text-slate-900">{copy({ en: "Reserve, waiting for confirmation", vi: "Dự bị · Chờ xác nhận" })}</h3>
+          <ul className="divide-y divide-slate-100">
+            {reserves.data.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <Link to={`/orders/${row.order_id}?tab=people`} className="font-semibold text-indigo-700 hover:underline">{row.order?.name}</Link>
+                  <span className="text-slate-500"> · {copy({ en: "registered on", vi: "đăng ký ngày" })} {formatDay(vietnamToday(new Date(row.registeredAt)))}</span>
+                </span>
+                {canManageRecruitment ? (
+                  <Button variant="secondary" size="sm" disabled={setReserve.isPending} onClick={() => setReserve.mutate({ leadId, orderId: row.order_id, registered: false })}>{copy({ en: "Remove from reserve", vi: "Bỏ đăng ký dự bị" })}</Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
       <h3 className="mt-4 text-sm font-semibold text-slate-900">{copy({ en: "Suggested orders", vi: "Đơn gợi ý" })}</h3>
       {suggestions.isPending ? <p className="mt-1 text-sm text-slate-500">{copy({ en: "Comparing with the open orders…", vi: "Đang đối chiếu với các đơn đang tuyển…" })}</p> : null}
       {suggestions.isError ? <p className="mt-1 text-sm text-rose-700">{copy({ en: "Could not be loaded.", vi: "Không tải được danh sách." })}</p> : null}
@@ -60,7 +83,7 @@ export function LeadOrdersPanel({ leadId }: { leadId: string }) {
                 )}
               </span>
               <span className="text-slate-500">
-                {!order.isEligible && order.rejectReason ? copy(matchReason(order.rejectReason)) : [order.region, order.salaryRange].filter(Boolean).join(" · ")}
+                {!order.isEligible && order.rejectReason ? copy(matchReason(order.rejectReason)) : [order.position && copy({ en: `Position ${order.position.name}`, vi: `Vị trí ${order.position.name}` }), order.region, order.salaryRange].filter(Boolean).join(" · ")}
               </span>
             </div>
             {toggle(order.id)}

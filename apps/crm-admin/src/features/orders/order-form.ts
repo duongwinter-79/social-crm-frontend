@@ -98,7 +98,7 @@ export const EMPTY_ORDER_FORM: OrderFormState = {
 
 const toText = (value: unknown) => (value == null ? "" : Array.isArray(value) ? value.join(", ") : String(value));
 
-export function orderToForm(order: Order): OrderFormState {
+export function orderToForm(order: Pick<Order, "ageRange">): OrderFormState {
   const values: Record<string, unknown> = { ...order, ageMin: order.ageRange?.min, ageMax: order.ageRange?.max };
   return Object.fromEntries(ORDER_FORM_KEYS.map((key) => [key, toText(values[key])])) as OrderFormState;
 }

@@ -21,6 +21,7 @@ describe("lead history", () => {
   it("says what changed", () => {
     expect(details({ from: "new", to: "contacted" })).toEqual(["new → contacted"]);
     expect(details({ orderName: "O1", dates: { visaDate: "2026-12-26", flightDate: null } })).toEqual(["Order O1", "Visa: 26/12/2026", "Flight: removed"]);
+    expect(details({ orderName: "O1", positions: { worker: "A", factory: null } })).toEqual(["Order O1", "Worker: A", "Factory: not chosen"]);
     expect(details({ situation: "no_show" })).toEqual(["Missed the interview"]);
     expect(details({ fields: ["phone", "region"] })).toEqual(["phone, region"]);
   });
@@ -37,6 +38,7 @@ describe("who does the next step", () => {
     expect(nextStepTeam("visa_processing", { status: "ready_to_depart", visaStatus: "in_progress" })?.en).toBe("Documents");
     expect(nextStepTeam("visa_processing", { status: "ready_to_depart", visaStatus: "received" })?.en).toBe("Finance");
     expect(nextStepTeam("interview_passed", { status: "interview_passed", slots: [] })?.en).toBe("Admin (slots)");
+    expect(nextStepTeam("interview_passed", { status: "interview_passed", slots: [], positionPending: true })?.en).toBe("Recruitment");
     expect(nextStepTeam("departed")).toBeNull();
   });
 });

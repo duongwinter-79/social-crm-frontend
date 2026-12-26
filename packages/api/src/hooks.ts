@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { CareQuery, ReviewTopic, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { CareQuery, ReviewTopic, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, OrderPositionPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -378,6 +378,10 @@ export function useOrderDetailQuery(id?: string) {
 
 export function useOrderPeopleQuery(id: string) {
   return useQuery({ queryKey: ["order", id, "people"], queryFn: () => apiClient.listOrderPeople(id) });
+}
+
+export function useOrderReservesQuery(id: string) {
+  return useQuery({ queryKey: ["order", id, "reserves"], queryFn: () => apiClient.listOrderReserves(id) });
 }
 
 export function useOrderHistoryQuery(id: string, limit: number) {
@@ -767,6 +771,28 @@ export function useSaveOrderMutation(leadId: string) {
   );
 }
 
+export function usePositionChoicesQuery(leadId: string, enabled = true) {
+  return useQuery({ queryKey: ["lead", leadId, "position-choices"], queryFn: () => apiClient.listPositionChoices(leadId), enabled: enabled && Boolean(leadId) });
+}
+
+export function useSavePositionChoiceMutation(leadId: string) {
+  return useApplicationCommand(
+    ({ orderId, ...payload }: { orderId: string; workerPositionId?: string | null; factoryPositionId?: string | null }) => apiClient.savePositionChoice(leadId, orderId, payload),
+    { en: "Choice saved", vi: "Đã lưu vị trí được chọn" }
+  );
+}
+
+export function useReservesQuery(leadId: string) {
+  return useQuery({ queryKey: ["lead", leadId, "reserves"], queryFn: () => apiClient.listReserves(leadId), enabled: Boolean(leadId) });
+}
+
+export function useSetReserveMutation() {
+  return useApplicationCommand(
+    ({ leadId, orderId, registered }: { leadId: string; orderId: string; registered: boolean }) => apiClient.setReserve(leadId, orderId, registered),
+    { en: "Reserve list updated", vi: "Đã cập nhật danh sách dự bị" }
+  );
+}
+
 export function useDocumentVersionsQuery(documentId?: string) {
   return useQuery({
     queryKey: ["document", documentId, "versions"],
@@ -991,6 +1017,17 @@ export function useUpdateOrderMutation() {
   });
 }
 
+/** Adds, changes or removes one position. All of them answer with the whole order. */
+export function useOrderPositionMutation(orderId: string) {
+  return useApplicationCommand(
+    (change: { positionId?: string; payload: OrderPositionPayload } | { positionId: string; remove: true }) =>
+      "remove" in change ? apiClient.removeOrderPosition(orderId, change.positionId)
+        : change.positionId ? apiClient.updateOrderPosition(orderId, change.positionId, change.payload)
+          : apiClient.addOrderPosition(orderId, change.payload),
+    { en: "Positions updated", vi: "Đã cập nhật vị trí tuyển" }
+  );
+}
+
 /** Order-document intake step 1: stage the uploaded file, no side effects yet. */
 export function useStageOrderIntakeDocumentMutation() {
   return useMutation({
@@ -1178,6 +1215,20 @@ export function useRecordInterviewSituationMutation() {
   return useApplicationCommand(
     ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.recordInterviewSituation>[1]) => apiClient.recordInterviewSituation(id, payload),
     { en: "Saved. The application stays open", vi: "Đã lưu. Ứng tuyển vẫn đang được xử lý" }
+  );
+}
+
+export function useConfirmPositionMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.confirmPosition>[1]) => apiClient.confirmPosition(id, payload),
+    { en: "Position confirmed. No slot has been given yet", vi: "Đã xác nhận vị trí. Ứng viên chưa được phân suất" }
+  );
+}
+
+export function useRecheckApplicationMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.recheckApplication>[1]) => apiClient.recheckApplication(id, payload),
+    { en: "Checked against the current criteria", vi: "Đã đối chiếu lại theo tiêu chí hiện tại" }
   );
 }
 

@@ -76,7 +76,10 @@ function SlotDialog(props: { action: SlotAction; item: SlotCase; orderId: string
   const { copy } = useI18n();
   const { action, item } = props;
   const order = useOrdersQuery().data?.find((row) => row.id === props.orderId);
-  const used = useOrderProgressQuery().data?.find((row) => row.orderId === props.orderId)?.slots ?? 0;
+  const onOrder = useOrderProgressQuery().data?.find((row) => row.orderId === props.orderId)?.slots ?? 0;
+  // The slots of a position are counted on their own.
+  const position = order?.positions?.find((row) => row.id === item.positionId);
+  const [used, quantity] = position ? [position.slots, position.quantity] : [onOrder, order?.quantity];
   const assign = useAssignSlotMutation();
   const wait = useWaitForSlotMutation();
   const release = useReleaseSlotMutation();
@@ -101,7 +104,8 @@ function SlotDialog(props: { action: SlotAction; item: SlotCase; orderId: string
         ...(props.personName ? [{ label: copy({ en: "Candidate", vi: "Ứng viên" }), value: props.personName }] : []),
         ...(order ? [
           { label: copy({ en: "Order", vi: "Đơn hàng" }), value: `${orderCode(order)} · ${order.name}` },
-          { label: copy({ en: "Slots given out", vi: "Đã phân suất" }), value: order.quantity ? `${used}/${order.quantity}` : copy({ en: `${used}, the order has no quantity yet`, vi: `${used}, đơn chưa có số lượng cần tuyển` }) },
+          ...(position ? [{ label: copy({ en: "Position", vi: "Vị trí" }), value: position.name }] : []),
+          { label: copy({ en: "Slots given out", vi: "Đã phân suất" }), value: quantity ? `${used}/${quantity}` : copy({ en: `${used}, the order has no quantity yet`, vi: `${used}, đơn chưa có số lượng cần tuyển` }) },
         ] : []),
       ]}
       warning={running.isError ? getRequestErrorMessage(running.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}

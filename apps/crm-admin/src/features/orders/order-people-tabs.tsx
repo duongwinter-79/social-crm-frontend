@@ -6,6 +6,7 @@ import { CLOSING_LABELS, isOpenApplication, toDateInputValue, toneForApplication
 import { formatDay, vietnamToday } from "../milestones/milestones";
 import { SlotControls } from "../applications/slot-controls";
 import { slotOfPerson } from "../applications/slots";
+import { OrderReserves } from "./order-reserves";
 import { interviewRows } from "./order-people";
 
 const HEAD = "bg-slate-100/70 text-[13.5px] font-semibold text-slate-600";
@@ -23,13 +24,18 @@ function PersonCell({ person }: { person: OrderPerson }) {
 
 const recordedDay = (value: string) => formatDay(vietnamToday(new Date(value)));
 
-export function OrderApplicants({ orderId, people }: { orderId: string; people: OrderPerson[] }) {
+export function OrderApplicants({ orderId, people, withPositions }: { orderId: string; people: OrderPerson[]; withPositions: boolean }) {
   const { copy, formatApplicationStatus, formatLeadStatus } = useI18n();
   const slot = (person: OrderPerson) => <td className={CELL}><SlotControls item={slotOfPerson(person)} orderId={orderId} personName={person.name} /></td>;
   const active = people.filter(isOpenApplication);
   const ended = people.filter((person) => !isOpenApplication(person));
   if (!people.length) {
-    return <EmptyState title={copy({ en: "Nobody has been nominated yet", vi: "Chưa có ứng viên nào được tiến cử" })} description={copy({ en: "Candidates appear here after they are nominated from their own page.", vi: "Ứng viên sẽ xuất hiện ở đây sau khi được tiến cử từ hồ sơ của họ." })} />;
+    return (
+      <div className="space-y-4">
+        <EmptyState title={copy({ en: "Nobody has been nominated yet", vi: "Chưa có ứng viên nào được tiến cử" })} description={copy({ en: "Candidates appear here after they are nominated from their own page.", vi: "Ứng viên sẽ xuất hiện ở đây sau khi được tiến cử từ hồ sơ của họ." })} />
+        <OrderReserves orderId={orderId} />
+      </div>
+    );
   }
   return (
     <div className="space-y-4">
@@ -41,6 +47,7 @@ export function OrderApplicants({ orderId, people }: { orderId: string; people: 
               <thead className={HEAD}>
                 <tr>
                   <th className={CELL}>{copy({ en: "Candidate", vi: "Ứng viên" })}</th>
+                  {withPositions ? <th className={CELL}>{copy({ en: "Position", vi: "Vị trí" })}</th> : null}
                   <th className={CELL}>{copy({ en: "Application", vi: "Ứng tuyển" })}</th>
                   <th className={CELL}>{copy({ en: "Slot", vi: "Suất" })}</th>
                   <th className={CELL}>{copy({ en: "File step", vi: "Bước của hồ sơ" })}</th>
@@ -51,7 +58,11 @@ export function OrderApplicants({ orderId, people }: { orderId: string; people: 
                 {active.map((person) => (
                   <tr key={person.applicationId} className="border-t border-slate-200 align-top">
                     <PersonCell person={person} />
-                    <td className={CELL}><Badge tone={toneForApplicationStatus(person.status)}>{formatApplicationStatus(person.status)}</Badge></td>
+                    {withPositions ? <td className={`${CELL} break-words`}>{person.positionPending ? copy({ en: "Waiting for the factory's choice", vi: "Chờ nhà máy xếp vị trí" }) : person.positionName ?? "—"}</td> : null}
+                    <td className={CELL}>
+                      <Badge tone={toneForApplicationStatus(person.status)}>{formatApplicationStatus(person.status)}</Badge>
+                      {person.needsRecheck ? <div className="mt-1 text-[13px] font-medium text-amber-800">{copy({ en: "Criteria changed, check again", vi: "Tiêu chí đã đổi, cần đối chiếu lại" })}</div> : null}
+                    </td>
                     {slot(person)}
                     <td className={CELL}>{formatLeadStatus(person.leadStatus)}</td>
                     <td className={`${CELL} tabular-nums`}>{recordedDay(person.createdAt)}</td>
@@ -62,6 +73,7 @@ export function OrderApplicants({ orderId, people }: { orderId: string; people: 
           </DataTable>
         ) : <p className="text-sm text-slate-500">{copy({ en: "Nobody is on this order now.", vi: "Hiện không còn ai theo đơn này." })}</p>}
       </section>
+      <OrderReserves orderId={orderId} />
       {ended.length ? (
         <section>
           <h2 className="mb-2 text-base font-bold text-slate-900">{copy({ en: `Ended applications (${ended.length})`, vi: `Lần ứng tuyển đã kết thúc (${ended.length})` })}</h2>

@@ -26,6 +26,12 @@ describe("slots", () => {
     expect(slotActions(passed, { assign: false, release: false })).toEqual([]);
   });
 
+  it("gives no slot while the factory still has to choose the position", () => {
+    const pending = { ...passed, positionPending: true };
+    expect(slotLabel(pending)?.label.vi).toBe("Đạt, chờ xếp vị trí");
+    expect(slotActions(pending, may)).toEqual(["wait"]);
+  });
+
   it("reads the slot that is not released", () => {
     const application = { id: "a", revision: 2, status: "interview_passed", slots: [{ ...slot, releasedAt: "2026-12-02T00:00:00Z" }, { ...slot, id: "t", releasedAt: null }] } as unknown as ApplicationRecord;
     expect(slotOfApplication(application).slot?.id).toBe("t");

@@ -359,6 +359,8 @@ export function I18nProvider(props: PropsWithChildren) {
           "Create application": { en: "Create application", vi: "Tạo ứng tuyển" },
           "Complete required documents": { en: "Complete required documents", vi: "Hoàn thiện giấy tờ bắt buộc" },
           "Continue application": { en: "Continue application", vi: "Tiếp tục ứng tuyển" },
+          "Confirm the position": { en: "Confirm the position", vi: "Xác nhận vị trí" },
+          "Check the criteria again": { en: "Check the criteria again", vi: "Đối chiếu lại tiêu chí" },
           "Assign slot": { en: "Give a slot", vi: "Phân suất" },
           "Record contract": { en: "Record contract", vi: "Nhập ngày ký hợp đồng" },
           "Record visa": { en: "Record visa", vi: "Nhập ngày cấp visa" },

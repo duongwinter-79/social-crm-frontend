@@ -35,6 +35,8 @@ import { OrderHistoryPanel } from "./order-history-panel";
 import { OrderIntake } from "./order-intake";
 import { OrderApplicants, OrderInterviews } from "./order-people-tabs";
 import { OrderProgressSummary } from "./order-progress";
+import { OrderPositionsPanel } from "./order-positions-panel";
+import { hasPositions } from "./positions";
 import { deadlineText, ORDER_STATES, orderCode } from "./order-status";
 
 const TABS = [
@@ -124,6 +126,14 @@ function NewOrder({ previous }: { previous: Order | null }) {
           })}
         </p>
       ) : null}
+      {previous && hasPositions(previous) ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
+          {copy({
+            en: `The old order had several positions (${previous.positions!.map((position) => position.name).join(", ")}). They are not copied. Save this round as a draft, add the positions on the Criteria tab, then open recruitment.`,
+            vi: `Đơn cũ có nhiều vị trí (${previous.positions!.map((position) => position.name).join(", ")}). Các vị trí này không được chép sang. Hãy lưu bản nháp, thêm vị trí ở phần Tiêu chí rồi mới mở tuyển.`,
+          })}
+        </p>
+      ) : null}
       <OrderIntake
         onExtracted={(id, fields) => {
           setPendingId(id);
@@ -183,12 +193,16 @@ function ExistingOrder({ order }: { order: Order }) {
   const later = orders.filter((item) => item.previousOrderId === order.id);
   const state = ORDER_STATES[order.state ?? order.status];
   const notSet = copy({ en: "Not set", vi: "Chưa đặt" });
+  const divided = hasPositions(order);
+  const overview = divided ? OVERVIEW_SECTIONS.map((section) => ({ ...section, keys: section.keys.filter((key) => key !== "quantity") })) : OVERVIEW_SECTIONS;
   const facts = [
     [copy({ en: "Deadline", vi: "Hạn tuyển" }), copy(deadlineText(order))],
     [copy({ en: "Interview date", vi: "Ngày phỏng vấn dự kiến" }), order.interviewDate ? order.interviewDate.split("-").reverse().join("/") : notSet],
     [copy({ en: "Contact", vi: "Người phụ trách" }), order.liaison || notSet],
+    ...(divided ? [[copy({ en: "Positions", vi: "Vị trí tuyển" }), order.positions!.map((position) => `${position.name} (${position.quantity})`).join(", ")]] : [
     [copy({ en: "Gender", vi: "Giới tính" }), order.genderRequired === "male" ? copy({ en: "Male", vi: "Nam" }) : order.genderRequired === "female" ? copy({ en: "Female", vi: "Nữ" }) : copy({ en: "Both", vi: "Nam và nữ" })],
     [copy({ en: "Age", vi: "Độ tuổi" }), order.ageRange ? `${order.ageRange.min}–${order.ageRange.max} ${copy({ en: "years", vi: "tuổi" })}` : notSet],
+    ]),
     [copy({ en: "Salary", vi: "Mức lương" }), order.salaryRange || notSet],
   ];
 
@@ -258,12 +272,22 @@ function ExistingOrder({ order }: { order: Order }) {
         ))}
       </nav>
 
-      {tab === "overview" ? <>{editor(OVERVIEW_SECTIONS)}<OrderDocumentsPanel orderId={order.id} canManageOrders={canManageOrders} /></> : null}
-      {tab === "criteria" ? editor(CRITERIA_SECTIONS) : null}
+      {tab === "overview" ? <>{editor(overview)}<OrderDocumentsPanel orderId={order.id} canManageOrders={canManageOrders} /></> : null}
+      {tab === "criteria" ? (
+        <>
+          {divided ? null : editor(CRITERIA_SECTIONS)}
+          <OrderPositionsPanel
+            order={order}
+            unsaved={dirty}
+            blocked={mine?.active || mine?.slots ? copy({ en: "People are already on this order, so it cannot be divided. Create a new round and add the positions there.", vi: "Đơn này đã có ứng viên hoặc suất đã phân nên không thể chia thành nhiều vị trí. Hãy tạo đợt tuyển mới rồi thêm vị trí ở đợt đó." }) : null}
+          />
+          {divided ? editor(CRITERIA_SECTIONS.slice(1)) : null}
+        </>
+      ) : null}
       {tab === "people" || tab === "interviews" ? (
         people.isPending ? <p className="text-sm text-slate-500">{copy({ en: "Loading…", vi: "Đang tải…" })}</p>
           : !people.data ? <p className="text-sm text-rose-700">{copy({ en: "The candidates could not be loaded.", vi: "Không tải được danh sách ứng viên." })}</p>
-            : tab === "people" ? <OrderApplicants orderId={order.id} people={people.data} /> : <OrderInterviews people={people.data} />
+            : tab === "people" ? <OrderApplicants orderId={order.id} people={people.data} withPositions={divided || people.data.some((person) => person.positionName)} /> : <OrderInterviews people={people.data} />
       ) : null}
       {tab === "history" ? <OrderHistoryPanel orderId={order.id} /> : null}
     </div>

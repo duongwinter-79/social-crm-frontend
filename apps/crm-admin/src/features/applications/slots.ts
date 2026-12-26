@@ -12,6 +12,10 @@ export interface SlotCase {
   slot: { id: string; assignedAt: string; carriedOver: boolean; note: string | null } | null;
   waitReason: string | null;
   hasMilestone: boolean;
+  /** Only on an order with positions. */
+  positionId?: string | null;
+  /** The factory still has to choose the position, so there is no slot yet. */
+  positionPending?: boolean;
 }
 
 export const currentSlot = (application: Pick<ApplicationRecord, "slots">): OrderSlot | null => application.slots?.find((slot) => !slot.releasedAt) ?? null;
@@ -23,6 +27,8 @@ export const slotOfApplication = (application: ApplicationRecord): SlotCase => (
   slot: currentSlot(application),
   waitReason: application.slotWaitReason ?? null,
   hasMilestone: Boolean(application.contractDate || application.visaDate || application.flightDate),
+  positionId: application.position_id,
+  positionPending: application.positionPending,
 });
 
 export const slotOfPerson = (person: OrderPerson): SlotCase => ({
@@ -32,6 +38,8 @@ export const slotOfPerson = (person: OrderPerson): SlotCase => ({
   slot: person.slotId ? { id: person.slotId, assignedAt: person.slotAssignedAt!, carriedOver: Boolean(person.slotCarriedOver), note: person.slotNote } : null,
   waitReason: person.slotWaitReason,
   hasMilestone: person.hasMilestone,
+  positionId: person.positionId,
+  positionPending: person.positionPending,
 });
 
 /** Null before the interview is passed, and for an ended application without a slot. */
@@ -42,6 +50,7 @@ export function slotLabel(item: SlotCase): { label: Copy; tone: "success" | "war
       : { label: { en: "Slot not released", vi: "Suất chưa nhả" }, tone: "danger" };
   }
   if (item.status !== "interview_passed") return null;
+  if (item.positionPending) return { label: { en: "Passed, waiting for a position", vi: "Đạt, chờ xếp vị trí" }, tone: "warning" };
   return item.waitReason
     ? { label: { en: "On the waiting list", vi: "Trong danh sách chờ suất" }, tone: "warning" }
     : { label: { en: "Passed, waiting for a slot", vi: "Đạt, chờ phân suất" }, tone: "warning" };
@@ -56,5 +65,6 @@ export function slotActions(item: SlotCase, may: { assign: boolean; release: boo
     return may.release && free ? ["release"] : [];
   }
   if (item.status !== "interview_passed" || !may.assign) return [];
-  return ["assign", item.waitReason ? "wait_end" : "wait"];
+  const list = item.waitReason ? "wait_end" : "wait";
+  return item.positionPending ? [list] : ["assign", list];
 }

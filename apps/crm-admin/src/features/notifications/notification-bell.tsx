@@ -18,6 +18,7 @@ const titles: Record<NotificationKind, { en: string; vi: string }> = {
   issue_due: { en: "Issues due today or earlier", vi: "Vướng mắc đến hạn xử lý" },
   care_due: { en: "People abroad to contact", vi: "Đến hẹn liên hệ sau xuất cảnh" },
   interview_result: { en: "Interview result missing", vi: "Chưa có kết quả phỏng vấn" },
+  criteria_changed: { en: "Criteria changed, check again", vi: "Tiêu chí đã thay đổi, cần đối chiếu lại" },
   slot_waiting: { en: "Passed the interview, waiting for a slot", vi: "Đạt phỏng vấn, chờ phân suất" },
   documents_expiring: { en: "Documents expired or expiring in 7 days", vi: "Giấy tờ đã hoặc sắp hết hạn trong 7 ngày" }
 };

@@ -26,6 +26,7 @@ import {
   toneForApplicationStatus,
   type ApplicationDraft,
 } from "../applications/application-logic";
+import { PositionStatus } from "../applications/position-status";
 import { matchReason } from "../applications/match-reason";
 import { SlotControls, SlotHistory } from "../applications/slot-controls";
 import { currentSlot, slotOfApplication } from "../applications/slots";
@@ -62,6 +63,7 @@ export function ApplicationPhasePanel(props: {
         <CurrentApplication key={`${current.id}-${current.revision}`} application={current} />
       ) : (
         <NominatePanel
+          leadId={props.leadId}
           leadStatus={props.leadStatus.toLowerCase()}
           candidate={props.candidate}
           orderId={orderId}
@@ -104,11 +106,12 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
         ) : null}
       </div>
       {application.situation && application.situationNote ? <p className="text-sm text-slate-600">{application.situationNote}</p> : null}
+      <PositionStatus application={application} />
       <SlotControls item={slotOfApplication(application)} orderId={application.order_id} personName={application.lead?.displayName ?? application.lead?.fullName} />
       <SlotHistory slots={application.slots ?? []} />
       {application.matchResult && !application.matchResult.eligible ? (
         <p className="text-sm text-amber-800">
-          {copy({ en: "Nominated although the match check was not met. ", vi: "Ứng viên được tiến cử khi chưa đáp ứng yêu cầu của đơn. " })}
+          {copy({ en: "The last check: the requirements are not met. ", vi: "Lần đối chiếu gần nhất: ứng viên chưa đáp ứng yêu cầu tuyển. " })}
           {application.matchResult.rejectReason ? copy(matchReason(application.matchResult.rejectReason)) : ""}
         </p>
       ) : null}
@@ -137,7 +140,7 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
             />
           </div>
           {waitsForSlot(application) ? (
-            <p className="text-sm text-slate-500">{copy({ en: "The next step opens once this person has a slot.", vi: "Bạn có thể chuyển sang bước tiếp theo sau khi ứng viên được phân suất." })}</p>
+            <p className="text-sm text-slate-500">{application.positionPending ? copy({ en: "The next step opens once the position is confirmed and this person has a slot.", vi: "Bạn có thể chuyển sang bước tiếp theo sau khi vị trí được xác nhận và ứng viên được phân suất." }) : copy({ en: "The next step opens once this person has a slot.", vi: "Bạn có thể chuyển sang bước tiếp theo sau khi ứng viên được phân suất." })}</p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -238,7 +241,7 @@ function ClosedApplications(props: { applications: ApplicationRecord[]; onApplyA
             <li key={application.id} className="flex flex-wrap items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
-                  {application.order?.name ?? application.order_id}
+                  {[application.order?.name ?? application.order_id, application.position?.name].filter(Boolean).join(" · ")}
                   <Badge tone="neutral">{application.closedAs ? copy(CLOSING_LABELS[application.closedAs]) : formatApplicationStatus(application.status)}</Badge>
                 </div>
                 {application.rejectReason ? <p className="text-slate-600">{application.rejectReason}</p> : null}

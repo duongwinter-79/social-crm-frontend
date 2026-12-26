@@ -28,10 +28,15 @@ const ACTIONS: Record<string, Copy> = {
   "lead.note_add": { en: "Consulting note added", vi: "Thêm ghi chú tư vấn" },
   "lead.order_save": { en: "Order of interest saved", vi: "Lưu đơn quan tâm" },
   "lead.order_forget": { en: "Order of interest removed", vi: "Bỏ khỏi đơn quan tâm" },
+  "lead.position_choice": { en: "Position choice recorded", vi: "Ghi nhận vị trí được chọn" },
+  "lead.reserve_add": { en: "Registered as a reserve", vi: "Đăng ký dự bị" },
+  "lead.reserve_remove": { en: "Removed from the reserve list", vi: "Bỏ đăng ký dự bị" },
   "lead.tag_add": { en: "Tag added", vi: "Gắn nhãn" },
   "application.create": { en: "Nominated", vi: "Tiến cử vào đơn hàng" },
   "application.update": { en: "Application updated", vi: "Cập nhật ứng tuyển" },
   "application.close": { en: "Application closed", vi: "Đóng ứng tuyển" },
+  "application.position_confirm": { en: "Position confirmed", vi: "Xác nhận vị trí" },
+  "application.recheck": { en: "Checked again after the criteria changed", vi: "Đối chiếu lại theo tiêu chí mới" },
   "application.slot_assign": { en: "Slot given", vi: "Phân suất" },
   "application.slot_wait": { en: "Put on the slot waiting list", vi: "Đưa vào danh sách chờ suất" },
   "application.slot_wait_end": { en: "Taken off the slot waiting list", vi: "Bỏ khỏi danh sách chờ suất" },
@@ -78,6 +83,10 @@ export function historyDetails(
 ): string[] {
   const details: string[] = [];
   if (entry.orderName) details.push(copy({ en: `Order ${entry.orderName}`, vi: `Đơn ${entry.orderName}` }));
+  if (entry.positions) {
+    const none = copy({ en: "not chosen", vi: "chưa chọn" });
+    details.push(copy({ en: "Worker: ", vi: "Người lao động: " }) + (entry.positions.worker ?? none), copy({ en: "Factory: ", vi: "Nhà máy: " }) + (entry.positions.factory ?? none));
+  }
   if (entry.excel) {
     const { sheet, row, sourceLabel } = entry.excel;
     details.push(copy({ en: `Sheet “${sheet}”, row ${row}`, vi: `Sheet “${sheet}”, dòng ${row}` }));

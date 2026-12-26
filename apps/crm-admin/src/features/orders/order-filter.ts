@@ -14,9 +14,10 @@ export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
     if (filter.status && order.state !== filter.status) return false;
     if (filter.region && (order.region ?? "").trim() !== filter.region) return false;
     // Someone looking for a man's order also wants the ones open to both.
-    if (filter.gender && order.genderRequired && order.genderRequired !== "both" && order.genderRequired !== filter.gender) return false;
+    const genders = order.positions?.length ? order.positions.map((position) => position.genderRequired) : [order.genderRequired];
+    if (filter.gender && !genders.some((gender) => !gender || gender === "both" || gender === filter.gender)) return false;
     if (!words.length) return true;
-    const text = plainText([orderCode(order), order.name, order.description, order.region, order.industry, order.factoryAddress, order.factoryNameLocal, order.agentName, order.liaison].filter(Boolean).join(" "));
+    const text = plainText([orderCode(order), order.name, order.description, order.region, order.industry, order.factoryAddress, order.factoryNameLocal, order.agentName, order.liaison, ...(order.positions ?? []).map((position) => position.name)].filter(Boolean).join(" "));
     return words.every((word) => text.includes(word));
   });
 }

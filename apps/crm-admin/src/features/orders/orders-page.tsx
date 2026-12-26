@@ -19,6 +19,7 @@ import { matchReason } from "../applications/match-reason";
 import { EMPTY_ORDER_FILTER, filterOrders, orderRegions, type OrderFilter } from "./order-filter";
 import { OrderProgressSummary } from "./order-progress";
 import { deadlineText, ORDER_STATES, orderCode } from "./order-status";
+import { POSITION_STATES } from "./positions";
 import { JourneyWorkbenchModal } from "@/features/journey/journey-workbench-modal";
 
 const ORDER_PAGE_SIZE = 10;
@@ -254,7 +255,16 @@ function OrderRow(props: {
           <div className="mt-1 text-[13px] text-slate-500">{order.industry || copy({ en: "No industry", vi: "Chưa có ngành" })}</div>
         </td>
         <td className="px-3.5 py-3">
-          <div className="text-slate-900">
+          {order.positions?.length ? (
+            <ul className="space-y-1 text-[13px] text-slate-700">
+              {order.positions.map((position) => (
+                <li key={position.id}>
+                  <strong className="text-slate-900">{position.name}</strong> · {position.slots}/{position.quantity} {copy({ en: "slots", vi: "suất" })}
+                  {position.state === "open" ? null : ` · ${copy(POSITION_STATES[position.state].label)}`}
+                </li>
+              ))}
+            </ul>
+          ) : <><div className="text-slate-900">
             {[gender, age, height].join(" · ")}
           </div>
           <div className="mt-1 text-[13px] text-slate-500">
@@ -265,7 +275,7 @@ function OrderRow(props: {
               : order.acceptsReturnees === false
                 ? copy({ en: "returnees not accepted", vi: "không nhận lao động đi về" })
                 : copy({ en: "returnees not set", vi: "chưa đặt lao động đi về" })}
-          </div>
+          </div></>}
         </td>
         <td className="px-3.5 py-3 text-slate-900">
           {order.salaryRange || copy({ en: "Not set", vi: "Chưa đặt" })}
@@ -379,6 +389,7 @@ function SuggestedCandidateCard(props: {
         <div className="mt-1 text-xs text-slate-500">
           {candidate.candidateCode}
           {meta ? ` · ${meta}` : ""}
+          {candidate.position ? ` · ${copy({ en: "position", vi: "vị trí" })} ${candidate.position.name}` : ""}
         </div>
         {candidate.leadClassification ? (
           <div className="mt-1 text-xs text-slate-500">{candidate.leadClassification}</div>

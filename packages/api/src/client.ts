@@ -64,6 +64,10 @@ import type {
   ReviewTopic,
   DepartureCorrection,
   LeadWorkFilter,
+  OrderPositionPayload,
+  OrderReserve,
+  PositionChoice,
+  ReserveRegistration,
   SavedOrder,
   DocumentVersion,
   LeadQualificationSnapshot,
@@ -460,6 +464,26 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
+  async addOrderPosition(orderId: string, payload: OrderPositionPayload) {
+    const response = await this.http.post<ApiEnvelope<Order> | Order>(`/orders/${orderId}/positions`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async updateOrderPosition(orderId: string, positionId: string, payload: OrderPositionPayload) {
+    const response = await this.http.patch<ApiEnvelope<Order> | Order>(`/orders/${orderId}/positions/${positionId}`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async removeOrderPosition(orderId: string, positionId: string) {
+    const response = await this.http.delete<ApiEnvelope<Order> | Order>(`/orders/${orderId}/positions/${positionId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listOrderReserves(id: string) {
+    const response = await this.http.get<ApiEnvelope<OrderReserve[]> | OrderReserve[]>(`/orders/${id}/reserves`);
+    return unwrapEnvelope(response.data);
+  }
+
   async listOrderPeople(id: string) {
     const response = await this.http.get<ApiEnvelope<OrderPerson[]> | OrderPerson[]>(`/orders/${id}/people`);
     return unwrapEnvelope(response.data);
@@ -542,7 +566,8 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async createApplication(payload: { candidateId: string; orderId: string }) {
+  /** Without a position, on an order that has several, the factory chooses later. */
+  async createApplication(payload: { candidateId: string; orderId: string; positionId?: string }) {
     const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>("/applications", payload);
     return unwrapEnvelope(response.data);
   }
@@ -628,6 +653,14 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
   async recordInterviewSituation(id: string, payload: ApplicationCommand & { situation: InterviewSituation; note: string }) {
     const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/situation`, payload);
     return unwrapEnvelope(response.data);
+  }
+
+  async confirmPosition(id: string, payload: ApplicationCommand & { positionId: string }) {
+    await this.http.post(`/applications/${id}/position`, payload);
+  }
+
+  async recheckApplication(id: string, payload: ApplicationCommand) {
+    await this.http.post(`/applications/${id}/recheck`, payload);
   }
 
   async assignSlot(id: string, payload: ApplicationCommand & { note: string }) {
@@ -735,6 +768,24 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
   async setSavedOrder(leadId: string, orderId: string, saved: boolean) {
     const response = await this.http.request<ApiEnvelope<SavedOrder[]> | SavedOrder[]>({ method: saved ? "put" : "delete", url: `/leads/${leadId}/saved-orders/${orderId}` });
     return unwrapEnvelope(response.data);
+  }
+
+  async listPositionChoices(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<PositionChoice[]> | PositionChoice[]>(`/leads/${leadId}/position-choices`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async savePositionChoice(leadId: string, orderId: string, payload: { workerPositionId?: string | null; factoryPositionId?: string | null }) {
+    await this.http.put(`/leads/${leadId}/position-choices/${orderId}`, payload);
+  }
+
+  async listReserves(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<ReserveRegistration[]> | ReserveRegistration[]>(`/leads/${leadId}/reserves`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async setReserve(leadId: string, orderId: string, registered: boolean) {
+    await this.http.request({ method: registered ? "put" : "delete", url: `/leads/${leadId}/reserves/${orderId}` });
   }
 
   async listDocumentVersions(documentId: string) {

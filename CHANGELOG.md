@@ -2,6 +2,14 @@
 
 ## 2026-12-27
 
+### Positions, new checks and reserves
+
+- An order can be divided into positions on the "Tiêu chí" tab. Each has its own criteria and number of people, and can be stopped, continued or deleted. Orders without positions look the same as before.
+- When nominating, each position is compared separately. "Để nhà máy xếp vị trí sau" leaves the choice to the factory. The worker's choice and the factory's choice are recorded side by side, then "Xác nhận vị trí" confirms it.
+- When the criteria change, people who have not passed the interview are marked "cần đối chiếu lại" on the order, on their own page and in the bell. "Đối chiếu lại" saves the new result and does not move anyone.
+- "Đăng ký dự bị" puts a person on an order's reserve list, also when the order is full. Reserves are listed apart from the nominated candidates.
+- Needs the backend from the same date. Deploy that first.
+
 ### Slots
 
 - "Phân suất", "Đưa vào danh sách chờ suất" and "Nhả suất", each with a reason, on the order's candidate list and on the candidate's application. Only admins see the buttons for now.

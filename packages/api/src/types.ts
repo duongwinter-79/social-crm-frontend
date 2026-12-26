@@ -426,6 +426,8 @@ export interface LeadHistoryEntry {
   orderName?: string;
   closedAs?: string;
   situation?: string;
+  /** The positions the person and the factory chose, by name. */
+  positions?: { worker: string | null; factory: string | null };
   dates?: Record<string, string | null>;
   excel?: { sheet: string; row: number; sourceLabel?: string };
 }
@@ -584,6 +586,24 @@ export interface CareQuery {
 export interface SavedOrder {
   order_id: string;
   createdAt: string;
+  order?: Order;
+}
+
+/** Which position of an order the person would like, and which one the factory chose. */
+export interface PositionChoice {
+  order_id: string;
+  worker_position_id: string | null;
+  factory_position_id: string | null;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+/** Not a nomination: it keeps no slot. */
+export interface ReserveRegistration {
+  id: string;
+  order_id: string;
+  registeredAt: string;
+  registeredBy: string;
   order?: Order;
 }
 
@@ -826,6 +846,8 @@ export interface LeadOrderSuggestion {
   flags: string[];
   rejectReason?: string;
   requiresManagerApproval: boolean;
+  /** The position that fits best, on an order that has several. */
+  position: { id: string; name: string } | null;
 }
 
 /**
@@ -850,12 +872,55 @@ export interface OrderSuggestedCandidate {
   flags: string[];
   rejectReason?: string;
   requiresManagerApproval: boolean;
+  /** The position that fits best, on an order that has several. */
+  position?: { id: string; name: string } | null;
 }
 
 /** What staff choose. */
 export type OrderStatus = "draft" | "open" | "paused" | "closed";
 /** What people see: an open order can also be past its deadline or full. */
 export type OrderState = OrderStatus | "expired" | "full";
+
+/** One kind of work on an order, with its own criteria and number of people. */
+export interface OrderPosition {
+  id: string;
+  name: string;
+  quantity: number;
+  status: "open" | "stopped";
+  /** `full`: every slot of the position is given out. */
+  state: "open" | "stopped" | "full";
+  slots: number;
+  genderRequired: string;
+  ageRange: { min: number; max: number };
+  heightMin: number | null;
+  weightMin: number | null;
+  educationLevel: string | null;
+  maritalStatusRequired: string | null;
+  experienceRequired: boolean;
+  acceptsReturnees: boolean | null;
+  excludedCandidateRegions: string[] | null;
+  requirements: string | null;
+  criteriaVersion: number;
+}
+
+export type OrderPositionPayload = Partial<Pick<OrderMutationPayload, "genderRequired" | "ageRange" | "heightMin" | "weightMin" | "educationLevel" | "maritalStatusRequired" | "experienceRequired" | "acceptsReturnees" | "excludedCandidateRegions" | "requirements">> & {
+  name?: string;
+  quantity?: number;
+  status?: "open" | "stopped";
+};
+
+/** Someone on the reserve list of an order. */
+export interface OrderReserve {
+  id: string;
+  leadId: string;
+  name: string | null;
+  code: string | null;
+  leadStatus: string;
+  registeredAt: string;
+  registeredBy: string;
+  /** Has an open application by now, so cannot be nominated here. */
+  onOtherOrder: boolean;
+}
 
 /** Someone nominated to the order, now or before. */
 export interface OrderPerson {
@@ -883,6 +948,13 @@ export interface OrderPerson {
   slotWaitReason: string | null;
   /** A contract, visa or flight is recorded. */
   hasMilestone: boolean;
+  positionId: string | null;
+  positionName: string | null;
+  /** The factory still has to choose the position. */
+  positionPending: boolean;
+  factoryPositionId: string | null;
+  /** The criteria changed after this person was checked. */
+  needsRecheck: boolean;
 }
 
 export interface OrderHistoryEntry {
@@ -893,6 +965,8 @@ export interface OrderHistoryEntry {
   reason?: string;
   /** The document the order was read from. */
   filename?: string;
+  /** The position that was changed. */
+  position?: string;
   /** Missing for changes made before the values were kept. */
   changes?: Array<{ field: string; from: unknown; to: unknown }>;
 }
@@ -909,7 +983,7 @@ export interface OrderProgress {
   slots: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "criteria_changed" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due";
 
 export interface NotificationItem {
   leadId: string;
@@ -1001,6 +1075,10 @@ export interface Order extends OrderDetailFields {
   status: OrderStatus;
   /** Set by the order list and the order itself, not on an order inside another record. */
   state?: OrderState;
+  /** Goes up when the criteria on the order change. */
+  criteriaVersion?: number;
+  /** Set together with `state`. Empty when the order is one kind of work. */
+  positions?: OrderPosition[];
   /** The order this one is a new round of. */
   previousOrderId?: string | null;
   name: string;
@@ -1124,7 +1202,9 @@ export interface CandidateFormalEvaluation {
   mode: "candidate_formal";
   candidateId: string;
   orderId: string;
+  /** The best one, on an order with positions. */
   matching: MatchingResult;
+  positions?: Array<{ position: { id: string; name: string; state: OrderPosition["state"] }; matching: MatchingResult }>;
 }
 
 export interface CandidateSuggestion extends Order {
@@ -1174,7 +1254,13 @@ export interface ApplicationRecord {
   /** A missed or postponed interview. The application stays open. */
   situation?: InterviewSituation | null;
   situationNote?: string | null;
-  /** How the person matched the order when nominated. */
+  position_id?: string | null;
+  position?: { id: string; name: string; criteriaVersion: number } | null;
+  /** The factory still has to choose the position. There is no slot before that. */
+  positionPending?: boolean;
+  /** The version of the criteria `matchResult` was measured with. */
+  criteriaVersion?: number | null;
+  /** How the person matched when nominated, or at the last check. */
   matchResult?: { eligible: boolean; conclusion: string; score: number; rejectReason: string | null; flags: string[]; checkedAt: string } | null;
   slots?: OrderSlot[];
   /** On the list of people waiting for a slot, and why. */

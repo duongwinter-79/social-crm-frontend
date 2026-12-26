@@ -55,6 +55,15 @@ export function closingsFor(status: string, isAdmin: boolean): ClosedAs[] {
   return isAdmin ? [...kinds, "cancelled", "transferred"] : kinds;
 }
 
+/** The criteria changed after this person was checked. Mirrors the server: later than the interview it no longer counts. */
+export function needsRecheck(application: Pick<ApplicationRecord, "status" | "positionPending" | "criteriaVersion" | "position" | "order">) {
+  const current = (application.position ?? application.order)?.criteriaVersion;
+  return ["matching", "referred", "interview_scheduled"].includes(application.status) && !application.positionPending && current != null && application.criteriaVersion !== current;
+}
+
+/** A full order takes people for the reserve list, an order that recruits takes both. */
+export const takesReserves = (order: Pick<Order, "state">) => order.state === "open" || order.state === "full";
+
 /** Only for orders from the order list or the order itself: `state` is missing on an order inside another record. */
 export const isRecruiting = (order: Pick<Order, "state">) => order.state === "open";
 
