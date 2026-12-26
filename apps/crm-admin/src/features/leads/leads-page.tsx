@@ -156,6 +156,8 @@ function WorkingLeadsPage() {
         source: source || undefined,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
+        hidePlaceholderNames: hideUnnamed || undefined,
+        awaitingSignature: awaitingSignature || undefined,
         lang
       });
       triggerBlobDownload(blob, filename);

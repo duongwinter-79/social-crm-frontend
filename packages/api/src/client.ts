@@ -244,7 +244,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
    * the server-suggested filename (from Content-Disposition) so the caller
    * can trigger a browser download.
    */
-  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; lang?: "vi" | "en" } = {}) {
+  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; hidePlaceholderNames?: boolean; awaitingSignature?: boolean; lang?: "vi" | "en" } = {}) {
     const response = await this.http.get<Blob>("/leads/export.csv", {
       params: { lang: params.lang ?? "vi", ...params },
       responseType: "blob"
