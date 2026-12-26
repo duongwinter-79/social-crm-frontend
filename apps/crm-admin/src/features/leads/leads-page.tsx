@@ -58,16 +58,17 @@ const LEAD_STATUS_OPTIONS = [
   "disqualified"
 ] as const;
 
-const LEAD_SOURCE_OPTIONS = ["zalo", "facebook", "miniapp"] as const;
+const LEAD_SOURCE_OPTIONS = ["zalo", "facebook", "tiktok", "direct", "excel", "website", "gioi_thieu"] as const;
 const LEAD_LEVEL_OPTIONS = ["HOT", "WARM", "COLD", "NONE"] as const;
 const LEAD_CONDITIONS = {
+  awaiting_interview: { en: "Waiting for an interview", vi: "Chờ phỏng vấn" },
   no_flight: { en: "No flight yet", vi: "Chưa có lịch bay" },
   issue: { en: "Has an issue", vi: "Có vướng mắc" },
   departure_due: { en: "Departure to confirm", vi: "Đến hạn xác nhận xuất cảnh" },
   priority: { en: "Priority handling", vi: "Ưu tiên xử lý riêng" },
   paused: { en: "Paused", vi: "Đang tạm dừng" }
 };
-const LEAD_CONDITION_OPTIONS = ["no_flight", "departure_due", "issue", "priority", "paused"] as const;
+const LEAD_CONDITION_OPTIONS = ["awaiting_interview", "no_flight", "departure_due", "issue", "priority", "paused"] as const;
 const LEAD_SORT_OPTIONS = ["newest", "oldest", "score"] as const;
 const LEAD_PARAM_DEFAULTS = {
   page: 1,
@@ -228,6 +229,9 @@ function WorkingLeadsPage() {
             {canEditLeads ? (
               <Button onClick={() => setQuickAddOpen(true)}>{copy({ en: "+ Add candidate", vi: "+ Thêm ứng viên" })}</Button>
             ) : null}
+            {canEditLeads ? (
+              <Button variant="secondary" onClick={() => navigate("/leads/excel")}>{copy({ en: "Import Excel", vi: "Nhập Excel" })}</Button>
+            ) : null}
             {canManageDocuments ? (
               <Button variant="secondary" onClick={() => setCreateFormOpen(true)}>
                 {copy({ en: "+ Create from form", vi: "+ Tạo từ form" })}
@@ -310,13 +314,13 @@ function WorkingLeadsPage() {
             </div>
             <div className={moreFilters}>
               <Select
-                aria-label={copy({ en: "Channel", vi: "Kênh" })}
+                aria-label={copy({ en: "Source", vi: "Nguồn" })}
                 value={source}
                 onChange={(event) => {
                   updateLeadParams({ source: event.target.value, ...resetPageUpdate });
                 }}
               >
-                <option value="">{copy({ en: "All channels", vi: "Tất cả kênh" })}</option>
+                <option value="">{copy({ en: "All sources", vi: "Tất cả nguồn" })}</option>
                 {LEAD_SOURCE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {formatChannel(value)}
@@ -556,7 +560,7 @@ function WorkingLeadsPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td className="col-source">{formatChannel(lead.source)}</td>
+                    <td className="col-source">{formatChannel(lead.leadSource ?? lead.source)}</td>
                     <td className="col-assignee">
                       {lead.assignee?.username ?? <span className="text-slate-500">{copy({ en: "Unassigned", vi: "Chưa phân công" })}</span>}
                     </td>

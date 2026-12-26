@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Badge, EmptyState, Panel, SectionHeader } from "@social-crm/ui";
+import { Badge, EmptyState, Panel } from "@social-crm/ui";
 import { useDashboardStatsQuery, usePipelineQuery } from "@social-crm/api";
 import type { PipelineRow } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { StageTag, stageTone } from "@/components/lead-visuals";
 import { UiText } from "@/ui-text/ui-text";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { DashboardIntakeSection, StartingPoints } from "./dashboard-intake";
 import "./dashboard-page.css";
 
 const ACTIVE_APPLICATION_STATUSES = ["matching", "referred", "interview_scheduled", "interview_passed", "signing"];
@@ -45,21 +46,6 @@ function toneForDocumentStatus(status: string) {
 
 function maxCount(bucket: Record<string, number>) {
   return Math.max(1, ...Object.values(bucket));
-}
-
-function rowHasDocumentWork(row: PipelineRow) {
-  return row.documents.missingRequired.length > 0 || row.documents.expired.length > 0;
-}
-
-const DEPARTURE_ACTIONS = ["Record contract", "Record visa", "Schedule flight", "Confirm departure"];
-
-function rowHasDepartureWork(row: PipelineRow) {
-  return DEPARTURE_ACTIONS.includes(row.nextAction);
-}
-
-function rowHasRecruitmentWork(row: PipelineRow) {
-  const status = normalizeStatus(row.applicationStatus);
-  return !row.candidateId || !row.applicationStatus || ["matching", "referred", "interview_scheduled", "interview_passed", "signing"].includes(status);
 }
 
 function linkForRow(row: PipelineRow) {
@@ -153,24 +139,6 @@ export function DashboardPage() {
     },
   ];
 
-  const roleQueues = [
-    {
-      label: copy({ en: "Recruitment", vi: "Tuyển dụng" }),
-      value: pipelineRows.filter(rowHasRecruitmentWork).length,
-      caption: copy({ en: "Candidate, order, or interview action", vi: "Ứng viên, đơn hàng hoặc phỏng vấn" }),
-    },
-    {
-      label: copy({ en: "Documents", vi: "Hồ sơ" }),
-      value: pipelineRows.filter(rowHasDocumentWork).length,
-      caption: copy({ en: "Missing or expired paperwork", vi: "Thiếu hoặc hết hạn giấy tờ" }),
-    },
-    {
-      label: copy({ en: "Visa & departure", vi: "Visa & xuất cảnh" }),
-      value: pipelineRows.filter(rowHasDepartureWork).length,
-      caption: copy({ en: "Contract, visa, flight or departure", vi: "Hợp đồng, visa, lịch bay hoặc xuất cảnh" }),
-    },
-  ];
-
   const applicationChart = useMemo(() => {
     const rows = [
       { name: copy({ en: "Active", vi: "Đang xử lý" }), value: activeApplications, color: "rgb(var(--crm-indigo-500))" },
@@ -193,9 +161,9 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page">
-      <SectionHeader
-        title={<UiText id="dashboard.work-queue.title" />}
-      />
+      <DashboardIntakeSection />
+
+      <h2 className="dashboard-heading">{copy({ en: "To work on, in the whole system", vi: "Việc cần xử lý trên toàn hệ thống" })}</h2>
 
       <div className="dashboard-attention-grid">
         {workflowCards.map((card) => (
@@ -219,24 +187,7 @@ export function DashboardPage() {
       </section>
 
       <div className="dashboard-grid">
-        <Panel
-          className="dashboard-module"
-          title={<UiText id="dashboard.role-queues.title" />}
-          subtitle={copy({ en: "Based on the visible pipeline rows and their blockers.", vi: "Dựa trên các hồ sơ pipeline đang hiển thị và điểm nghẽn của chúng." })}
-        >
-          <div className="dashboard-role-list">
-            {roleQueues.map((queue) => (
-              <div key={queue.label} className="dashboard-role-item">
-                <div>
-                  <div className="dashboard-role-label">{queue.label}</div>
-                  <div className="dashboard-role-caption">{queue.caption}</div>
-                </div>
-                <strong>{queue.value}</strong>
-              </div>
-            ))}
-          </div>
-        </Panel>
-
+        <StartingPoints />
         <Panel
           className="dashboard-module"
           title={<UiText id="dashboard.application-health.title" />}

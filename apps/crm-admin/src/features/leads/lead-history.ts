@@ -8,6 +8,7 @@ type Copy = { en: string; vi: string };
 
 const ACTIONS: Record<string, Copy> = {
   "lead.create": { en: "Record created", vi: "Tạo hồ sơ" },
+  "lead.excel_import": { en: "Created from an Excel file", vi: "Tạo hồ sơ từ file Excel" },
   "lead.update": { en: "Contact details edited", vi: "Sửa thông tin liên hệ" },
   "lead.dossier.update": { en: "Form edited", vi: "Sửa thông tin trong Form" },
   "lead.qualification_update": { en: "Form details confirmed", vi: "Xác nhận thông tin trong Form" },
@@ -73,6 +74,11 @@ export function historyDetails(
 ): string[] {
   const details: string[] = [];
   if (entry.orderName) details.push(copy({ en: `Order ${entry.orderName}`, vi: `Đơn ${entry.orderName}` }));
+  if (entry.excel) {
+    const { sheet, row, sourceLabel } = entry.excel;
+    details.push(copy({ en: `Sheet “${sheet}”, row ${row}`, vi: `Sheet “${sheet}”, dòng ${row}` }));
+    if (sourceLabel) details.push(copy({ en: `Source in the file: ${sourceLabel}`, vi: `Nguồn ghi trong file: ${sourceLabel}` }));
+  }
   if (entry.docType) details.push(formatDocumentType(entry.docType));
   if (entry.topic) {
     details.push(copy(reviewTopic(entry.topic)));

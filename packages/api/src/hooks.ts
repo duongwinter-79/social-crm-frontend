@@ -198,6 +198,44 @@ export function useDashboardStatsQuery() {
   });
 }
 
+export function useDashboardIntakeQuery(days: number) {
+  return useQuery({
+    queryKey: ["dashboard", "intake", days],
+    queryFn: () => apiClient.getDashboardIntake(days),
+    placeholderData: (previous) => previous
+  });
+}
+
+export function useOpenExcelMutation() {
+  return useMutation({ mutationFn: (file: File) => apiClient.openExcelFile(file) });
+}
+
+export function usePreviewExcelMutation() {
+  return useMutation({ mutationFn: (payload: Parameters<typeof apiClient.previewExcelImport>[0]) => apiClient.previewExcelImport(payload) });
+}
+
+export function useExcelImportQuery(id: string | null) {
+  return useQuery({ queryKey: ["excel-import", id], queryFn: () => apiClient.getExcelImport(id!), enabled: Boolean(id), retry: false });
+}
+
+export function useExcelImportRowsQuery(id: string, params: { offset: number; limit: number; only?: "ready" | "problem" }) {
+  return useQuery({
+    queryKey: ["excel-import", id, "rows", params],
+    queryFn: () => apiClient.getExcelImportRows(id, params),
+    placeholderData: (previous) => previous
+  });
+}
+
+export function useApplyExcelImportMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiClient.applyExcelImport(id),
+    onSettled: () => {
+      for (const key of ["excel-import", "leads", "pipeline", "dashboard"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  });
+}
+
 export function useHealthQuery() {
   return useQuery({
     queryKey: ["health"],

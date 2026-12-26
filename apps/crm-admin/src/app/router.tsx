@@ -29,11 +29,12 @@ const CareDetailPage = lazy(() => import("@/features/care/care-detail-page").the
 const RegionGroupsPage = lazy(() => import("@/features/admin/region-groups-page").then((m) => ({ default: m.RegionGroupsPage })));
 const AuditPage = lazy(() => import("@/features/admin/audit-page").then((m) => ({ default: m.AuditPage })));
 const ImportPage = lazy(() => import("@/features/imports/import-page").then((m) => ({ default: m.ImportPage })));
+const ExcelImportPage = lazy(() => import("@/features/imports/excel-import-page").then((m) => ({ default: m.ExcelImportPage })));
 const ExtractPage = lazy(() => import("@/features/imports/extract-page").then((m) => ({ default: m.ExtractPage })));
 
 type IconName = "dashboard" | "leads" | "conversations" | "orders" | "care" | "import" | "extract" | "regions" | "audit" | "admin";
 
-type NavGroupId = "workspace" | "recruitment" | "data" | "system";
+type NavGroupId = "daily" | "admin";
 
 type NavItem = {
   to: string;
@@ -46,23 +47,21 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  { to: "/dashboard", group: "workspace", icon: "dashboard", label: { en: "Dashboard", vi: "Tổng quan" }, hint: { en: "Overview and triage", vi: "Tổng quan và sàng lọc" } },
-  { to: "/leads", group: "recruitment", icon: "leads", label: { en: "Leads", vi: "Ứng viên tiềm năng" }, hint: { en: "Inbox and workbench", vi: "Hộp tiếp nhận và xử lý hồ sơ" } },
-  { to: "/conversations", group: "recruitment", icon: "conversations", label: { en: "Conversations", vi: "Hội thoại" }, hint: { en: "Zalo and Facebook messages", vi: "Tin nhắn Zalo và Facebook" } },
-  { to: "/orders", group: "recruitment", icon: "orders", label: { en: "Orders", vi: "Đơn hàng" }, hint: { en: "Demand & order-first matching", vi: "Đơn hàng & ghép ứng viên" } },
-  { to: "/care", group: "recruitment", icon: "care", label: { en: "Care after departure", vi: "Chăm sóc sau xuất cảnh" }, hint: { en: "Contact with people abroad", vi: "Liên hệ với người lao động đã xuất cảnh" } },
-  { to: "/import", group: "data", icon: "import", label: { en: "Import", vi: "Nhập dữ liệu" }, hint: { en: "Bulk import from XLSX", vi: "Nhập hàng loạt từ XLSX" } },
-  { to: "/extract", group: "data", icon: "extract", label: { en: "Extract notes", vi: "Trích xuất ghi chú" }, hint: { en: "Operator-gated AI extraction", vi: "AI trích xuất, nhân sự duyệt" } },
-  { to: "/region-groups", group: "system", icon: "regions", label: { en: "Region groups", vi: "Nhóm khu vực" }, hint: { en: "Province groups for order exclusions", vi: "Nhóm tỉnh để loại trừ theo đơn" } },
-  { to: "/audit", group: "system", icon: "audit", label: { en: "Audit & sessions", vi: "Nhật ký & phiên" }, hint: { en: "Read-only oversight", vi: "Giám sát chỉ đọc" } },
-  { to: "/admin", group: "system", icon: "admin", label: { en: "Admin", vi: "Quản trị" }, hint: { en: "System controls", vi: "Điều khiển hệ thống" } }
+  { to: "/dashboard", group: "daily", icon: "dashboard", label: { en: "Dashboard", vi: "Tổng quan" }, hint: { en: "Overview and triage", vi: "Tổng quan và sàng lọc" } },
+  { to: "/leads", group: "daily", icon: "leads", label: { en: "Candidates", vi: "Hồ sơ ứng viên" }, hint: { en: "Inbox and workbench", vi: "Hộp tiếp nhận và xử lý hồ sơ" } },
+  { to: "/conversations", group: "daily", icon: "conversations", label: { en: "Conversations", vi: "Hội thoại" }, hint: { en: "Zalo and Facebook messages", vi: "Tin nhắn Zalo và Facebook" } },
+  { to: "/orders", group: "daily", icon: "orders", label: { en: "Orders", vi: "Đơn hàng" }, hint: { en: "Demand & order-first matching", vi: "Đơn hàng & ghép ứng viên" } },
+  { to: "/care", group: "daily", icon: "care", label: { en: "Care after departure", vi: "Chăm sóc sau xuất cảnh" }, hint: { en: "Contact with people abroad", vi: "Liên hệ với người lao động đã xuất cảnh" } },
+  { to: "/import", group: "admin", icon: "import", label: { en: "Import the basic file", vi: "Nhập file cơ bản" }, hint: { en: "Only for the file “DATA CƠ BẢN”", vi: "Chỉ dùng cho file “DATA CƠ BẢN”" } },
+  { to: "/extract", group: "admin", icon: "extract", label: { en: "Extract notes", vi: "Trích xuất ghi chú" }, hint: { en: "Operator-gated AI extraction", vi: "AI trích xuất, nhân sự duyệt" } },
+  { to: "/region-groups", group: "admin", icon: "regions", label: { en: "Region groups", vi: "Nhóm khu vực" }, hint: { en: "Province groups for order exclusions", vi: "Nhóm tỉnh để loại trừ theo đơn" } },
+  { to: "/audit", group: "admin", icon: "audit", label: { en: "Audit & sessions", vi: "Nhật ký & phiên" }, hint: { en: "Read-only oversight", vi: "Giám sát chỉ đọc" } },
+  { to: "/admin", group: "admin", icon: "admin", label: { en: "Admin", vi: "Quản trị" }, hint: { en: "System controls", vi: "Điều khiển hệ thống" } }
 ];
 
 const navGroups: Array<{ id: NavGroupId; label: { en: string; vi: string } }> = [
-  { id: "workspace", label: { en: "Workspace", vi: "Không gian làm việc" } },
-  { id: "recruitment", label: { en: "Recruitment", vi: "Tuyển dụng" } },
-  { id: "data", label: { en: "Data", vi: "Xử lý dữ liệu" } },
-  { id: "system", label: { en: "System", vi: "Quản lý hệ thống" } }
+  { id: "daily", label: { en: "Daily work", vi: "Công việc hằng ngày" } },
+  { id: "admin", label: { en: "Data and system", vi: "Dữ liệu và hệ thống" } }
 ];
 
 // The bottom bar on phones holds the four daily screens; "More" opens the full menu.
@@ -237,6 +236,7 @@ function HeaderCrumbs(props: { pathname: string }) {
 
 function titleForPath(pathname: string, copy: (value: { en: string; vi: string }) => string) {
   if (pathname.match(/^\/leads\/[^/]+\/dossier$/)) return copy({ en: "Candidate dossier", vi: "Hồ sơ ứng viên" });
+  if (pathname === "/leads/excel") return copy({ en: "Import Excel", vi: "Nhập Excel" });
   if (pathname.startsWith("/leads/")) return copy({ en: "Lead workbench", vi: "Bàn xử lý ứng viên" });
   if (pathname === "/ui-text-overrides") return copy({ en: "UI text overrides", vi: "Tùy chỉnh chữ hiển thị" });
   if (pathname === "/ui-templates") return copy({ en: "UI templates", vi: "Mẫu giao diện" });
@@ -512,6 +512,7 @@ export function AppRouter() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<RequirePermission permission="view_leads"><LazyRoute><DashboardPage /></LazyRoute></RequirePermission>} />
         <Route path="/leads" element={<RequirePermission permission="view_leads"><LazyRoute><LeadsPage /></LazyRoute></RequirePermission>} />
+        <Route path="/leads/excel" element={<RequirePermission permission="edit_leads"><LazyRoute><ExcelImportPage /></LazyRoute></RequirePermission>} />
         <Route path="/leads/:leadId/dossier" element={<RequirePermission permission="view_leads"><LazyRoute><CandidateDossierPage /></LazyRoute></RequirePermission>} />
         <Route path="/leads/:leadId" element={<RequirePermission permission="view_leads"><LazyRoute><LeadWorkbenchPage /></LazyRoute></RequirePermission>} />
         <Route path="/conversations" element={<RequirePermission permission="view_leads"><LazyRoute><ConversationsPage /></LazyRoute></RequirePermission>} />

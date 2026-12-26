@@ -83,7 +83,8 @@ const SOURCES = [
   { value: "zalo", en: "Zalo", vi: "Zalo" },
   { value: "tiktok", en: "TikTok", vi: "TikTok" },
   { value: "website", en: "Website", vi: "Website" },
-  { value: "gioi_thieu", en: "Referral", vi: "Người quen giới thiệu" }
+  { value: "gioi_thieu", en: "Referral", vi: "Người quen giới thiệu" },
+  { value: "direct", en: "Direct (office or phone)", vi: "Trực tiếp (đến văn phòng hoặc gọi điện)" }
 ];
 
 /** A name and a phone are enough. A phone the CRM already has opens that person instead. */

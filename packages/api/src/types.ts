@@ -338,6 +338,12 @@ export interface Lead {
   fullName?: string | null;
   phone?: string | null;
   source: string;
+  /** Where the person came from. Empty means the chat channel in `source`. */
+  leadSource?: LeadAcquisitionSource | "excel" | null;
+  /** The Excel row the person was created from. */
+  importDetails?: { address?: string; work?: Record<string, string> } | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
   sourceUserId?: string | null;
   region?: string | null;
   tags?: string[] | null;
@@ -391,7 +397,7 @@ export interface Lead {
 }
 
 /** Work conditions the candidate list can be narrowed to. */
-export type LeadCondition = "no_flight" | "departure_due" | "issue" | "paused" | "priority";
+export type LeadCondition = "awaiting_interview" | "no_flight" | "departure_due" | "issue" | "paused" | "priority";
 export type LeadLevel = "HOT" | "WARM" | "COLD" | "NONE";
 export type LeadSort = "newest" | "oldest" | "score";
 
@@ -421,6 +427,60 @@ export interface LeadHistoryEntry {
   closedAs?: string;
   situation?: string;
   dates?: Record<string, string | null>;
+  excel?: { sheet: string; row: number; sourceLabel?: string };
+}
+
+/** Column number by field name. */
+export type ExcelMapping = Record<string, number>;
+
+export interface ExcelSheetPreview {
+  name: string;
+  width: number;
+  totalRows: number;
+  headerRow: number;
+  /** The first rows with content. `mapping` is the guess if that row holds the headings. */
+  rows: Array<{ number: number; cells: Record<string, string>; mapping: ExcelMapping }>;
+}
+
+export interface ExcelImport {
+  id: string;
+  filename: string;
+  sheet: string;
+  status: "preview" | "applied";
+  totalRows: number;
+  readyRows: number;
+  createdRows: number;
+  expiresAt: string;
+}
+
+export interface ExcelImportRow {
+  row: number;
+  ready: boolean;
+  /** The person created, or the one who already has this phone. */
+  lead_id: string | null;
+  person: {
+    fullName: string;
+    phone: string;
+    leadSource: string;
+    sourceLabel?: string;
+    birthDate?: string;
+    birthYear?: number;
+    gender?: "male" | "female";
+    heightCm?: number;
+    weightKg?: number;
+    problems: Array<{ field: string; code: string }>;
+    notes: Array<{ field: string; code: string }>;
+  };
+}
+
+export interface DashboardIntake {
+  from: string;
+  to: string;
+  received: number;
+  hot: number;
+  awaitingInterview: number;
+  perDay: Array<{ day: string; count: number }>;
+  bySource: Array<{ source: string; count: number }>;
 }
 
 export interface LeadNote {
@@ -606,10 +666,10 @@ export interface ImportBatchRow {
   batch_id: string;
   sourceRow: number;
   mappedFields: {
-    _importAction?: "create_lead" | "enrich_existing_lead";
     fullName?: string;
     phone?: string;
-    source?: string;
+    unusablePhone?: string;
+    leadSource?: string;
     rawSourceLabel?: string;
     gender?: "male" | "female";
     birthYear?: number;
@@ -1281,7 +1341,7 @@ export interface CommitPendingFormPayload {
 }
 
 /** Allowed acquisition sources. Mirrors Lead.leadSource and CreateLeadDto.leadSource. */
-export type LeadAcquisitionSource = "facebook" | "zalo" | "tiktok" | "website" | "gioi_thieu";
+export type LeadAcquisitionSource = "facebook" | "zalo" | "tiktok" | "website" | "gioi_thieu" | "direct";
 
 /** Body for POST /leads — required source is the messaging channel (zalo/facebook). */
 export interface CreateLeadPayload {

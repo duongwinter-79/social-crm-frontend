@@ -584,7 +584,7 @@ export function LeadWorkbenchPage() {
                 {[
                   getLeadFullNameLabel(lead),
                   lead.region || copy({ en: "No region", vi: "Chưa có khu vực" }),
-                  formatChannel(lead.source),
+                  formatChannel(lead.leadSource ?? lead.source),
                   lead.phone || copy({ en: "No phone", vi: "Chưa có số điện thoại" })
                 ].filter(Boolean).join(" · ")}
               </div>

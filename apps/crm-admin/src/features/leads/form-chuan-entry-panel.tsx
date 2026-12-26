@@ -217,10 +217,12 @@ function buildSuggestions(lead: Lead, snapshot: LeadQualificationSnapshot | unde
   return {
     fullName: pick(lead.fullName, p.fullName),
     phone: pick(lead.phone),
+    dateOfBirth: showDay(pick(lead.dateOfBirth)),
+    address: pick(lead.importDetails?.address),
     birthYear: pick(m.birthYear, lead.birthYear, p.birthYear),
     gender: pick(m.gender, lead.gender, p.gender),
-    height: pick(m.height, m.heightCm, p.heightCm),
-    weight: pick(m.weight, m.weightKg, p.weightKg),
+    height: pick(m.height, m.heightCm, lead.heightCm, p.heightCm),
+    weight: pick(m.weight, m.weightKg, lead.weightKg, p.weightKg),
     experienceField: pick(m.experienceField, p.experienceField),
     desiredIndustry: pick(m.desiredIndustry, p.desiredIndustry),
     desiredSalary: pick(m.desiredSalary, p.desiredSalary)
@@ -584,6 +586,7 @@ export function FormChuanEntryPanel(props: {
   const marital = readMarital(soft.maritalStatus);
   const workRows = readWorkRows(soft.workExperience);
   const shownRows = workRows.length ? workRows : [EMPTY_WORK_ROW];
+  const [excelRow] = readWorkRows(lead.importDetails?.work ? [lead.importDetails.work] : []);
   const beenToTaiwan = soft.hasBeenToTaiwan === true ? "Đã từng" : soft.hasBeenToTaiwan === false ? "Chưa" : null;
 
   const missing = readiness.data?.requiredMissing ?? [];
@@ -717,6 +720,7 @@ export function FormChuanEntryPanel(props: {
             onChange={(e) => setBirthDate(e.target.value)}
             disabled={disabled}
           />
+          <Unverified value={suggestions.dateOfBirth} current={draft.dateOfBirth} onUse={() => setBirthDate(suggestions.dateOfBirth)} disabled={disabled} />
         </div>
         <div className={ROW_SHORT}>
           <div>
@@ -738,7 +742,10 @@ export function FormChuanEntryPanel(props: {
           <Seg label={copy({ en: "Handedness", vi: "Thuận tay" })} options={HAND_OPTIONS} value={readHand(soft.handedness)} onChange={(v) => setSoft({ handedness: v })} disabled={disabled} />
         </div>
         <div className={ROW}>
-          <Input label={copy({ en: "Address", vi: "Địa chỉ" })} value={draft.address} onChange={(e) => set("address", e.target.value)} disabled={disabled} />
+          <div>
+            <Input label={copy({ en: "Address", vi: "Địa chỉ" })} value={draft.address} onChange={(e) => set("address", e.target.value)} disabled={disabled} />
+            <Unverified value={suggestions.address} current={draft.address} onUse={() => set("address", suggestions.address)} disabled={disabled} />
+          </div>
           <Input label={copy({ en: "Region", vi: "Khu vực" })} value={draft.region} onChange={(e) => set("region", e.target.value)} disabled={disabled} />
         </div>
         <div className="max-w-sm">
@@ -1015,6 +1022,9 @@ export function FormChuanEntryPanel(props: {
             </li>
           ))}
         </ol>
+        {excelRow && !workRows.length ? (
+          <Unverified value={Object.values(excelRow).filter(Boolean).join(" · ")} current="" onUse={() => setWorkRows([excelRow])} disabled={disabled} />
+        ) : null}
         {canEdit ? (
           <Button variant="secondary" size="sm" onClick={() => setWorkRows([...shownRows, { ...EMPTY_WORK_ROW }])}>
             {copy({ en: "+ Add a job", vi: "+ Thêm dòng kinh nghiệm" })}

@@ -124,6 +124,8 @@ const enumLabels: Record<string, Copy> = {
   tiktok: { en: "TikTok", vi: "TikTok" },
   website: { en: "Website", vi: "Website" },
   gioi_thieu: { en: "Referral", vi: "Giới thiệu" },
+  direct: { en: "Direct", vi: "Trực tiếp" },
+  excel: { en: "Excel", vi: "Excel" },
   // AI confidence levels
   high: { en: "High", vi: "Cao" },
   medium: { en: "Medium", vi: "Trung bình" },

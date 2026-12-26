@@ -47,7 +47,7 @@ export const uiTextRegistry = [
     namespace: "shell",
     screen: "app-shell",
     slot: "nav",
-    defaultText: { en: "Leads", vi: "Ứng viên tiềm năng" },
+    defaultText: { en: "Candidates", vi: "Hồ sơ ứng viên" },
     maxLength: 40,
     description: "Main navigation label for leads."
   },
@@ -119,7 +119,7 @@ export const uiTextRegistry = [
     namespace: "shell",
     screen: "app-shell",
     slot: "nav",
-    defaultText: { en: "Import", vi: "Nhập dữ liệu" },
+    defaultText: { en: "Import the basic file", vi: "Nhập file cơ bản" },
     maxLength: 40,
     description: "Main navigation label for import."
   },
@@ -128,7 +128,7 @@ export const uiTextRegistry = [
     namespace: "shell",
     screen: "app-shell",
     slot: "helper",
-    defaultText: { en: "Bulk import from XLSX", vi: "Nhập hàng loạt từ XLSX" },
+    defaultText: { en: "Only for the file “DATA CƠ BẢN”", vi: "Chỉ dùng cho file “DATA CƠ BẢN”" },
     maxLength: 80,
     description: "Main navigation hint for import."
   },
@@ -509,18 +509,18 @@ export const uiTextRegistry = [
     namespace: "dashboard",
     screen: "dashboard",
     slot: "header",
-    defaultText: { en: "Today’s work queue", vi: "Hàng đợi công việc hôm nay" },
+    defaultText: { en: "Overview", vi: "Tổng quan hoạt động" },
     maxLength: 70,
     description: "Dashboard page main title."
   },
   {
-    key: "dashboard.role-queues.title",
+    key: "dashboard.start.title",
     namespace: "dashboard",
     screen: "dashboard",
     slot: "header",
-    defaultText: { en: "Role queues", vi: "Hàng đợi theo vai trò" },
+    defaultText: { en: "Start here", vi: "Bắt đầu từ đây" },
     maxLength: 60,
-    description: "Dashboard panel title for the per-role work queues."
+    description: "Dashboard panel title for the starting points of a role."
   },
   {
     key: "dashboard.application-health.title",
@@ -554,7 +554,7 @@ export const uiTextRegistry = [
     namespace: "leads",
     screen: "leads",
     slot: "header",
-    defaultText: { en: "Lead inbox", vi: "Hộp thư ứng viên" },
+    defaultText: { en: "Candidates", vi: "Hồ sơ ứng viên" },
     maxLength: 60,
     description: "Leads page main title."
   },

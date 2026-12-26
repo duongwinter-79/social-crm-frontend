@@ -31,7 +31,12 @@ import type {
   CandidateListResponse,
   CandidateRef,
   CandidateSuggestion,
+  DashboardIntake,
   DashboardStats,
+  ExcelImport,
+  ExcelImportRow,
+  ExcelMapping,
+  ExcelSheetPreview,
   DocumentChecklistSummary,
   FormStandardRegisterResponse,
   FormStandardStageResult,
@@ -110,6 +115,46 @@ function parseFilenameFromContentDisposition(header: string | undefined | null):
 export class SocialCrmApiClient extends AuthenticatedHttp {
   async getDashboardStats() {
     const response = await this.http.get<ApiEnvelope<DashboardStats> | DashboardStats>("/dashboard/stats");
+    return unwrapEnvelope(response.data);
+  }
+
+  async getDashboardIntake(days: number) {
+    const response = await this.http.get<ApiEnvelope<DashboardIntake> | DashboardIntake>("/dashboard/intake", { params: { days } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async openExcelFile(file: File) {
+    type Result = { sheets: ExcelSheetPreview[] };
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await this.http.post<ApiEnvelope<Result> | Result>("/imports/excel/open", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async previewExcelImport({ file, sheet, headerRow, mapping }: { file: File; sheet: string; headerRow: number; mapping: ExcelMapping }) {
+    const formData = new FormData();
+    formData.append("sheet", sheet);
+    formData.append("headerRow", String(headerRow));
+    formData.append("mapping", JSON.stringify(mapping));
+    formData.append("file", file);
+    const response = await this.http.post<ApiEnvelope<ExcelImport> | ExcelImport>("/imports/excel/preview", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async getExcelImport(id: string) {
+    const response = await this.http.get<ApiEnvelope<ExcelImport> | ExcelImport>(`/imports/excel/${id}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getExcelImportRows(id: string, params: { offset: number; limit: number; only?: "ready" | "problem" }) {
+    type Result = { data: ExcelImportRow[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Result> | Result>(`/imports/excel/${id}/rows`, { params });
+    return unwrapEnvelope(response.data);
+  }
+
+  async applyExcelImport(id: string) {
+    type Result = ExcelImport & { changed: number };
+    const response = await this.http.post<ApiEnvelope<Result> | Result>(`/imports/excel/${id}/apply`);
     return unwrapEnvelope(response.data);
   }
 

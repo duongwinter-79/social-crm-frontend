@@ -2,6 +2,18 @@
 
 ## 2026-12-27
 
+### Excel import, sources and dashboard
+
+Needs the backend from the same date. Deploy that first.
+
+- new button **Nhập Excel** on the candidate list, for recruiters and admins: choose a file, a sheet, the row with the headings and the columns, look at every row with its problems, then create the new people. People who are already in the CRM are never changed, and their row links to them
+- the birth date, address and work details from the file are offered on the form as "Chưa xác minh" until staff use and confirm them
+- new sources **Trực tiếp** and **Excel**. The list, the filter and the candidate page show where a person came from, not only the chat channel. "Mini App" is gone from the filter
+- the dashboard starts with the last 7 or 30 days: people received, hot, waiting for an interview, unread chats, a chart per day and **Nguồn tiếp nhận**, which always lists Zalo, Facebook, TikTok, Trực tiếp and Excel. Each number opens the matching list
+- **Bắt đầu từ đây** gives each role its first screens. It replaces the role queues, which only counted the first 12 records
+- the menu has two groups, "Công việc hằng ngày" and "Dữ liệu và hệ thống". "Ứng viên tiềm năng" is now "Hồ sơ ứng viên", and the admins' old import is "Nhập file cơ bản". A name changed in the text settings stays as it was set there
+- the old import no longer offers "Cập nhật ứng viên", because it no longer changes existing people
+
 ### Exact ages, decimals, document validity and issues
 
 Needs the backend from the same date. Deploy that first.

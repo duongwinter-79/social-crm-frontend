@@ -55,6 +55,7 @@ const ACQUISITION_SOURCES: { value: LeadAcquisitionSource; en: string; vi: strin
   { value: "tiktok", en: "TikTok", vi: "TikTok" },
   { value: "website", en: "Website", vi: "Website" },
   { value: "gioi_thieu", en: "Referral", vi: "Giới thiệu" },
+  { value: "direct", en: "Direct (office or phone)", vi: "Trực tiếp (đến văn phòng hoặc gọi điện)" },
 ];
 
 /**
