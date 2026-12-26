@@ -10,6 +10,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { getLeadDisplayName, getLeadFullNameLabel } from "@/lib/lead-display";
 import { InitialsAvatar, ScoreRing, StageTag, stageTone } from "@/components/lead-visuals";
 import { RefreshButton } from "@/components/refresh-button";
+import { QuickAddLeadDialog } from "./lead-work-dialogs";
 import { ArchivedLeadsPage, LeadViewTabs } from "./archived-leads-page";
 import "./leads-page.css";
 
@@ -67,6 +68,15 @@ const LEAD_STATUS_OPTIONS = [
 ] as const;
 
 const LEAD_SOURCE_OPTIONS = ["zalo", "facebook", "miniapp"] as const;
+const LEAD_LEVEL_OPTIONS = ["HOT", "WARM", "COLD", "NONE"] as const;
+const LEAD_CONDITIONS = {
+  no_flight: { en: "No flight yet", vi: "Chưa có lịch bay" },
+  departure_due: { en: "Departure to confirm", vi: "Đến hạn xác nhận xuất cảnh" },
+  priority: { en: "Priority handling", vi: "Ưu tiên xử lý riêng" },
+  paused: { en: "Paused", vi: "Đang tạm dừng" }
+};
+const LEAD_CONDITION_OPTIONS = ["no_flight", "departure_due", "priority", "paused"] as const;
+const LEAD_SORT_OPTIONS = ["newest", "oldest", "score"] as const;
 const LEAD_PARAM_DEFAULTS = {
   page: 1,
   pageSize: 20,
@@ -90,6 +100,9 @@ function WorkingLeadsPage() {
   const search = searchParams.get("q") ?? "";
   const status = readStringOption(searchParams, "status", LEAD_STATUS_OPTIONS);
   const source = readStringOption(searchParams, "source", LEAD_SOURCE_OPTIONS);
+  const level = readStringOption(searchParams, "level", LEAD_LEVEL_OPTIONS);
+  const condition = readStringOption(searchParams, "condition", LEAD_CONDITION_OPTIONS);
+  const sort = readStringOption(searchParams, "sort", LEAD_SORT_OPTIONS);
   const page = readPageIndex(searchParams);
   const pageSize = readNumberOption(searchParams, "pageSize", PAGE_SIZE_OPTIONS, 20) as PageSize;
   const dateFrom = searchParams.get("from") ?? "";
@@ -104,10 +117,11 @@ function WorkingLeadsPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   // Create-from-form: the Journey "new" mode now lives here as a modal.
   const [createFormOpen, setCreateFormOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   // Phones only: the secondary filters stay folded until asked for.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const navigate = useNavigate();
-  const { canManageDocuments, canExportData, isAdmin } = usePermissions();
+  const { canEditLeads, canManageDocuments, canExportData, isAdmin } = usePermissions();
   const deferredSearch = useDeferredValue(search);
   const leadReturnState = createReturnState(location, copy({ en: "Leads", vi: "Danh sách ứng viên" }));
 
@@ -131,7 +145,10 @@ function WorkingLeadsPage() {
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
     hidePlaceholderNames: hideUnnamed || undefined,
-    awaitingSignature: awaitingSignature || undefined
+    awaitingSignature: awaitingSignature || undefined,
+    level: level || undefined,
+    condition: condition || undefined,
+    sort: sort || undefined
   });
 
   // System-wide totals per stage. They ignore the filters below, and the page says so.
@@ -158,6 +175,9 @@ function WorkingLeadsPage() {
         dateTo: dateTo || undefined,
         hidePlaceholderNames: hideUnnamed || undefined,
         awaitingSignature: awaitingSignature || undefined,
+        level: level || undefined,
+        condition: condition || undefined,
+        sort: sort || undefined,
         lang
       });
       triggerBlobDownload(blob, filename);
@@ -213,8 +233,11 @@ function WorkingLeadsPage() {
         title={<UiText id="leads.inbox.title" />}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {canEditLeads ? (
+              <Button onClick={() => setQuickAddOpen(true)}>{copy({ en: "+ Add candidate", vi: "+ Thêm ứng viên" })}</Button>
+            ) : null}
             {canManageDocuments ? (
-              <Button onClick={() => setCreateFormOpen(true)}>
+              <Button variant="secondary" onClick={() => setCreateFormOpen(true)}>
                 {copy({ en: "+ Create from form", vi: "+ Tạo từ form" })}
               </Button>
             ) : null}
@@ -336,6 +359,44 @@ function WorkingLeadsPage() {
                 <option value="show">{copy({ en: "Show unidentified Zalo accounts", vi: "Hiện tài khoản Zalo chưa định danh" })}</option>
               </Select>
             </div>
+            <div className={moreFilters}>
+              <Select
+                aria-label={copy({ en: "Lead score level", vi: "Mức tiềm năng" })}
+                value={level}
+                onChange={(event) => updateLeadParams({ level: event.target.value, ...resetPageUpdate })}
+              >
+                <option value="">{copy({ en: "Any score level", vi: "Mọi mức tiềm năng" })}</option>
+                {LEAD_LEVEL_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {value === "NONE" ? copy({ en: "Not scored yet", vi: "Chưa phân loại" }) : formatEnum(value)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className={moreFilters}>
+              <Select
+                aria-label={copy({ en: "To work on", vi: "Tình trạng xử lý" })}
+                value={condition}
+                onChange={(event) => updateLeadParams({ condition: event.target.value, ...resetPageUpdate })}
+              >
+                <option value="">{copy({ en: "Any work state", vi: "Mọi tình trạng xử lý" })}</option>
+                {LEAD_CONDITION_OPTIONS.map((value) => (
+                  <option key={value} value={value}>{copy(LEAD_CONDITIONS[value])}</option>
+                ))}
+              </Select>
+            </div>
+            <div className={moreFilters}>
+              <Select
+                aria-label={copy({ en: "Sort by", vi: "Sắp xếp theo" })}
+                value={sort}
+                onChange={(event) => updateLeadParams({ sort: event.target.value, ...resetPageUpdate })}
+              >
+                <option value="">{copy({ en: "Default order", vi: "Sắp xếp mặc định" })}</option>
+                <option value="newest">{copy({ en: "Newest first", vi: "Mới nhất trước" })}</option>
+                <option value="oldest">{copy({ en: "Oldest first", vi: "Cũ nhất trước" })}</option>
+                <option value="score">{copy({ en: "Highest score first", vi: "Điểm cao nhất trước" })}</option>
+              </Select>
+            </div>
           </div>
 
           <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] text-slate-600 ${moreFilters}`}>
@@ -372,7 +433,10 @@ function WorkingLeadsPage() {
                   page: null,
                   pageSize: null,
                   hideUnnamed: null,
-                  form: null
+                  form: null,
+                  level: null,
+                  condition: null,
+                  sort: null
                 });
               }}
             >
@@ -482,6 +546,8 @@ function WorkingLeadsPage() {
                     <td className="col-status">
                       <div className="flex flex-col items-start gap-1">
                         <StageTag status={lead.status} />
+                        {lead.pausedAt ? <Badge tone="warning">{copy({ en: "Paused", vi: "Đang tạm dừng" })}</Badge> : null}
+                        {lead.priorityAt ? <Badge tone="danger">{copy({ en: "Priority", vi: "Ưu tiên" })}</Badge> : null}
                         {lead.formAwaitingSignature ? <Badge tone="warning">{copy({ en: "Exported · awaiting signature", vi: "Đã xuất form · chờ ký" })}</Badge> : null}
                       </div>
                     </td>
@@ -548,6 +614,7 @@ function WorkingLeadsPage() {
             className="border-t-0"
           />
       </DataTable>
+      {quickAddOpen ? <QuickAddLeadDialog onClose={() => setQuickAddOpen(false)} /> : null}
       {createFormOpen ? (
         <FormIntakeModal
           createMode

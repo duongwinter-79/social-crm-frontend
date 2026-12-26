@@ -20,6 +20,7 @@ import {
   useLeadAiSuggestionsQuery,
   useDismissLeadAiSuggestionMutation,
   useLeadDetailQuery,
+  useLeadPriorityMutation,
   useLeadQualificationQuery,
   useLeadTransitionsQuery,
   useProcessThreadExtractionMutation,
@@ -42,6 +43,12 @@ import {
 } from "@/templates/lead-details-layout";
 import { DossierModal } from "./dossier-modal";
 import { LeadArchiveDialog, LeadArchivedNotice } from "./lead-archive";
+import { FormVersions } from "./form-versions";
+import { LeadHistoryPanel } from "./lead-history-panel";
+import { LeadNotesPanel } from "./lead-notes-panel";
+import { LeadOrdersPanel } from "./lead-orders-panel";
+import { LeadPausedNotice, LeadWorkDialog, type LeadWorkAction } from "./lead-work-dialogs";
+import { nextStepTeam } from "./next-step-team";
 import { FormChuanEntryPanel } from "./form-chuan-entry-panel";
 import { useI18n } from "../../i18n";
 import { UiText } from "@/ui-text/ui-text";
@@ -56,6 +63,7 @@ import { useFormExtractionWatcher } from "./use-form-extraction-watcher";
 import { LeadDocumentsPanel } from "./lead-documents-panel";
 import { ApplicationPhasePanel } from "@/features/journey/application-phase-panel";
 import { FormIntakeModal } from "@/features/journey/form-intake-modal";
+import { pickPlacement } from "@/features/milestones/milestones";
 import { PlacementProgress } from "@/features/milestones/placement-progress";
 
 function ArrowLeftIcon() {
@@ -123,11 +131,12 @@ export function LeadWorkbenchPage() {
   const qualificationQuery = useLeadQualificationQuery(leadId);
   const suggestionsQuery = useLeadAiSuggestionsQuery(leadId);
   // Journey-merge data: application and staged form power the Ứng tuyển section.
-  const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 1, leadId: leadId || undefined }, { enabled: Boolean(leadId) });
+  const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 50, leadId }, { enabled: Boolean(leadId) });
   const formQuery = useFormStandardRegisterQuery(leadId ? { offset: 0, limit: 1, leadId } : undefined, { enabled: Boolean(leadId) });
   const updateLead = useUpdateLeadMutation();
   const transitionLead = useTransitionLeadMutation();
   const restoreLead = useRestoreLeadMutation();
+  const priority = useLeadPriorityMutation();
   const qualificationMutation = useUpdateLeadQualificationMutation(leadId);
   const dismissSuggestion = useDismissLeadAiSuggestionMutation(leadId);
   const aiMutation = useAiQueryMutation();
@@ -151,6 +160,7 @@ export function LeadWorkbenchPage() {
   const [aiVisible, setAiVisible] = useState(false);
   const [dossierOpen, setDossierOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [workAction, setWorkAction] = useState<LeadWorkAction | null>(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [qualificationForm, setQualificationForm] = useState({
     birthYear: "",
@@ -218,7 +228,6 @@ export function LeadWorkbenchPage() {
 
   const lead = leadQuery.data;
   const candidate = candidateQuery.data;
-  const application = applicationsQuery.data?.data?.[0] ?? null;
   const form = formQuery.data?.data?.[0] ?? null;
   // Standard-form gate summary for the dossier panel: the form must be
   // uploaded and verified before the lead can advance to matching.
@@ -382,6 +391,7 @@ export function LeadWorkbenchPage() {
             {copy({ en: "Open dossier", vi: "Mở hồ sơ" })}
           </Button>
         </div>
+        {form?.hasFile ? <FormVersions documentId={form.documentId} /> : null}
       </Panel>
     ),
     documents: <LeadDocumentsPanel leadId={leadId} />,
@@ -402,6 +412,9 @@ export function LeadWorkbenchPage() {
       </Panel>
     ),
     trainingFinance: <PlacementProgress leadId={leadId} />,
+    orderInterest: <LeadOrdersPanel leadId={leadId} />,
+    consultingNotes: <LeadNotesPanel leadId={leadId} />,
+    workHistory: <LeadHistoryPanel leadId={leadId} />,
     summary: (
       <Panel title={<UiText id="lead.workbench.summary.title" />} subtitle={<UiText id="lead.workbench.summary.subtitle" />}>
         <DescriptionList
@@ -522,6 +535,8 @@ export function LeadWorkbenchPage() {
     (status) => status !== transitionsQuery.data?.previous && status !== "disqualified" && !status.toLowerCase().includes("failed")
   );
 
+  const team = nextStepTeam(lead.status, pickPlacement(applicationsQuery.data?.data ?? []));
+
   return (
     <div className="space-y-4">
       <ReturnNavigation
@@ -539,7 +554,11 @@ export function LeadWorkbenchPage() {
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <h1 className="text-xl font-bold leading-tight text-slate-900">{getLeadDisplayName(lead)}</h1>
                 <StageTag status={lead.status} />
+                {lead.priorityAt ? <Badge tone="danger">{copy({ en: "Priority", vi: "Ưu tiên xử lý riêng" })}</Badge> : null}
               </div>
+              {lead.priorityReason ? (
+                <div className="mt-1 break-words text-sm text-slate-700">{copy({ en: "Why priority: ", vi: "Lý do ưu tiên: " })}{lead.priorityReason}</div>
+              ) : null}
               <div className="mt-1 text-sm text-slate-500">
                 {[
                   getLeadFullNameLabel(lead),
@@ -596,7 +615,9 @@ export function LeadWorkbenchPage() {
 
       {lead.archivedAt ? <LeadArchivedNotice lead={lead} onRestore={() => setArchiveOpen(true)} /> : null}
 
-      {!lead.archivedAt && (canTransitionLeadStatus || (transitionsQuery.data?.blocked ?? []).length) ? (
+      {lead.pausedAt && !lead.archivedAt ? <LeadPausedNotice lead={lead} onResume={() => setWorkAction("resume")} /> : null}
+
+      {!lead.archivedAt && !lead.pausedAt && (canTransitionLeadStatus || (transitionsQuery.data?.blocked ?? []).length) ? (
       <section className="rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-3" data-crm-component="lead-next-step">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
@@ -608,6 +629,11 @@ export function LeadWorkbenchPage() {
                 ? copy({ en: `Move to ${formatLeadStatus(nextStatus)}`, vi: `Đưa hồ sơ sang bước ${formatLeadStatus(nextStatus)}` })
                 : copy({ en: "No forward step is available from here", vi: "Hồ sơ hiện chưa có bước tiếp theo" })}
             </div>
+            {nextStatus && team ? (
+              <div className="mt-0.5 text-sm text-slate-600">
+                {copy({ en: "Responsible: ", vi: "Bộ phận phụ trách: " })}<span className="font-semibold text-slate-800">{copy(team)}</span>
+              </div>
+            ) : null}
             {nextStatus === "departed" ? (
               <div className="mt-0.5 text-sm text-slate-600">
                 {copy({ en: "Both are in the Flight section of this page.", vi: "Cả hai việc này nằm ở phần Lịch bay của trang này." })}
@@ -676,16 +702,29 @@ export function LeadWorkbenchPage() {
       </section>
       ) : null}
 
-      {isAdmin && !lead.archivedAt ? (
+      {(isAdmin || canEditLeads || canTransitionLeadStatus) && !lead.archivedAt ? (
         <details>
           <summary className="w-fit cursor-pointer rounded-lg px-1 text-sm font-semibold text-slate-700">{copy({ en: "Lead actions", vi: "Thao tác hồ sơ" })}</summary>
-          <div className="mt-2">
-            <Button variant="secondary" size="sm" onClick={() => setArchiveOpen(true)}>{copy({ en: "Archive lead", vi: "Lưu trữ hồ sơ" })}</Button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {canTransitionLeadStatus && !lead.pausedAt ? (
+              <Button variant="secondary" size="sm" onClick={() => setWorkAction("pause")}>{copy({ en: "Pause", vi: "Tạm dừng hồ sơ" })}</Button>
+            ) : null}
+            {canEditLeads ? (
+              <Button variant="secondary" size="sm" onClick={() => setWorkAction("priority")}>
+                {lead.priorityAt ? copy({ en: "Change priority reason", vi: "Sửa lý do ưu tiên" }) : copy({ en: "Priority handling", vi: "Ưu tiên xử lý riêng" })}
+              </Button>
+            ) : null}
+            {canEditLeads && lead.priorityAt ? (
+              <Button variant="secondary" size="sm" disabled={priority.isPending} onClick={() => priority.mutate({ id: leadId, reason: null })}>
+                {copy({ en: "Remove priority", vi: "Bỏ ưu tiên riêng" })}
+              </Button>
+            ) : null}
+            {isAdmin ? <Button variant="secondary" size="sm" onClick={() => setArchiveOpen(true)}>{copy({ en: "Archive lead", vi: "Lưu trữ hồ sơ" })}</Button> : null}
           </div>
         </details>
       ) : null}
 
-      {disqualifyDraft !== null && !lead.archivedAt ? (
+      {disqualifyDraft !== null && !lead.archivedAt && !lead.pausedAt ? (
         <InfoStrip className="border-rose-300 bg-rose-50 text-rose-900">
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-2">
@@ -827,6 +866,7 @@ export function LeadWorkbenchPage() {
         }))}
       />
 
+      {workAction ? <LeadWorkDialog lead={lead} action={workAction} onClose={() => setWorkAction(null)} /> : null}
       {archiveOpen ? <LeadArchiveDialog lead={lead} onClose={() => setArchiveOpen(false)} /> : null}
       {dossierOpen ? (
         <DossierModal

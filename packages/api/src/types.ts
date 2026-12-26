@@ -370,6 +370,14 @@ export interface Lead {
   archivedNote?: string | null;
   /** The main lead, when this one is archived as a duplicate. */
   archivedDuplicateOfId?: string | null;
+  // Paused: the step stays, but nothing about the person can move until resumed.
+  pausedAt?: string | null;
+  pausedBy?: string | null;
+  pausedReason?: string | null;
+  // Priority handling. Never part of the lead score.
+  priorityAt?: string | null;
+  priorityBy?: string | null;
+  priorityReason?: string | null;
   verifiedKeys?: string[] | null;
   /** Last FORM CHUẨN export (ISO). */
   formExportedAt?: string | null;
@@ -378,6 +386,59 @@ export interface Lead {
   createdAt?: string;
   updatedAt?: string;
   threads?: Thread[];
+}
+
+/** Work conditions the candidate list can be narrowed to. */
+export type LeadCondition = "no_flight" | "departure_due" | "paused" | "priority";
+export type LeadLevel = "HOT" | "WARM" | "COLD" | "NONE";
+export type LeadSort = "newest" | "oldest" | "score";
+
+export interface LeadWorkFilter {
+  level?: LeadLevel;
+  condition?: LeadCondition;
+  sort?: LeadSort;
+}
+
+export interface LeadHistoryEntry {
+  id: string;
+  at: string;
+  actor: string;
+  /** Done by the CRM itself. */
+  system: boolean;
+  action: string;
+  reason?: string;
+  from?: string;
+  to?: string;
+  /** Names of the changed fields, never their values. */
+  fields?: string[];
+  docType?: string;
+  orderId?: string;
+  orderName?: string;
+  closedAs?: string;
+  situation?: string;
+  dates?: Record<string, string | null>;
+}
+
+export interface LeadNote {
+  id: string;
+  text: string;
+  authorUsername: string;
+  createdAt: string;
+}
+
+export interface SavedOrder {
+  order_id: string;
+  createdAt: string;
+  order?: Order;
+}
+
+export interface DocumentVersion {
+  id: string;
+  versionNumber: number;
+  status: string;
+  uploadedBy: string | null;
+  createdAt: string;
+  current: boolean;
 }
 
 export interface ThreadSummary extends Thread {
@@ -692,6 +753,14 @@ export interface OrderDetailFields {
   maritalStatusRequired?: OrderMaritalStatusRequired | null;
   selectionMethod?: string | null;
   expectedDeparture?: string | null;
+  contractLength?: string | null;
+  allowances?: string | null;
+  deductions?: string | null;
+  /** What the worker is expected to pay, and what it covers. */
+  expectedCost?: string | null;
+  feeItems?: string | null;
+  /** Who to contact about this order. */
+  liaison?: string | null;
   excludedCandidateRegions?: string[] | null;
 }
 

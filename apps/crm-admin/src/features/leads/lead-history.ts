@@ -1,0 +1,76 @@
+import type { LeadHistoryEntry } from "@social-crm/api";
+import { CLOSING_LABELS } from "../applications/application-logic";
+import { formatDay } from "../milestones/milestones";
+
+type Copy = { en: string; vi: string };
+
+const ACTIONS: Record<string, Copy> = {
+  "lead.create": { en: "Record created", vi: "Tạo hồ sơ" },
+  "lead.update": { en: "Contact details edited", vi: "Sửa thông tin liên hệ" },
+  "lead.dossier.update": { en: "Form edited", vi: "Sửa thông tin trong Form" },
+  "lead.qualification_update": { en: "Form details confirmed", vi: "Xác nhận thông tin trong Form" },
+  "lead.form_standard.export": { en: "Form exported", vi: "Xuất FORM CHUẨN" },
+  "lead.status_change": { en: "Step changed", vi: "Chuyển trạng thái" },
+  "lead.status_advance": { en: "Step changed", vi: "Chuyển trạng thái" },
+  "lead.disqualify": { en: "Disqualified", vi: "Loại ứng viên" },
+  "lead.restore": { en: "Restored after disqualification", vi: "Khôi phục ứng viên đã loại" },
+  "lead.archive": { en: "Archived", vi: "Lưu trữ hồ sơ" },
+  "lead.unarchive": { en: "Brought back from the archive", vi: "Khôi phục hồ sơ đã lưu trữ" },
+  "lead.pause": { en: "Paused", vi: "Tạm dừng hồ sơ" },
+  "lead.resume": { en: "Continued", vi: "Tiếp tục xử lý" },
+  "lead.priority_set": { en: "Marked as priority", vi: "Ưu tiên xử lý riêng" },
+  "lead.priority_remove": { en: "Priority removed", vi: "Bỏ ưu tiên riêng" },
+  "lead.note_add": { en: "Consulting note added", vi: "Thêm ghi chú tư vấn" },
+  "lead.order_save": { en: "Order of interest saved", vi: "Lưu đơn quan tâm" },
+  "lead.order_forget": { en: "Order of interest removed", vi: "Bỏ khỏi đơn quan tâm" },
+  "lead.tag_add": { en: "Tag added", vi: "Gắn nhãn" },
+  "application.create": { en: "Nominated", vi: "Tiến cử vào đơn hàng" },
+  "application.update": { en: "Application updated", vi: "Cập nhật ứng tuyển" },
+  "application.close": { en: "Application closed", vi: "Đóng ứng tuyển" },
+  "application.situation": { en: "Interview situation recorded", vi: "Ghi nhận tình huống phỏng vấn" },
+  "application.contract_visa": { en: "Contract and visa saved", vi: "Lưu hợp đồng và visa" },
+  "application.flight": { en: "Flight saved", vi: "Lưu lịch bay" },
+  "application.confirm_departure": { en: "Departure confirmed", vi: "Xác nhận đã xuất cảnh" },
+  "application.delete": { en: "Application record deleted", vi: "Xóa bản ghi ứng tuyển" },
+  "document.form_standard.commit": { en: "Form file saved", vi: "Lưu file Form" },
+  "document.form_standard.unlink": { en: "Form file removed", vi: "Gỡ file Form" },
+  "document.lead.upload": { en: "Document uploaded", vi: "Tải giấy tờ lên" },
+  "document.lead.delete": { en: "Document deleted", vi: "Xóa giấy tờ" },
+  "document.update": { en: "Document updated", vi: "Cập nhật giấy tờ" },
+  "document.verify": { en: "Document checked", vi: "Kiểm tra giấy tờ" },
+  "training_finance.update": { en: "Costs updated", vi: "Cập nhật chi phí" },
+  "training_finance.delete": { en: "Cost record deleted", vi: "Xóa bản ghi chi phí" }
+};
+
+const DATES: Record<string, Copy> = {
+  interviewDate: { en: "Interview", vi: "Phỏng vấn" },
+  contractDate: { en: "Contract", vi: "Hợp đồng" },
+  visaDate: { en: "Visa", vi: "Visa" },
+  flightDate: { en: "Flight", vi: "Lịch bay" },
+  departedOn: { en: "Departure", vi: "Xuất cảnh" }
+};
+
+/** What happened. Something the screen does not know yet is still shown. */
+export const historyTitle = (entry: Pick<LeadHistoryEntry, "action">): Copy => ACTIONS[entry.action] ?? { en: "Record updated", vi: "Cập nhật hồ sơ" };
+
+export function historyDetails(
+  entry: LeadHistoryEntry,
+  { copy, formatStatus, formatDocumentType, formatFieldLabel }: {
+    copy: (value: Copy) => string;
+    formatStatus: (value: string) => string;
+    formatDocumentType: (value: string) => string;
+    formatFieldLabel: (key: string) => string;
+  }
+): string[] {
+  const details: string[] = [];
+  if (entry.orderName) details.push(copy({ en: `Order ${entry.orderName}`, vi: `Đơn ${entry.orderName}` }));
+  if (entry.docType) details.push(formatDocumentType(entry.docType));
+  if (entry.closedAs) details.push(copy(CLOSING_LABELS[entry.closedAs as keyof typeof CLOSING_LABELS] ?? { en: entry.closedAs, vi: entry.closedAs }));
+  else if (entry.to) details.push(entry.from ? `${formatStatus(entry.from)} → ${formatStatus(entry.to)}` : formatStatus(entry.to));
+  if (entry.situation) details.push(entry.situation === "no_show" ? copy({ en: "Missed the interview", vi: "Vắng phỏng vấn" }) : copy({ en: "Interview postponed", vi: "Hoãn phỏng vấn" }));
+  for (const [key, day] of Object.entries(entry.dates ?? {})) {
+    if (DATES[key]) details.push(`${copy(DATES[key])}: ${day ? formatDay(day) : copy({ en: "removed", vi: "đã xóa" })}`);
+  }
+  if (entry.fields?.length) details.push(entry.fields.map(formatFieldLabel).join(", "));
+  return details;
+}

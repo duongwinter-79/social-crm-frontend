@@ -2,6 +2,20 @@
 
 ## 2026-12-27
 
+### Daily work on candidates and orders
+
+Needs the backend from the same date. Deploy that first.
+
+- **+ Thêm ứng viên** adds a person with a name, a phone and a source. If the phone is already in the CRM, it offers to open that record
+- the candidate list can be filtered by score level, "Chưa có lịch bay", "Đến hạn xác nhận xuất cảnh", "Ưu tiên xử lý riêng" and "Đang tạm dừng", and sorted by newest, oldest or score. The CSV export follows
+- on a candidate, **Tạm dừng hồ sơ**, **Tiếp tục xử lý** and **Ưu tiên xử lý riêng** ask for a reason. A paused record shows why and hides the steps
+- the next step names the team responsible for it
+- new sections on a candidate: **Ghi chú tư vấn**, **Lịch sử xử lý** and **Đơn quan tâm và đơn gợi ý**. They can be moved or hidden in a template like the others. A template saved before shows them at the end of their tab
+- **Các bản Form đã xác nhận** opens earlier confirmed versions of the form
+- the order list can be searched, without accents too, and filtered by recruitment status, region and gender
+- an order has contract length, allowances, deductions, expected cost, what it covers and a contact person
+- the reason a candidate does not fit an order is shown in Vietnamese in the order list
+
 ### Ending an application and applying again
 
 Needs the backend from the same date. Deploy that first.

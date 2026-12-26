@@ -135,6 +135,12 @@ type OrderFormState = {
   maritalStatusRequired: "" | OrderMaritalStatusRequired;
   selectionMethod: string;
   expectedDeparture: string;
+  contractLength: string;
+  allowances: string;
+  deductions: string;
+  expectedCost: string;
+  feeItems: string;
+  liaison: string;
   /** Comma-separated in the UI; split/joined to/from string[] on the wire. */
   excludedCandidateRegions: string;
 };
@@ -168,6 +174,12 @@ const emptyOrderForm: OrderFormState = {
   maritalStatusRequired: "",
   selectionMethod: "",
   expectedDeparture: "",
+  contractLength: "",
+  allowances: "",
+  deductions: "",
+  expectedCost: "",
+  feeItems: "",
+  liaison: "",
   excludedCandidateRegions: "",
 };
 
@@ -458,6 +470,7 @@ export function OrderDetailPage() {
           <FieldGroup className="mt-2" columns={3}>
             <Input label={copy({ en: "Agent / broker", vi: "Môi giới" })} value={form.agentName} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, agentName: e.target.value }))} />
             <Input label={copy({ en: "Date received", vi: "Ngày nhận đơn" })} type="date" value={form.dateReceived} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, dateReceived: e.target.value }))} />
+            <Input label={copy({ en: "Contact for this order", vi: "Người liên hệ phụ trách đơn" })} maxLength={255} value={form.liaison} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, liaison: e.target.value }))} />
             <Input label={copy({ en: "Quantity", vi: "Số lượng" })} type="number" min={0} value={form.quantity} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, quantity: e.target.value }))} />
           </FieldGroup>
 
@@ -482,6 +495,17 @@ export function OrderDetailPage() {
           <FieldGroup className="mt-2" columns={2}>
             <Input label={copy({ en: "Housing / meals", vi: "Ăn ở" })} value={form.housingMealsInfo} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, housingMealsInfo: e.target.value }))} />
             <Input label={copy({ en: "Overtime", vi: "Tăng ca" })} value={form.overtimeInfo} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, overtimeInfo: e.target.value }))} />
+            <Input label={copy({ en: "Contract length", vi: "Thời hạn hợp đồng" })} maxLength={255} value={form.contractLength} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, contractLength: e.target.value }))} />
+            <Input label={copy({ en: "Allowances", vi: "Phụ cấp" })} maxLength={2000} value={form.allowances} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, allowances: e.target.value }))} />
+            <Input label={copy({ en: "Deductions", vi: "Các khoản khấu trừ" })} maxLength={2000} value={form.deductions} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, deductions: e.target.value }))} />
+          </FieldGroup>
+
+          <h3 className="mt-5 border-t border-slate-200 pt-4 text-[15px] font-bold text-slate-900">
+            {copy({ en: "Cost to the worker", vi: "Chi phí người lao động" })}
+          </h3>
+          <FieldGroup className="mt-2" columns={2}>
+            <Input label={copy({ en: "Expected cost", vi: "Chi phí dự kiến" })} maxLength={255} value={form.expectedCost} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, expectedCost: e.target.value }))} />
+            <Input label={copy({ en: "What it covers", vi: "Các khoản phí gồm" })} maxLength={2000} value={form.feeItems} disabled={!canManageOrders} onChange={(e) => setForm((s) => ({ ...s, feeItems: e.target.value }))} />
           </FieldGroup>
 
           <h3 className="mt-5 border-t border-slate-200 pt-4 text-[15px] font-bold text-slate-900">
@@ -789,6 +813,12 @@ function orderToForm(order: Order): OrderFormState {
     maritalStatusRequired: order.maritalStatusRequired ?? "",
     selectionMethod: order.selectionMethod ?? "",
     expectedDeparture: order.expectedDeparture ?? "",
+    contractLength: order.contractLength ?? "",
+    allowances: order.allowances ?? "",
+    deductions: order.deductions ?? "",
+    expectedCost: order.expectedCost ?? "",
+    feeItems: order.feeItems ?? "",
+    liaison: order.liaison ?? "",
     excludedCandidateRegions: (order.excludedCandidateRegions ?? []).join(", "),
   };
 }
@@ -829,6 +859,12 @@ function buildOrderPayload(form: OrderFormState): OrderMutationPayload {
     maritalStatusRequired: (form.maritalStatusRequired as OrderMaritalStatusRequired) || null,
     selectionMethod: optionalText(form.selectionMethod),
     expectedDeparture: optionalText(form.expectedDeparture),
+    contractLength: optionalText(form.contractLength),
+    allowances: optionalText(form.allowances),
+    deductions: optionalText(form.deductions),
+    expectedCost: optionalText(form.expectedCost),
+    feeItems: optionalText(form.feeItems),
+    liaison: optionalText(form.liaison),
     excludedCandidateRegions: parseOptionalStringList(form.excludedCandidateRegions),
   };
 }

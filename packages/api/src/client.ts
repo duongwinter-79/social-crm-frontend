@@ -50,6 +50,11 @@ import type {
   ImportRowDedupStatus,
   Lead,
   LeadArchiveReason,
+  LeadHistoryEntry,
+  LeadNote,
+  LeadWorkFilter,
+  SavedOrder,
+  DocumentVersion,
   LeadQualificationSnapshot,
   LeadTriageEvaluation,
   LeadListResponse,
@@ -239,7 +244,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     awaitingSignature?: boolean;
     archived?: boolean;
     archivedReason?: string;
-  }) {
+  } & LeadWorkFilter) {
     const response = await this.http.get<ApiEnvelope<LeadListResponse> | LeadListResponse>("/leads", { params });
     return unwrapEnvelope(response.data);
   }
@@ -249,7 +254,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
    * the server-suggested filename (from Content-Disposition) so the caller
    * can trigger a browser download.
    */
-  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; hidePlaceholderNames?: boolean; awaitingSignature?: boolean; lang?: "vi" | "en" } = {}) {
+  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; hidePlaceholderNames?: boolean; awaitingSignature?: boolean; lang?: "vi" | "en" } & LeadWorkFilter = {}) {
     const response = await this.http.get<Blob>("/leads/export.csv", {
       params: { lang: params.lang ?? "vi", ...params },
       responseType: "blob"
@@ -558,6 +563,64 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
       orderId
     });
     return unwrapEnvelope(response.data);
+  }
+
+  /** Adds a person with a name and a phone. A phone already in use returns that person. */
+  async quickAddLead(payload: { fullName: string; phone: string; leadSource: string }) {
+    type Result = { id: string; existed: boolean; archived: boolean };
+    const response = await this.http.post<ApiEnvelope<Result> | Result>("/leads/quick-add", payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getLeadHistory(leadId: string, params: { offset: number; limit: number }) {
+    type Result = { data: LeadHistoryEntry[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Result> | Result>(`/leads/${leadId}/history`, { params });
+    return unwrapEnvelope(response.data);
+  }
+
+  async pauseLead(leadId: string, action: "pause" | "resume", reason: string) {
+    await this.http.post(`/leads/${leadId}/${action}`, { reason });
+  }
+
+  /** `null` removes the priority mark. */
+  async prioritizeLead(leadId: string, reason: string | null) {
+    if (reason === null) await this.http.delete(`/leads/${leadId}/priority`);
+    else await this.http.put(`/leads/${leadId}/priority`, { reason });
+  }
+
+  async listLeadNotes(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<LeadNote[]> | LeadNote[]>(`/leads/${leadId}/notes`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async addLeadNote(leadId: string, payload: { requestId: string; text: string }) {
+    const response = await this.http.post<ApiEnvelope<LeadNote[]> | LeadNote[]>(`/leads/${leadId}/notes`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listSavedOrders(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<SavedOrder[]> | SavedOrder[]>(`/leads/${leadId}/saved-orders`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async setSavedOrder(leadId: string, orderId: string, saved: boolean) {
+    const response = await this.http.request<ApiEnvelope<SavedOrder[]> | SavedOrder[]>({ method: saved ? "put" : "delete", url: `/leads/${leadId}/saved-orders/${orderId}` });
+    return unwrapEnvelope(response.data);
+  }
+
+  async listDocumentVersions(documentId: string) {
+    const response = await this.http.get<ApiEnvelope<DocumentVersion[]> | DocumentVersion[]>(`/documents/${documentId}/versions`);
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Like getDocumentUrl, for one saved version. */
+  async getDocumentVersionUrl(documentId: string, versionId: string): Promise<{ url: string; isObjectUrl: boolean }> {
+    const base = `/documents/${documentId}/versions/${versionId}`;
+    const result = await this.http.get<ApiEnvelope<{ url: string | null }> | { url: string | null }>(`${base}/download-url`);
+    const { url } = unwrapEnvelope(result.data);
+    if (url) return { url, isObjectUrl: false };
+    const response = await this.http.get<Blob>(`${base}/file`, { responseType: "blob" });
+    return { url: window.URL.createObjectURL(response.data), isObjectUrl: true };
   }
 
   async suggestOrders(candidateId: string) {

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -218,7 +218,7 @@ export function useLeadsQuery(params: {
   awaitingSignature?: boolean;
   archived?: boolean;
   archivedReason?: string;
-}) {
+} & LeadWorkFilter) {
   return useQuery({
     queryKey: ["leads", params],
     queryFn: () => apiClient.listLeads(params),
@@ -649,6 +649,83 @@ export function useRestoreLeadMutation() {
       queryClient.invalidateQueries({ queryKey: ["lead", lead.id, "transitions"] });
     },
     meta: { successMessage: { en: "Lead restored", vi: "Đã khôi phục ứng viên" } }
+  });
+}
+
+export function useQuickAddLeadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { fullName: string; phone: string; leadSource: string }) => apiClient.quickAddLead(payload),
+    onSuccess: ({ existed }) => {
+      if (existed) return;
+      for (const key of ["leads", "pipeline", "dashboard"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  });
+}
+
+export function useLeadHistoryQuery(leadId: string, limit: number) {
+  return useQuery({
+    queryKey: ["lead", leadId, "history", limit],
+    queryFn: () => apiClient.getLeadHistory(leadId, { offset: 0, limit }),
+    enabled: Boolean(leadId),
+    placeholderData: (previous, query) => (query?.queryKey[1] === leadId ? previous : undefined)
+  });
+}
+
+function useLeadWorkMutation<T>(run: (variables: T) => Promise<unknown>, successMessage: { en: string; vi: string }) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    // Also after a refusal: the usual reason is that someone else did it first.
+    onSettled: () => {
+      for (const key of ["lead", "leads", "pipeline", "dashboard", "departure-check"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    },
+    meta: { successMessage }
+  });
+}
+
+export function useLeadPauseMutation() {
+  return useLeadWorkMutation(
+    ({ id, action, reason }: { id: string; action: "pause" | "resume"; reason: string }) => apiClient.pauseLead(id, action, reason),
+    { en: "Record updated", vi: "Đã cập nhật hồ sơ" }
+  );
+}
+
+/** A `null` reason removes the mark. */
+export function useLeadPriorityMutation() {
+  return useLeadWorkMutation(
+    ({ id, reason }: { id: string; reason: string | null }) => apiClient.prioritizeLead(id, reason),
+    { en: "Priority saved", vi: "Đã lưu mức ưu tiên" }
+  );
+}
+
+export function useLeadNotesQuery(leadId: string) {
+  return useQuery({ queryKey: ["lead", leadId, "notes"], queryFn: () => apiClient.listLeadNotes(leadId), enabled: Boolean(leadId) });
+}
+
+export function useAddLeadNoteMutation(leadId: string) {
+  return useLeadWorkMutation(
+    (payload: { requestId: string; text: string }) => apiClient.addLeadNote(leadId, payload),
+    { en: "Note saved", vi: "Đã lưu ghi chú" }
+  );
+}
+
+export function useSavedOrdersQuery(leadId: string) {
+  return useQuery({ queryKey: ["lead", leadId, "saved-orders"], queryFn: () => apiClient.listSavedOrders(leadId), enabled: Boolean(leadId) });
+}
+
+export function useSaveOrderMutation(leadId: string) {
+  return useLeadWorkMutation(
+    ({ orderId, saved }: { orderId: string; saved: boolean }) => apiClient.setSavedOrder(leadId, orderId, saved),
+    { en: "Orders of interest updated", vi: "Đã cập nhật đơn quan tâm" }
+  );
+}
+
+export function useDocumentVersionsQuery(documentId?: string) {
+  return useQuery({
+    queryKey: ["document", documentId, "versions"],
+    queryFn: () => apiClient.listDocumentVersions(documentId as string),
+    enabled: Boolean(documentId)
   });
 }
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Button, DataTable, EmptyState, PaginationFooter, SectionHeader } from "@social-crm/ui";
+import { Badge, Button, DataTable, EmptyState, Input, PaginationFooter, SectionHeader, Select } from "@social-crm/ui";
 import {
   apiClient,
   triggerBlobDownload,
@@ -15,6 +15,8 @@ import {
 } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";
+import { matchReason } from "../applications/match-reason";
+import { EMPTY_ORDER_FILTER, filterOrders, orderRegions, type OrderFilter } from "./order-filter";
 import { OrderProgressSummary } from "./order-progress";
 import { JourneyWorkbenchModal } from "@/features/journey/journey-workbench-modal";
 
@@ -33,7 +35,14 @@ export function OrdersPage() {
   const [linkTarget, setLinkTarget] = useState<LinkTarget | null>(null);
 
   const orders = ordersQuery.data ?? [];
-  const visibleOrders = orders.slice(page * ORDER_PAGE_SIZE, (page + 1) * ORDER_PAGE_SIZE);
+  const [filter, setFilter] = useState<OrderFilter>(EMPTY_ORDER_FILTER);
+  const changeFilter = (patch: Partial<OrderFilter>) => {
+    setFilter((current) => ({ ...current, ...patch }));
+    setPage(0);
+  };
+  const filtering = Object.values(filter).some(Boolean);
+  const found = useMemo(() => filterOrders(orders, filter), [orders, filter]);
+  const visibleOrders = found.slice(page * ORDER_PAGE_SIZE, (page + 1) * ORDER_PAGE_SIZE);
   const activeLeadPool = leadsQuery.data?.data.filter((lead) => ["qualified", "matching", "matched"].includes(lead.status)).length ?? 0;
 
   const stats = useMemo(() => {
@@ -96,7 +105,39 @@ export function OrdersPage() {
         ))}
       </dl>
 
-      {visibleOrders.length ? (
+      {orders.length ? (
+        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
+          <Input
+            aria-label={copy({ en: "Search orders", vi: "Tìm đơn hàng" })}
+            placeholder={copy({ en: "Name, factory, industry, agent…", vi: "Tên đơn, nhà máy, ngành, môi giới…" })}
+            value={filter.search}
+            onChange={(event) => changeFilter({ search: event.target.value })}
+          />
+          <Select aria-label={copy({ en: "Recruitment status", vi: "Trạng thái tuyển" })} value={filter.status} onChange={(event) => changeFilter({ status: event.target.value })}>
+            <option value="">{copy({ en: "Any recruitment status", vi: "Mọi trạng thái tuyển" })}</option>
+            <option value="recruiting">{copy({ en: "Recruiting", vi: "Đang tuyển" })}</option>
+            <option value="recruitment_complete">{copy({ en: "Recruitment complete", vi: "Đã tuyển xong" })}</option>
+            <option value="cancelled">{copy({ en: "Cancelled", vi: "Đã hủy" })}</option>
+          </Select>
+          <Select aria-label={copy({ en: "Region", vi: "Khu vực" })} value={filter.region} onChange={(event) => changeFilter({ region: event.target.value })}>
+            <option value="">{copy({ en: "Any region", vi: "Mọi khu vực" })}</option>
+            {orderRegions(orders).map((region) => <option key={region} value={region}>{region}</option>)}
+          </Select>
+          <Select aria-label={copy({ en: "Gender", vi: "Giới tính" })} value={filter.gender} onChange={(event) => changeFilter({ gender: event.target.value })}>
+            <option value="">{copy({ en: "Any gender", vi: "Mọi giới tính" })}</option>
+            <option value="male">{copy({ en: "Open to men", vi: "Nhận nam" })}</option>
+            <option value="female">{copy({ en: "Open to women", vi: "Nhận nữ" })}</option>
+          </Select>
+          {filtering ? <Button variant="ghost" onClick={() => changeFilter(EMPTY_ORDER_FILTER)}>{copy({ en: "Clear filters", vi: "Xóa bộ lọc" })}</Button> : null}
+        </div>
+      ) : null}
+
+      {filtering && !found.length ? (
+        <EmptyState
+          title={copy({ en: "No order matches", vi: "Không có đơn hàng phù hợp" })}
+          description={copy({ en: "Change or clear the filters above.", vi: "Hãy đổi hoặc xóa bộ lọc ở trên." })}
+        />
+      ) : visibleOrders.length ? (
         <DataTable>
           <table className="orders-table w-full text-left text-sm">
             <thead className="bg-slate-100/70 text-[13.5px] font-semibold text-slate-600">
@@ -126,7 +167,7 @@ export function OrdersPage() {
           <PaginationFooter
             page={page}
             pageSize={ORDER_PAGE_SIZE}
-            total={orders.length}
+            total={found.length}
             isFetching={ordersQuery.isFetching}
             itemLabel={copy({ en: "orders", vi: "đơn hàng" })}
             pageLabel={copy({ en: "Page", vi: "Trang" })}
@@ -344,7 +385,7 @@ function SuggestedCandidateCard(props: {
           <div className="mt-1 text-xs text-slate-500">{candidate.leadClassification}</div>
         ) : null}
         {!candidate.isEligible && candidate.rejectReason ? (
-          <div className="mt-1.5 text-xs text-rose-600">{candidate.rejectReason}</div>
+          <div className="mt-1.5 text-xs text-rose-600">{copy(matchReason(candidate.rejectReason))}</div>
         ) : null}
       </div>
       <button

@@ -66,6 +66,21 @@ export const LEAD_DETAILS_BLOCKS = {
     label: { en: "Contract, visa, flight & costs", vi: "Hợp đồng, visa, lịch bay & chi phí" },
     description: { en: "Contract and visa dates, the flight, the departure, and costs for those who may see them.", vi: "Ngày hợp đồng và visa, lịch bay, xác nhận xuất cảnh, và chi phí cho người được xem." }
   },
+  orderInterest: {
+    tab: "application",
+    label: { en: "Orders of interest", vi: "Đơn quan tâm và đơn gợi ý" },
+    description: { en: "Orders saved for this person and the ones that fit best.", vi: "Các đơn đã lưu cho ứng viên và các đơn phù hợp nhất." }
+  },
+  consultingNotes: {
+    tab: "history",
+    label: { en: "Consulting notes", vi: "Ghi chú tư vấn" },
+    description: { en: "What staff wrote about talking with this person.", vi: "Nội dung nhân viên ghi lại khi tư vấn cho ứng viên." }
+  },
+  workHistory: {
+    tab: "history",
+    label: { en: "History", vi: "Lịch sử xử lý" },
+    description: { en: "Every action on this person, by whom and when.", vi: "Mọi thao tác trên hồ sơ, người thực hiện và thời gian." }
+  },
   summary: {
     tab: "history",
     label: { en: "Lead summary", vi: "Tóm tắt" },
