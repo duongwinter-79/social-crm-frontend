@@ -5,11 +5,10 @@ import { useSessionStore } from "@social-crm/api";
 import { connectApi, type ComparisonField } from "@social-crm/api/connect";
 import type { NavigationReturnState } from "@/app/navigation-state";
 import { useI18n } from "@/i18n";
+import { channelOf } from "./channels";
 import { fieldLabel, inOrder, needsCheck, showValue } from "./comparison";
 import { fullTime, requestError, type Copy } from "./format";
 import { liveQuery } from "./queries";
-
-const CHANNEL: Record<string, string> = { zalo: "Zalo", facebook: "Facebook" };
 
 /** What the AI read in the chat, next to the lead. Shows only: every change is made on the lead. */
 export function ComparisonPanel(props: { threadId: string; leadId: string; returnState: NavigationReturnState }) {
@@ -117,7 +116,7 @@ function Row({ row, copy, returnState }: { row: ComparisonField; copy: Copy; ret
         <blockquote key={line.messageId}>
           {line.text}
           <footer>
-            {line.here ? "" : `${CHANNEL[line.channel] ?? line.channel} · `}
+            {line.here ? "" : `${channelOf(line).label} · `}
             {fullTime(line.sentAt)}
           </footer>
         </blockquote>

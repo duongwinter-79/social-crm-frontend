@@ -11,17 +11,6 @@
   color: rgb(var(--crm-rose-700));
 }
 
-.connect-notice {
-  margin: 0 0 16px;
-  border-radius: 8px;
-  border: 1px solid rgb(var(--crm-amber-200));
-  background: rgb(var(--crm-amber-50));
-  padding: 10px 12px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgb(var(--crm-amber-800));
-}
-
 .connect-avatar {
   display: inline-flex;
   width: 40px;
