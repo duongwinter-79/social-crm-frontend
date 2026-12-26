@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, type PropsWithChildren } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useNotificationsQuery } from "@social-crm/api";
-import type { ThreadListResponse } from "@social-crm/api/common";
+import { useNotificationsQuery, type ThreadListResponse } from "@social-crm/api";
 import { connectApi, type ChannelSummary } from "@social-crm/api/connect";
 import { useI18n } from "@/i18n";
 import { clearDrafts } from "./drafts";

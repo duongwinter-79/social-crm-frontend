@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { MessageRecord } from "@social-crm/api/common";
+import type { MessageRecord } from "@social-crm/api";
 import { connectApi } from "@social-crm/api/connect";
 import { useI18n } from "@/i18n";
 import { attachmentParts, dayKey, messageTime, type Copy } from "./format";

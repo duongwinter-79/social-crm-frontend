@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ThreadSummary } from "@social-crm/api/common";
+import type { ThreadSummary } from "@social-crm/api";
 import { connectApi } from "@social-crm/api/connect";
 import { useI18n } from "@/i18n";
 import { avatarTone, initials, threadTitle } from "./format";

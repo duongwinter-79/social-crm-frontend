@@ -48,7 +48,7 @@ export interface ChannelSummary {
   unread: number;
 }
 
-/** A ready-made reply. Personal: the server only ever returns the signed-in person's own. */
+/** One thing the AI read in the chats, next to what the CRM holds. */
 export interface ComparisonField {
   field: string;
   /** What the AI read in the chat. */
@@ -72,6 +72,7 @@ export interface Comparison {
   unreadByAi: number;
 }
 
+/** A ready-made reply. Personal: the server only ever returns the signed-in person's own. */
 export interface QuickReply {
   id: string;
   title: string;

@@ -1,4 +1,4 @@
-import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
+import type { MessageRecord, ThreadSummary } from "@social-crm/api";
 import { channelOf } from "./channels";
 
 export type Text = { en: string; vi: string };

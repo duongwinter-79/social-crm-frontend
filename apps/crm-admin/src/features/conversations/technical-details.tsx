@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
+import type { MessageRecord, ThreadSummary } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { fullTime, messagePreview, type Copy } from "./format";
 

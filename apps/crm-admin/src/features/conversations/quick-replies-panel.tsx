@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSessionStore } from "@social-crm/api/common";
+import { useSessionStore } from "@social-crm/api";
 import { connectApi, type QuickReply } from "@social-crm/api/connect";
 import { useI18n } from "@/i18n";
 import { requestError } from "./format";

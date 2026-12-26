@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { MessageListResponse, MessageRecord } from "@social-crm/api/common";
+import type { MessageListResponse, MessageRecord } from "@social-crm/api";
 import { connectApi, type ConnectChannel, type OutboxItem } from "@social-crm/api/connect";
 import { messageTime, requestError, type Copy } from "./format";
 import { liveQuery } from "./queries";

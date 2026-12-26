@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { useSessionStore } from "@social-crm/api/common";
+import { useSessionStore } from "@social-crm/api";
 import { connectApi, type ComparisonField } from "@social-crm/api/connect";
 import type { NavigationReturnState } from "@/app/navigation-state";
 import { useI18n } from "@/i18n";

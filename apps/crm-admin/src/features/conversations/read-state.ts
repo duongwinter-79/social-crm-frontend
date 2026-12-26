@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { MessageRecord, ThreadListResponse } from "@social-crm/api/common";
+import type { MessageRecord, ThreadListResponse } from "@social-crm/api";
 import { connectApi, type ConnectChannel, type ConnectReadEvent } from "@social-crm/api/connect";
 import { clearNotification } from "./notifications";
 import { threadListKeys } from "./queries";

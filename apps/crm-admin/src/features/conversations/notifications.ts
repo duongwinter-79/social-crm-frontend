@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ConnectMessageEvent } from "@social-crm/api/connect";
-import type { ThreadSummary } from "@social-crm/api/common";
+import type { ThreadSummary } from "@social-crm/api";
 import { CHANNELS } from "./channels";
 import { messagePreview, threadTitle, type Copy } from "./format";
 

@@ -1,7 +1,7 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
-import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
+import type { MessageRecord, ThreadSummary } from "@social-crm/api";
 import { connectApi, type OutboxItem } from "@social-crm/api/connect";
 import { useImeSafeInput } from "@social-crm/ui";
 import { createReturnState, type NavigationReturnState } from "@/app/navigation-state";

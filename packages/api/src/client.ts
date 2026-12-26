@@ -50,7 +50,6 @@ import type {
   LeadListResponse,
   LeadTransitions,
   MessageListResponse,
-  MessageRecord,
   Order,
   OrderMutationPayload,
   OrderProgress,

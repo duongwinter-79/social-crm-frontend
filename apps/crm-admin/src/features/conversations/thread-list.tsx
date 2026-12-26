@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useImeSafeInput } from "@social-crm/ui";
-import type { ThreadSummary } from "@social-crm/api/common";
+import type { ThreadSummary } from "@social-crm/api";
 import type { ConnectChannel } from "@social-crm/api/connect";
 import { useI18n } from "@/i18n";
 import { UiText } from "@/ui-text/ui-text";

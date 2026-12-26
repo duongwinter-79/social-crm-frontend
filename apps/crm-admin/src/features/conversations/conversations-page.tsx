@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { SectionHeader } from "@social-crm/ui";
-import { useSessionStore, type ThreadSummary } from "@social-crm/api/common";
+import { useSessionStore, type ThreadSummary } from "@social-crm/api";
 import { connectApi, type ChannelProblem, type ConnectChannel } from "@social-crm/api/connect";
 import { applySearchParamUpdates, readStringOption, type SearchParamValue } from "@/app/search-params";
 import { useI18n } from "@/i18n";
