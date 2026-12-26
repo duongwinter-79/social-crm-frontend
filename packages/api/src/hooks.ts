@@ -1181,6 +1181,27 @@ export function useRecordInterviewSituationMutation() {
   );
 }
 
+export function useAssignSlotMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.assignSlot>[1]) => apiClient.assignSlot(id, payload),
+    { en: "Slot given", vi: "Đã phân suất" }
+  );
+}
+
+export function useWaitForSlotMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.waitForSlot>[1]) => apiClient.waitForSlot(id, payload),
+    { en: "Waiting list updated", vi: "Đã cập nhật danh sách chờ suất" }
+  );
+}
+
+export function useReleaseSlotMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.releaseSlot>[1]) => apiClient.releaseSlot(id, payload),
+    { en: "Slot released", vi: "Đã nhả suất" }
+  );
+}
+
 export function useCreateApplicationMutation() {
   return useApplicationCommand(
     (payload: Parameters<typeof apiClient.createApplication>[0]) => apiClient.createApplication(payload),

@@ -13,6 +13,7 @@ import {
   type DepartureBlocker,
   type VisaStatus
 } from "@social-crm/api";
+import { currentSlot } from "../applications/slots";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { TrainingFinanceDetailPage } from "../training-finance/training-finance-detail-page";
@@ -75,8 +76,9 @@ function ContractVisaPanel({ application }: { application: ApplicationRecord }) 
   };
   const [form, setForm] = useState(saved);
 
+  const hasSlot = Boolean(currentSlot(application));
   const selected = isSelected(application);
-  const locked = !canRecordContractVisa || !selected || Boolean(application.departedOn);
+  const locked = !canRecordContractVisa || !selected || !hasSlot || Boolean(application.departedOn);
   const dirty = form.contractDate !== saved.contractDate || form.visaStatus !== saved.visaStatus || form.visaDate !== saved.visaDate;
   const problem = dirty ? contractVisaProblem(application, form, vietnamToday()) : null;
 
@@ -131,6 +133,11 @@ function ContractVisaPanel({ application }: { application: ApplicationRecord }) 
             en: "You can enter these once the candidate has been selected for the order.",
             vi: "Bạn có thể nhập mục này sau khi ứng viên trúng tuyển đơn hàng."
           })}
+        </p>
+      ) : null}
+      {selected && !hasSlot ? (
+        <p className="mt-3 text-sm text-slate-500">
+          {copy({ en: "You can enter these once the candidate has a slot on the order.", vi: "Bạn có thể nhập mục này sau khi ứng viên được phân suất trong đơn hàng." })}
         </p>
       ) : null}
       {!locked ? (

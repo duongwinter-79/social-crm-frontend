@@ -27,6 +27,8 @@ export type Permission =
   | "record_contract_visa"
   | "confirm_departure"
   | "approve_departure_correction"
+  | "assign_slot"
+  | "release_slot"
   | "manage_care"
   | "manage_recruitment"
   | "transition_lead_status"
@@ -104,6 +106,8 @@ export function usePermissions() {
     canRecordContractVisa: hasPermission(user, "record_contract_visa"),
     canConfirmDeparture: hasPermission(user, "confirm_departure"),
     canApproveCorrection: hasPermission(user, "approve_departure_correction"),
+    canAssignSlot: hasPermission(user, "assign_slot"),
+    canReleaseSlot: hasPermission(user, "release_slot"),
     canManageCare: hasPermission(user, "manage_care"),
     canManageRecruitment: hasPermission(user, "manage_recruitment"),
     canTransitionLeadStatus: hasPermission(user, "transition_lead_status"),

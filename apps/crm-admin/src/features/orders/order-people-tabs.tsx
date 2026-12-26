@@ -4,6 +4,8 @@ import type { OrderPerson } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { CLOSING_LABELS, isOpenApplication, toDateInputValue, toneForApplicationStatus } from "../applications/application-logic";
 import { formatDay, vietnamToday } from "../milestones/milestones";
+import { SlotControls } from "../applications/slot-controls";
+import { slotOfPerson } from "../applications/slots";
 import { interviewRows } from "./order-people";
 
 const HEAD = "bg-slate-100/70 text-[13.5px] font-semibold text-slate-600";
@@ -21,8 +23,9 @@ function PersonCell({ person }: { person: OrderPerson }) {
 
 const recordedDay = (value: string) => formatDay(vietnamToday(new Date(value)));
 
-export function OrderApplicants({ people }: { people: OrderPerson[] }) {
+export function OrderApplicants({ orderId, people }: { orderId: string; people: OrderPerson[] }) {
   const { copy, formatApplicationStatus, formatLeadStatus } = useI18n();
+  const slot = (person: OrderPerson) => <td className={CELL}><SlotControls item={slotOfPerson(person)} orderId={orderId} personName={person.name} /></td>;
   const active = people.filter(isOpenApplication);
   const ended = people.filter((person) => !isOpenApplication(person));
   if (!people.length) {
@@ -39,6 +42,7 @@ export function OrderApplicants({ people }: { people: OrderPerson[] }) {
                 <tr>
                   <th className={CELL}>{copy({ en: "Candidate", vi: "Ứng viên" })}</th>
                   <th className={CELL}>{copy({ en: "Application", vi: "Ứng tuyển" })}</th>
+                  <th className={CELL}>{copy({ en: "Slot", vi: "Suất" })}</th>
                   <th className={CELL}>{copy({ en: "File step", vi: "Bước của hồ sơ" })}</th>
                   <th className={CELL}>{copy({ en: "Nominated on", vi: "Ngày tiến cử" })}</th>
                 </tr>
@@ -48,6 +52,7 @@ export function OrderApplicants({ people }: { people: OrderPerson[] }) {
                   <tr key={person.applicationId} className="border-t border-slate-200 align-top">
                     <PersonCell person={person} />
                     <td className={CELL}><Badge tone={toneForApplicationStatus(person.status)}>{formatApplicationStatus(person.status)}</Badge></td>
+                    {slot(person)}
                     <td className={CELL}>{formatLeadStatus(person.leadStatus)}</td>
                     <td className={`${CELL} tabular-nums`}>{recordedDay(person.createdAt)}</td>
                   </tr>
@@ -67,6 +72,7 @@ export function OrderApplicants({ people }: { people: OrderPerson[] }) {
                   <th className={CELL}>{copy({ en: "Candidate", vi: "Ứng viên" })}</th>
                   <th className={CELL}>{copy({ en: "How it ended", vi: "Cách kết thúc" })}</th>
                   <th className={CELL}>{copy({ en: "Reason", vi: "Lý do" })}</th>
+                  <th className={CELL}>{copy({ en: "Slot", vi: "Suất" })}</th>
                   <th className={CELL}>{copy({ en: "Ended on", vi: "Ngày kết thúc" })}</th>
                 </tr>
               </thead>
@@ -76,6 +82,7 @@ export function OrderApplicants({ people }: { people: OrderPerson[] }) {
                     <PersonCell person={person} />
                     <td className={CELL}>{person.closedAs ? copy(CLOSING_LABELS[person.closedAs]) : formatApplicationStatus(person.status)}</td>
                     <td className={`${CELL} break-words`}>{person.rejectReason || "—"}</td>
+                    {slot(person)}
                     <td className={`${CELL} tabular-nums`}>{person.closedAt ? recordedDay(person.closedAt) : "—"}</td>
                   </tr>
                 ))}

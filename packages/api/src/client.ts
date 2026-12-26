@@ -630,6 +630,18 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
+  async assignSlot(id: string, payload: ApplicationCommand & { note: string }) {
+    await this.http.post(`/applications/${id}/slot`, payload);
+  }
+
+  async waitForSlot(id: string, payload: ApplicationCommand & { waiting: boolean; reason: string }) {
+    await this.http.put(`/applications/${id}/slot-wait`, payload);
+  }
+
+  async releaseSlot(id: string, payload: ApplicationCommand & { slotId: string; reason: string }) {
+    await this.http.post(`/applications/${id}/slot/release`, payload);
+  }
+
   async queryThread(threadId: string, prompt: string) {
     const response = await this.http.post<ApiEnvelope<AiQueryResult> | AiQueryResult>("/ai-extraction/query", {
       threadId,

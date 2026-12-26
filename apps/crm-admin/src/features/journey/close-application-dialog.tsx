@@ -4,6 +4,7 @@ import { useCloseApplicationMutation, usePermissions, type ApplicationRecord, ty
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { CLOSING_LABELS, closingsFor } from "../applications/application-logic";
+import { currentSlot } from "../applications/slots";
 import { formatDay } from "../milestones/milestones";
 
 /** One dialog for every way an application ends: what kind, why, and what follows. */
@@ -20,6 +21,17 @@ export function CloseApplicationDialog({ application, onClose }: { application: 
     application.visaDate && copy({ en: "visa", vi: "visa" }),
     application.flightDate && copy({ en: `flight on ${formatDay(application.flightDate)}`, vi: `lịch bay ngày ${formatDay(application.flightDate)}` })
   ].filter(Boolean);
+  const warnings = [
+    recorded.length
+      ? copy({
+          en: `This application already has a ${recorded.join(", ")}. They stay in its history and do not move to another order.`,
+          vi: `Lần ứng tuyển này đã có ${recorded.join(", ")}. Các thông tin này được giữ trong lịch sử và không chuyển sang đơn khác.`
+        })
+      : null,
+    currentSlot(application)
+      ? copy({ en: "The slot still counts on this order until an admin releases it.", vi: "Suất đã phân vẫn được tính trong đơn này cho đến khi quản trị viên nhả suất." })
+      : null
+  ].filter(Boolean);
 
   return (
     <ConfirmationDialog
@@ -30,14 +42,7 @@ export function CloseApplicationDialog({ application, onClose }: { application: 
         vi: "Ứng viên trở về bước Ghép đơn nếu Form đã đủ thông tin, nếu chưa đủ thì trở về bước Tư vấn. Form và giấy tờ được giữ nguyên. Các khoản chi phí ở lại với đơn này."
       })}
       details={[{ label: copy({ en: "Order", vi: "Đơn hàng" }), value: application.order?.name ?? application.order_id }]}
-      warning={
-        recorded.length
-          ? copy({
-              en: `This application already has a ${recorded.join(", ")}. They stay in its history and do not move to another order.`,
-              vi: `Lần ứng tuyển này đã có ${recorded.join(", ")}. Các thông tin này được giữ trong lịch sử và không chuyển sang đơn khác.`
-            })
-          : undefined
-      }
+      warning={warnings.join(" ") || undefined}
       confirmLabel={copy({ en: "Close application", vi: "Đóng ứng tuyển" })}
       pendingLabel={copy({ en: "Closing…", vi: "Đang đóng…" })}
       cancelLabel={copy({ en: "Go back", vi: "Quay lại" })}

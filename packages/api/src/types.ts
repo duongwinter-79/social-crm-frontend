@@ -874,6 +874,15 @@ export interface OrderPerson {
   rejectReason: string | null;
   departedOn: string | null;
   createdAt: string;
+  revision: number;
+  /** The slot that still counts. */
+  slotId: string | null;
+  slotAssignedAt: string | null;
+  slotCarriedOver: boolean | null;
+  slotNote: string | null;
+  slotWaitReason: string | null;
+  /** A contract, visa or flight is recorded. */
+  hasMilestone: boolean;
 }
 
 export interface OrderHistoryEntry {
@@ -894,11 +903,13 @@ export interface OrderProgress {
   active: number;
   /** Interview arranged or held, no result yet. */
   interviewing: number;
-  /** Passed the interview, whatever came after. */
-  passed: number;
+  /** Passed the interview, no slot yet. */
+  waiting: number;
+  /** Given out and not released, also when the application has ended. */
+  slots: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "documents_expiring" | "care_due" | "issue_due";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due";
 
 export interface NotificationItem {
   leadId: string;
@@ -1133,6 +1144,19 @@ export interface CandidateRef {
 export type ClosedAs = "failed" | "rejected" | "withdrawn" | "cancelled" | "transferred";
 export type InterviewSituation = "no_show" | "postponed";
 
+/** One place on an order. It counts until it is released. */
+export interface OrderSlot {
+  id: string;
+  /** Given by the upgrade to someone who was already signing or later. */
+  carriedOver: boolean;
+  assignedAt: string;
+  assignedBy: string | null;
+  note: string | null;
+  releasedAt: string | null;
+  releasedBy: string | null;
+  releaseReason: string | null;
+}
+
 export interface ApplicationRecord {
   id: string;
   lead_id: string;
@@ -1152,6 +1176,9 @@ export interface ApplicationRecord {
   situationNote?: string | null;
   /** How the person matched the order when nominated. */
   matchResult?: { eligible: boolean; conclusion: string; score: number; rejectReason: string | null; flags: string[]; checkedAt: string } | null;
+  slots?: OrderSlot[];
+  /** On the list of people waiting for a slot, and why. */
+  slotWaitReason?: string | null;
   contractDate?: string | null;
   visaStatus?: VisaStatus | null;
   visaDate?: string | null;

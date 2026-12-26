@@ -27,6 +27,8 @@ import {
   type ApplicationDraft,
 } from "../applications/application-logic";
 import { matchReason } from "../applications/match-reason";
+import { SlotControls, SlotHistory } from "../applications/slot-controls";
+import { currentSlot, slotOfApplication } from "../applications/slots";
 import { formatDay, vietnamToday } from "../milestones/milestones";
 import { CloseApplicationDialog } from "./close-application-dialog";
 import { NominatePanel } from "./nominate-panel";
@@ -72,6 +74,9 @@ export function ApplicationPhasePanel(props: {
   );
 }
 
+/** The contract step needs a slot. */
+const waitsForSlot = (application: ApplicationRecord) => application.status === "interview_passed" && !currentSlot(application);
+
 function CurrentApplication({ application }: { application: ApplicationRecord }) {
   const { copy, formatApplicationStatus } = useI18n();
   const { canManageRecruitment, isAdmin } = usePermissions();
@@ -80,7 +85,7 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
   const [draft, setDraft] = useState<ApplicationDraft>(() => applicationToDraft(application));
   const [dialog, setDialog] = useState<"delete" | "close" | InterviewSituation | null>(null);
 
-  const hasNextStatus = hasApplicationNextStatus(application.status);
+  const hasNextStatus = hasApplicationNextStatus(application.status) && !waitsForSlot(application);
   const missingInterviewDate = requiresInterviewDate(draft.status) && !draft.interviewDate;
   const dirty = isDraftDirty(application, draft);
   const waitingForInterview = application.status === "interview_scheduled";
@@ -99,6 +104,8 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
         ) : null}
       </div>
       {application.situation && application.situationNote ? <p className="text-sm text-slate-600">{application.situationNote}</p> : null}
+      <SlotControls item={slotOfApplication(application)} orderId={application.order_id} personName={application.lead?.displayName ?? application.lead?.fullName} />
+      <SlotHistory slots={application.slots ?? []} />
       {application.matchResult && !application.matchResult.eligible ? (
         <p className="text-sm text-amber-800">
           {copy({ en: "Nominated although the match check was not met. ", vi: "Ứng viên được tiến cử khi chưa đáp ứng yêu cầu của đơn. " })}
@@ -129,6 +136,9 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
               onChange={(e) => setDraft((d) => ({ ...d, interviewDate: e.target.value }))}
             />
           </div>
+          {waitsForSlot(application) ? (
+            <p className="text-sm text-slate-500">{copy({ en: "The next step opens once this person has a slot.", vi: "Bạn có thể chuyển sang bước tiếp theo sau khi ứng viên được phân suất." })}</p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               disabled={!dirty || missingInterviewDate || updateApplication.isPending}
@@ -239,6 +249,8 @@ function ClosedApplications(props: { applications: ApplicationRecord[]; onApplyA
                     ...facts,
                   ].filter(Boolean).join(" · ")}
                 </p>
+                <SlotControls item={slotOfApplication(application)} orderId={application.order_id} personName={application.lead?.displayName ?? application.lead?.fullName} />
+                <SlotHistory slots={application.slots ?? []} />
               </div>
               {/* Only the latest one, and only while its order still recruits. */}
               {index === 0 && props.onApplyAgain && canManageRecruitment && order && isRecruiting(order) ? (

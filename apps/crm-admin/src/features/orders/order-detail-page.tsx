@@ -263,7 +263,7 @@ function ExistingOrder({ order }: { order: Order }) {
       {tab === "people" || tab === "interviews" ? (
         people.isPending ? <p className="text-sm text-slate-500">{copy({ en: "Loading…", vi: "Đang tải…" })}</p>
           : !people.data ? <p className="text-sm text-rose-700">{copy({ en: "The candidates could not be loaded.", vi: "Không tải được danh sách ứng viên." })}</p>
-            : tab === "people" ? <OrderApplicants people={people.data} /> : <OrderInterviews people={people.data} />
+            : tab === "people" ? <OrderApplicants orderId={order.id} people={people.data} /> : <OrderInterviews people={people.data} />
       ) : null}
       {tab === "history" ? <OrderHistoryPanel orderId={order.id} /> : null}
     </div>

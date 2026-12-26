@@ -2,6 +2,15 @@
 
 ## 2026-12-27
 
+### Slots
+
+- "Phân suất", "Đưa vào danh sách chờ suất" and "Nhả suất", each with a reason, on the order's candidate list and on the candidate's application. Only admins see the buttons for now.
+- Order progress counts the slots given out, not everyone who passed the interview. It also shows how many people passed and wait for a slot, and how far an order is above its quantity.
+- The next step and the contract dates stay closed until the person has a slot. The page says so.
+- An ended application whose slot was not released shows "Suất chưa nhả". Each application lists its slot history.
+- The bell reminds admins of people who passed the interview and have no slot.
+- Needs the backend from the same date. Deploy that first.
+
 ### Order status, deadline and recruitment rounds
 
 - Orders show their code, one of six statuses and the deadline. The list filters by status and finds an order by its code.
