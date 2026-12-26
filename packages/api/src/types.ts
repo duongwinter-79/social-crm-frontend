@@ -852,7 +852,41 @@ export interface OrderSuggestedCandidate {
   requiresManagerApproval: boolean;
 }
 
-export type OrderRecruitmentStatus = "recruiting" | "recruitment_complete" | "cancelled";
+/** What staff choose. */
+export type OrderStatus = "draft" | "open" | "paused" | "closed";
+/** What people see: an open order can also be past its deadline or full. */
+export type OrderState = OrderStatus | "expired" | "full";
+
+/** Someone nominated to the order, now or before. */
+export interface OrderPerson {
+  applicationId: string;
+  leadId: string;
+  name: string | null;
+  code: string | null;
+  status: string;
+  leadStatus: string;
+  interviewDate: string | null;
+  interviewResult: string | null;
+  situation: InterviewSituation | null;
+  situationNote: string | null;
+  closedAs: ClosedAs | null;
+  closedAt: string | null;
+  rejectReason: string | null;
+  departedOn: string | null;
+  createdAt: string;
+}
+
+export interface OrderHistoryEntry {
+  id: string;
+  at: string;
+  actor: string;
+  action: string;
+  reason?: string;
+  /** The document the order was read from. */
+  filename?: string;
+  /** Missing for changes made before the values were kept. */
+  changes?: Array<{ field: string; from: unknown; to: unknown }>;
+}
 
 /** Candidates still on an order. Rejected, withdrawn and failed ones are not counted. */
 export interface OrderProgress {
@@ -917,6 +951,10 @@ export interface OrderDetailFields {
   /** Who to contact about this order. */
   liaison?: string | null;
   excludedCandidateRegions?: string[] | null;
+  /** The last day people can be nominated, YYYY-MM-DD. */
+  deadline?: string | null;
+  /** The planned interview day of this round. */
+  interviewDate?: string | null;
 }
 
 /**
@@ -947,6 +985,13 @@ export interface VietnamProvinceOption {
 
 export interface Order extends OrderDetailFields {
   id: string;
+  /** Shown as DH-01. */
+  orderNumber: number;
+  status: OrderStatus;
+  /** Set by the order list and the order itself, not on an order inside another record. */
+  state?: OrderState;
+  /** The order this one is a new round of. */
+  previousOrderId?: string | null;
   name: string;
   description?: string | null;
   region?: string | null;
@@ -959,7 +1004,8 @@ export interface Order extends OrderDetailFields {
   heightMin?: number | null;
   acceptsReturnees?: boolean | null;
   experienceRequired: boolean;
-  recruitmentStatus?: OrderRecruitmentStatus | null;
+  /** What was chosen before `status` existed. Read only. */
+  recruitmentStatus?: "recruiting" | "recruitment_complete" | "cancelled" | null;
 }
 
 export interface OrderMutationPayload extends OrderDetailFields {
@@ -975,7 +1021,11 @@ export interface OrderMutationPayload extends OrderDetailFields {
   heightMin?: number | null;
   acceptsReturnees?: boolean | null;
   experienceRequired?: boolean;
-  recruitmentStatus?: OrderRecruitmentStatus | null;
+  status?: OrderStatus;
+  /** Only when creating. */
+  previousOrderId?: string | null;
+  /** Why. Needed to reopen a closed order. */
+  reason?: string;
 }
 
 /** Best-effort fields deterministically parsed from an uploaded per-order spec document. */

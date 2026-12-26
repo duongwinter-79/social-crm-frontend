@@ -18,6 +18,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { matchReason } from "../applications/match-reason";
 import { EMPTY_ORDER_FILTER, filterOrders, orderRegions, type OrderFilter } from "./order-filter";
 import { OrderProgressSummary } from "./order-progress";
+import { deadlineText, ORDER_STATES, orderCode } from "./order-status";
 import { JourneyWorkbenchModal } from "@/features/journey/journey-workbench-modal";
 
 const ORDER_PAGE_SIZE = 10;
@@ -48,6 +49,7 @@ export function OrdersPage() {
   const stats = useMemo(() => {
     return {
       total: orders.length,
+      open: orders.filter((order) => order.state === "open").length,
       regions: new Set(orders.map((order) => order.region).filter(Boolean)).size,
       experienceRequired: orders.filter((order) => order.experienceRequired).length,
       returneesAccepted: orders.filter((order) => order.acceptsReturnees === true).length,
@@ -93,6 +95,7 @@ export function OrdersPage() {
       <dl className="flex flex-wrap gap-x-7 gap-y-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-card">
         {[
           { label: copy({ en: "Orders", vi: "Tổng số đơn" }), value: stats.total },
+          { label: copy({ en: "Recruiting", vi: "Đang tuyển" }), value: stats.open },
           { label: copy({ en: "Regions", vi: "Khu vực" }), value: stats.regions },
           { label: copy({ en: "Need experience", vi: "Yêu cầu kinh nghiệm" }), value: stats.experienceRequired },
           { label: copy({ en: "Accept returnees", vi: "Nhận lao động đi về" }), value: stats.returneesAccepted },
@@ -109,15 +112,13 @@ export function OrdersPage() {
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
           <Input
             aria-label={copy({ en: "Search orders", vi: "Tìm đơn hàng" })}
-            placeholder={copy({ en: "Name, factory, industry, agent…", vi: "Tên đơn, nhà máy, ngành, môi giới…" })}
+            placeholder={copy({ en: "Code, name, factory, industry…", vi: "Mã đơn, tên đơn, nhà máy, ngành…" })}
             value={filter.search}
             onChange={(event) => changeFilter({ search: event.target.value })}
           />
           <Select aria-label={copy({ en: "Recruitment status", vi: "Trạng thái tuyển" })} value={filter.status} onChange={(event) => changeFilter({ status: event.target.value })}>
             <option value="">{copy({ en: "Any recruitment status", vi: "Mọi trạng thái tuyển" })}</option>
-            <option value="recruiting">{copy({ en: "Recruiting", vi: "Đang tuyển" })}</option>
-            <option value="recruitment_complete">{copy({ en: "Recruitment complete", vi: "Đã tuyển xong" })}</option>
-            <option value="cancelled">{copy({ en: "Cancelled", vi: "Đã hủy" })}</option>
+            {Object.entries(ORDER_STATES).map(([state, { label }]) => <option key={state} value={state}>{copy(label)}</option>)}
           </Select>
           <Select aria-label={copy({ en: "Region", vi: "Khu vực" })} value={filter.region} onChange={(event) => changeFilter({ region: event.target.value })}>
             <option value="">{copy({ en: "Any region", vi: "Mọi khu vực" })}</option>
@@ -212,6 +213,7 @@ function OrderRow(props: {
 }) {
   const { order, copy } = props;
   const [expanded, setExpanded] = useState(false);
+  const state = ORDER_STATES[order.state ?? order.status];
   const gender =
     order.genderRequired === "male"
       ? copy({ en: "Men", vi: "Nam" })
@@ -233,15 +235,11 @@ function OrderRow(props: {
             <Link to={`/orders/${order.id}`} className="text-[15px] font-bold text-indigo-600 hover:underline">
               {order.name}
             </Link>
-            {order.recruitmentStatus ? (
-              <Badge tone={order.recruitmentStatus === "recruiting" ? "success" : order.recruitmentStatus === "cancelled" ? "danger" : "neutral"}>
-                {order.recruitmentStatus === "recruiting"
-                  ? copy({ en: "Recruiting", vi: "Đang tuyển" })
-                  : order.recruitmentStatus === "cancelled"
-                    ? copy({ en: "Cancelled", vi: "Đã hủy" })
-                    : copy({ en: "Recruitment complete", vi: "Đã tuyển xong" })}
-              </Badge>
-            ) : null}
+            <Badge tone={state.tone}>{copy(state.label)}</Badge>
+          </div>
+          <div className="mt-0.5 text-[13px] text-slate-600">
+            <span className="font-semibold">{orderCode(order)}</span>
+            {order.deadline ? <> · {copy({ en: "deadline", vi: "hạn tuyển" })} {copy(deadlineText(order))}</> : null}
           </div>
           <div className="mt-1 line-clamp-2 max-w-md text-[13px] leading-5 text-slate-500">
             {order.description || copy({ en: "No description provided.", vi: "Chưa có mô tả." })}
@@ -274,7 +272,8 @@ function OrderRow(props: {
         </td>
         <td className="px-3.5 py-3">
           <div className="flex flex-wrap gap-2 xl:flex-nowrap">
-            <button
+            {/* Only an order that recruits can take someone. */}
+            {order.state === "open" ? <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
               className={`inline-flex items-center justify-center min-h-[34px] gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[13px] font-semibold max-md:min-h-[44px] transition-colors ${
@@ -285,7 +284,7 @@ function OrderRow(props: {
             >
               {copy({ en: "Suggested candidates", vi: "Ứng viên gợi ý" })}
               <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
-            </button>
+            </button> : null}
             <Link
               to={`/orders/${order.id}`}
               className="inline-flex items-center min-h-[34px] justify-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 max-md:min-h-[44px] transition-colors hover:border-slate-300 hover:bg-slate-50"
@@ -295,7 +294,7 @@ function OrderRow(props: {
           </div>
         </td>
       </tr>
-      {expanded ? (
+      {expanded && order.state === "open" ? (
         <tr className="bg-slate-50/70">
           <td colSpan={6} className="px-3.5 py-3">
             <OrderSuggestedCandidates orderId={order.id} copy={copy} onOpenLink={props.onOpenLink} />

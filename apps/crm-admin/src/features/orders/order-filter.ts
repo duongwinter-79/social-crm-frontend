@@ -1,22 +1,22 @@
 import type { Order } from "@social-crm/api";
+import { orderCode } from "./order-status";
 
 export type OrderFilter = { search: string; status: string; region: string; gender: string };
 export const EMPTY_ORDER_FILTER: OrderFilter = { search: "", status: "", region: "", gender: "" };
 
 /** Lower case, without accents, so "dai loan" finds "Đài Loan". */
-const plain = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
+export const plainText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
 
 /** The whole order list is already loaded, so this covers every page. */
 export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
-  const words = plain(filter.search).split(/\s+/).filter(Boolean);
+  const words = plainText(filter.search).split(/\s+/).filter(Boolean);
   return orders.filter((order) => {
-    // An order without a status is recruiting.
-    if (filter.status && (order.recruitmentStatus ?? "recruiting") !== filter.status) return false;
+    if (filter.status && order.state !== filter.status) return false;
     if (filter.region && (order.region ?? "").trim() !== filter.region) return false;
     // Someone looking for a man's order also wants the ones open to both.
     if (filter.gender && order.genderRequired && order.genderRequired !== "both" && order.genderRequired !== filter.gender) return false;
     if (!words.length) return true;
-    const text = plain([order.name, order.description, order.region, order.industry, order.factoryAddress, order.factoryNameLocal, order.agentName, order.liaison].filter(Boolean).join(" "));
+    const text = plainText([orderCode(order), order.name, order.description, order.region, order.industry, order.factoryAddress, order.factoryNameLocal, order.agentName, order.liaison].filter(Boolean).join(" "));
     return words.every((word) => text.includes(word));
   });
 }

@@ -46,9 +46,9 @@ describe("application state machine", () => {
     expect(closingsFor("signing", true)).toEqual(["rejected", "withdrawn", "cancelled", "transferred"]);
   });
 
-  it("an order without a status still recruits", () => {
-    expect(isRecruiting({ recruitmentStatus: null } as never)).toBe(true);
-    expect(isRecruiting({ recruitmentStatus: "cancelled" } as never)).toBe(false);
+  it("only an open order recruits", () => {
+    expect(isRecruiting({ state: "open" })).toBe(true);
+    for (const state of ["draft", "paused", "full", "expired", "closed"] as const) expect(isRecruiting({ state })).toBe(false);
   });
 
   it("shows the engine's reasons in Vietnamese, and an unknown one as it is", () => {

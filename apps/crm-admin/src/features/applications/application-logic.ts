@@ -55,8 +55,8 @@ export function closingsFor(status: string, isAdmin: boolean): ClosedAs[] {
   return isAdmin ? [...kinds, "cancelled", "transferred"] : kinds;
 }
 
-/** An order without a status is still recruiting. A full one is refused by the server. */
-export const isRecruiting = (order: Pick<Order, "recruitmentStatus">) => !order.recruitmentStatus || order.recruitmentStatus === "recruiting";
+/** Only for orders from the order list or the order itself: `state` is missing on an order inside another record. */
+export const isRecruiting = (order: Pick<Order, "state">) => order.state === "open";
 
 export function isApplicationStatus(value: string): value is ApplicationStatusValue {
   return value !== "" && APPLICATION_STATUSES.includes(value as (typeof APPLICATION_STATUSES)[number]);

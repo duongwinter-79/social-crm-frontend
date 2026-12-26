@@ -376,6 +376,14 @@ export function useOrderDetailQuery(id?: string) {
   });
 }
 
+export function useOrderPeopleQuery(id: string) {
+  return useQuery({ queryKey: ["order", id, "people"], queryFn: () => apiClient.listOrderPeople(id) });
+}
+
+export function useOrderHistoryQuery(id: string, limit: number) {
+  return useQuery({ queryKey: ["order", id, "history", limit], queryFn: () => apiClient.getOrderHistory(id, limit), placeholderData: keepPreviousData });
+}
+
 export function useApplicationsQuery(
   params: { offset: number; limit: number; leadId?: string; candidateId?: string; orderId?: string; status?: string },
   options?: { enabled?: boolean },
@@ -977,6 +985,7 @@ export function useUpdateOrderMutation() {
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.setQueryData(["order", order.id], order);
+      queryClient.invalidateQueries({ queryKey: ["order", order.id, "history"] });
     },
     meta: { successMessage: { en: "Order updated", vi: "Đã cập nhật đơn hàng" } }
   });
@@ -1041,7 +1050,7 @@ function useApplicationCommand<T>(run: (variables: T) => Promise<unknown>, succe
     mutationFn: run,
     // Also after a refusal: the usual reason is that someone else saved first.
     onSettled: () => {
-      for (const key of ["application", "applications", "departure-check", "departure-corrections", "care", "reviews", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate"]) {
+      for (const key of ["application", "applications", "departure-check", "departure-corrections", "care", "reviews", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate", "orders", "order"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },

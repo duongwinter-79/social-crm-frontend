@@ -2,10 +2,10 @@ import type { Order } from "@social-crm/api";
 import { describe, expect, it } from "vitest";
 import { EMPTY_ORDER_FILTER, filterOrders, orderRegions } from "./order-filter";
 
-const order = (id: string, patch: Partial<Order>) => ({ id, name: id, genderRequired: "both", ...patch }) as Order;
+const order = (id: string, patch: Partial<Order>) => ({ id, name: id, orderNumber: id.charCodeAt(0) - 96, state: "open", genderRequired: "both", ...patch }) as Order;
 const orders = [
-  order("a", { name: "Cơ khí Đài Bắc", region: "Đài Bắc", genderRequired: "male", recruitmentStatus: "recruiting" }),
-  order("b", { name: "Điện tử", region: "Đào Viên ", genderRequired: "female", recruitmentStatus: "cancelled" }),
+  order("a", { name: "Cơ khí Đài Bắc", region: "Đài Bắc", genderRequired: "male" }),
+  order("b", { name: "Điện tử", region: "Đào Viên ", genderRequired: "female", state: "expired" }),
   order("c", { name: "Thực phẩm", region: "Đài Bắc", liaison: "Chị Hoa" })
 ];
 const ids = (patch: Partial<typeof EMPTY_ORDER_FILTER>) => filterOrders(orders, { ...EMPTY_ORDER_FILTER, ...patch }).map((o) => o.id);
@@ -15,12 +15,13 @@ describe("order filter", () => {
     expect(ids({})).toEqual(["a", "b", "c"]);
     expect(ids({ search: "dai bac co khi" })).toEqual(["a"]);
     expect(ids({ search: "HOA" })).toEqual(["c"]);
+    expect(ids({ search: "dh-02" })).toEqual(["b"]);
     expect(ids({ search: "không có" })).toEqual([]);
   });
 
-  it("counts an order without a status as recruiting", () => {
-    expect(ids({ status: "recruiting" })).toEqual(["a", "c"]);
-    expect(ids({ status: "cancelled" })).toEqual(["b"]);
+  it("filters by the status people see", () => {
+    expect(ids({ status: "open" })).toEqual(["a", "c"]);
+    expect(ids({ status: "expired" })).toEqual(["b"]);
   });
 
   it("keeps orders open to everyone when a gender is chosen", () => {

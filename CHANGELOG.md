@@ -2,6 +2,16 @@
 
 ## 2026-12-27
 
+### Order status, deadline and recruitment rounds
+
+- Orders show their code, one of six statuses and the deadline. The list filters by status and finds an order by its code.
+- An order has five tabs: overview, criteria, candidates (also the ended applications), interview schedule and change history.
+- Buttons open, pause, close and reopen an order. Only an admin sees the button to reopen.
+- "Tạo đợt tuyển mới" copies the factory, the job and the criteria. The number of people, dates, pay and cost are entered again, with the previous values shown as a hint.
+- After reading a Word file for a factory that already has orders, the new order can be linked as a new round.
+- Saving an order sends only the changed fields, so two people editing different fields no longer undo each other.
+- Needs the backend from the same date. Deploy that first.
+
 ### Excel import, sources and dashboard
 
 Needs the backend from the same date. Deploy that first.

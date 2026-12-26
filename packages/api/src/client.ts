@@ -73,6 +73,8 @@ import type {
   MessageListResponse,
   Order,
   OrderMutationPayload,
+  OrderHistoryEntry,
+  OrderPerson,
   OrderProgress,
   NotificationSummary,
   OrderDocExtractionResult,
@@ -455,6 +457,17 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
 
   async getOrder(id: string) {
     const response = await this.http.get<ApiEnvelope<Order> | Order>(`/orders/${id}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listOrderPeople(id: string) {
+    const response = await this.http.get<ApiEnvelope<OrderPerson[]> | OrderPerson[]>(`/orders/${id}/people`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getOrderHistory(id: string, limit: number) {
+    type Page = { data: OrderHistoryEntry[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Page> | Page>(`/orders/${id}/history`, { params: { limit } });
     return unwrapEnvelope(response.data);
   }
 

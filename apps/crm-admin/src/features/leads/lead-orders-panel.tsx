@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { Badge, Button, Panel } from "@social-crm/ui";
-import { useLeadOrderSuggestionsQuery, usePermissions, useSaveOrderMutation, useSavedOrdersQuery } from "@social-crm/api";
+import { useLeadOrderSuggestionsQuery, useOrdersQuery, usePermissions, useSaveOrderMutation, useSavedOrdersQuery } from "@social-crm/api";
 import { useI18n } from "@/i18n";
-import { isRecruiting } from "../applications/application-logic";
 import { matchReason } from "../applications/match-reason";
+import { ORDER_STATES } from "../orders/order-status";
 
 /** Orders this person is interested in, and the ones that fit best. Neither nominates anyone. */
 export function LeadOrdersPanel({ leadId }: { leadId: string }) {
@@ -12,6 +12,7 @@ export function LeadOrdersPanel({ leadId }: { leadId: string }) {
   const saved = useSavedOrdersQuery(leadId);
   const suggestions = useLeadOrderSuggestionsQuery(leadId, 5);
   const save = useSaveOrderMutation(leadId);
+  const states = new Map(useOrdersQuery().data?.map((order) => [order.id, order.state ?? order.status]));
   const savedIds = new Set(saved.data?.map((row) => row.order_id));
 
   const toggle = (orderId: string) =>
@@ -30,15 +31,16 @@ export function LeadOrdersPanel({ leadId }: { leadId: string }) {
       {saved.isError ? <p className="mt-1 text-sm text-rose-700">{copy({ en: "Could not be loaded.", vi: "Không tải được danh sách." })}</p> : null}
       {saved.isSuccess && !saved.data.length ? <p className="mt-1 text-sm text-slate-500">{copy({ en: "None saved yet.", vi: "Chưa lưu đơn nào." })}</p> : null}
       <ul className="divide-y divide-slate-100">
-        {saved.data?.map((row) => (
-          <li key={row.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+        {saved.data?.map((row) => {
+          const state = states.get(row.order_id);
+          return <li key={row.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span className="flex flex-wrap items-center gap-2">
               <Link to={`/orders/${row.order_id}`} className="font-semibold text-indigo-700 hover:underline">{row.order?.name}</Link>
-              {row.order && !isRecruiting(row.order) ? <Badge tone="neutral">{copy({ en: "Not recruiting", vi: "Không còn tuyển" })}</Badge> : null}
+              {state && state !== "open" ? <Badge tone={ORDER_STATES[state].tone}>{copy(ORDER_STATES[state].label)}</Badge> : null}
             </span>
             {toggle(row.order_id)}
-          </li>
-        ))}
+          </li>;
+        })}
       </ul>
 
       <h3 className="mt-4 text-sm font-semibold text-slate-900">{copy({ en: "Suggested orders", vi: "Đơn gợi ý" })}</h3>

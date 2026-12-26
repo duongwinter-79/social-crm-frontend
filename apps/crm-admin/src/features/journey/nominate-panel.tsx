@@ -3,6 +3,7 @@ import { useCandidateMatchQuery, useCreateApplicationMutation, useOrdersQuery, u
 import { useI18n } from "@/i18n";
 import { isCreateStage, isRecruiting } from "../applications/application-logic";
 import { matchReason } from "../applications/match-reason";
+import { ORDER_STATES, orderCode } from "../orders/order-status";
 
 /** Check the person against an order, then nominate. A poor match warns, the server decides the rest. */
 export function NominatePanel(props: {
@@ -29,7 +30,7 @@ export function NominatePanel(props: {
       : !isCreateStage(props.leadStatus)
         ? copy({ en: `The lead is at "${formatLeadStatus(props.leadStatus)}". It must have a complete form first.`, vi: `Hồ sơ đang ở bước "${formatLeadStatus(props.leadStatus)}". Hồ sơ cần có form đầy đủ trước khi tiến cử.` })
         : order && !isRecruiting(order)
-          ? copy({ en: "This order is no longer recruiting.", vi: "Đơn hàng này không còn tuyển." })
+          ? copy({ en: "This order is not recruiting now.", vi: "Đơn hàng này hiện không nhận tiến cử." })
           : null;
 
   return (
@@ -43,8 +44,8 @@ export function NominatePanel(props: {
         <option value="">{copy({ en: "Choose an order", vi: "Chọn đơn hàng" })}</option>
         {orders.map((item) => (
           <option key={item.id} value={item.id} disabled={!isRecruiting(item)}>
-            {item.name}
-            {isRecruiting(item) ? "" : ` (${copy({ en: "not recruiting", vi: "không còn tuyển" })})`}
+            {orderCode(item)} · {item.name}
+            {isRecruiting(item) ? "" : ` (${copy(ORDER_STATES[item.state ?? item.status].label)})`}
           </option>
         ))}
       </Select>
