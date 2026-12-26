@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  ageFrom,
   exportFileName,
   suggestedExportName,
   contactChannelLabel,
@@ -66,10 +65,6 @@ describe("FORM CHUẨN value readers", () => {
     expect(parseYear("1968")).toBe(1968);
     expect(parseYear("196")).toBeUndefined();
     expect(parseYear("")).toBeNull();
-    const today = new Date(2026, 9, 30);
-    expect(ageFrom("1998-11-15", "", today)).toBe("27");
-    expect(ageFrom("", "1998", today)).toBe("28");
-    expect(ageFrom("", "", today)).toBe("");
   });
 
   it("reads the work table defensively", () => {

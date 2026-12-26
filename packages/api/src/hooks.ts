@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { CareQuery, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { CareQuery, ReviewTopic, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -1003,7 +1003,7 @@ function useApplicationCommand<T>(run: (variables: T) => Promise<unknown>, succe
     mutationFn: run,
     // Also after a refusal: the usual reason is that someone else saved first.
     onSettled: () => {
-      for (const key of ["application", "applications", "departure-check", "departure-corrections", "care", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate"]) {
+      for (const key of ["application", "applications", "departure-check", "departure-corrections", "care", "reviews", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -1051,6 +1051,27 @@ export function useDecideCorrectionMutation() {
   );
 }
 
+export function useReviewsQuery(leadId: string) {
+  return useQuery({ queryKey: ["reviews", leadId], queryFn: () => apiClient.listReviews(leadId), enabled: Boolean(leadId) });
+}
+
+export function useReviewStaffQuery(topic: ReviewTopic) {
+  return useQuery({ queryKey: ["reviews", "staff", topic], queryFn: () => apiClient.listReviewStaff(topic), staleTime: 5 * 60_000 });
+}
+
+export function useSaveReviewMutation(leadId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ topic, ...payload }: { topic: ReviewTopic } & Parameters<typeof apiClient.saveReview>[2]) => apiClient.saveReview(leadId, topic, payload),
+    // Also after a refusal: the usual reason is that someone else saved first.
+    onSettled: () => {
+      for (const key of ["reviews", "departure-check", "notifications"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      void queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
+    },
+    meta: { successMessage: { en: "Check saved", vi: "Đã lưu kết quả kiểm tra" } }
+  });
+}
+
 export function useCareListQuery(params: CareQuery) {
   return useQuery({ queryKey: ["care", "list", params], queryFn: () => apiClient.listCare(params), placeholderData: keepPreviousData });
 }
@@ -1091,6 +1112,7 @@ export function useDeleteApplicationMutation() {
       queryClient.removeQueries({ queryKey: ["application", id] });
       queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["training-finance"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
       queryClient.invalidateQueries({ queryKey: ["leads"] });
     },
@@ -1126,6 +1148,7 @@ export function useCreateDocumentMutation() {
       apiClient.createDocument(payload),
     onSuccess: (document) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       if (document.lead_id) {
         queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", document.lead_id] });
       }
@@ -1153,6 +1176,7 @@ export function useUploadOrderDocumentMutation() {
     }) => apiClient.uploadOrderDocument(payload),
     onSuccess: (document) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       const orderId = (document as { order_id?: string | null }).order_id;
       if (orderId) {
         queryClient.invalidateQueries({ queryKey: ["documents", "order", orderId] });
@@ -1168,6 +1192,7 @@ export function useDeleteOrderDocumentMutation() {
     mutationFn: ({ id }: { id: string; orderId: string }) => apiClient.deleteOrderDocument(id),
     onSuccess: (_result, { orderId }) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["documents", "order", orderId] });
     },
     meta: { successMessage: { en: "Document deleted", vi: "Đã xoá giấy tờ" } }
@@ -1193,6 +1218,7 @@ export function useUploadLeadDocumentMutation() {
     }) => apiClient.uploadLeadDocument(payload),
     onSuccess: (_document, { leadId }) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", leadId] });
     },
     meta: { successMessage: { en: "Document uploaded", vi: "Đã tải lên giấy tờ" } }
@@ -1205,6 +1231,7 @@ export function useDeleteLeadDocumentMutation() {
     mutationFn: ({ id }: { id: string; leadId: string }) => apiClient.deleteLeadDocument(id),
     onSuccess: (_result, { leadId }) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", leadId] });
     },
     meta: { successMessage: { en: "Document deleted", vi: "Đã xoá giấy tờ" } }
@@ -1270,6 +1297,7 @@ export function useCommitPendingFormMutation() {
     }) => apiClient.commitPendingForm(pendingId, payload),
     onSuccess: (document) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       if (document.lead_id) {
         queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", document.lead_id] });
         queryClient.invalidateQueries({ queryKey: ["lead", document.lead_id, "transitions"] });
@@ -1326,6 +1354,7 @@ export function useUnlinkFormStandardMutation() {
     onSuccess: (_void, leadId) => {
       queryClient.invalidateQueries({ queryKey: ["documents", "form-standard-register"] });
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", leadId] });
       queryClient.invalidateQueries({ queryKey: ["lead", leadId, "transitions"] });
     },
@@ -1339,6 +1368,7 @@ export function useUpdateDocumentMutation() {
     mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) => apiClient.updateDocument(id, patch),
     onSuccess: (document) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       if (document.lead_id) {
         queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", document.lead_id] });
       }
@@ -1358,6 +1388,7 @@ export function useVerifyDocumentMutation() {
       apiClient.verifyDocument(id, { action, rejectionReason }),
     onSuccess: (document) => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       if (document.lead_id) {
         queryClient.invalidateQueries({ queryKey: ["documents", "lead-checklist", document.lead_id] });
       }
@@ -1377,6 +1408,7 @@ export function useCreateTrainingFinanceMutation() {
       apiClient.createTrainingFinance(payload),
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: ["training-finance"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["training-finance", "lead", record.lead_id] });
     },
     meta: { successMessage: { en: "Training/finance record created", vi: "Đã tạo hồ sơ đào tạo/tài chính" } }
@@ -1389,6 +1421,7 @@ export function useUpdateTrainingFinanceMutation() {
     mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) => apiClient.updateTrainingFinance(id, patch),
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: ["training-finance"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["training-finance", "lead", record.lead_id] });
     },
     meta: { successMessage: { en: "Training/finance record updated", vi: "Đã cập nhật hồ sơ đào tạo/tài chính" } }
@@ -1401,6 +1434,7 @@ export function useDeleteTrainingFinanceMutation() {
     mutationFn: (id: string) => apiClient.deleteTrainingFinance(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["training-finance"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["lead"] });
     },
     meta: { successMessage: { en: "Training/finance record deleted", vi: "Đã xoá hồ sơ đào tạo/tài chính" } }

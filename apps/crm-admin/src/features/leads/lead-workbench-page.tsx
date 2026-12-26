@@ -28,6 +28,7 @@ import {
   useTransitionLeadMutation,
   useUpdateLeadMutation,
   useUpdateLeadQualificationMutation,
+  useVerifyDocumentMutation,
   usePermissions
 } from "@social-crm/api";
 import { InitialsAvatar, ScoreRing, StageTag } from "@/components/lead-visuals";
@@ -44,6 +45,7 @@ import {
 import { DossierModal } from "./dossier-modal";
 import { LeadArchiveDialog, LeadArchivedNotice } from "./lead-archive";
 import { FormVersions } from "./form-versions";
+import { ReviewsPanel } from "../reviews/reviews-panel";
 import { LeadHistoryPanel } from "./lead-history-panel";
 import { LeadNotesPanel } from "./lead-notes-panel";
 import { LeadOrdersPanel } from "./lead-orders-panel";
@@ -138,10 +140,11 @@ export function LeadWorkbenchPage() {
   const restoreLead = useRestoreLeadMutation();
   const priority = useLeadPriorityMutation();
   const qualificationMutation = useUpdateLeadQualificationMutation(leadId);
+  const confirmForm = useVerifyDocumentMutation();
   const dismissSuggestion = useDismissLeadAiSuggestionMutation(leadId);
   const aiMutation = useAiQueryMutation();
   const runExtraction = useProcessThreadExtractionMutation();
-  const { canEditLeads, canManageDocuments, canTransitionLeadStatus, canViewLeadPii, isAdmin } = usePermissions();
+  const { canEditLeads, canManageDocuments, canVerifyDocuments, canTransitionLeadStatus, canViewLeadPii, isAdmin } = usePermissions();
   const { leadDetailsLayout } = useTemplate();
   // Page-level, not tab-scoped — see useFormExtractionWatcher for why the
   // poll/toast/refresh must survive the operator switching away from the
@@ -232,6 +235,7 @@ export function LeadWorkbenchPage() {
   // Standard-form gate summary for the dossier panel: the form must be
   // uploaded and verified before the lead can advance to matching.
   const formHasFile = Boolean(form?.hasFile);
+  const formWaits = formHasFile && form?.documentStatus === "submitted";
   const formVerified = formHasFile && form?.documentStatus === "verified";
   const formStatusTone = formVerified ? ("success" as const) : formHasFile ? ("warning" as const) : ("neutral" as const);
   const formStatusLabel = form && formHasFile
@@ -360,7 +364,23 @@ export function LeadWorkbenchPage() {
           />
         </div>
 
-        {!formVerified ? (
+        {formWaits ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span className="min-w-0 flex-1 basis-64">
+              {copy({
+                en: "The form is waiting to be confirmed. This also happens when its details are edited after a confirmation. Check the details, then confirm the form.",
+                vi: "Form đang chờ xác nhận. Điều này cũng xảy ra khi thông tin trong Form được sửa sau lần xác nhận trước. Hãy kiểm tra lại thông tin rồi xác nhận Form."
+              })}
+            </span>
+            {canVerifyDocuments ? (
+              <Button size="sm" disabled={confirmForm.isPending} onClick={() => confirmForm.mutate({ id: form!.documentId, action: "approve" })}>
+                {copy({ en: "Confirm the form", vi: "Xác nhận Form" })}
+              </Button>
+            ) : (
+              <span className="text-[13px]">{copy({ en: "Document staff can confirm it.", vi: "Nhân viên hồ sơ có quyền xác nhận." })}</span>
+            )}
+          </div>
+        ) : !formVerified ? (
           <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm leading-6 text-indigo-900">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-indigo-500">
               <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -412,6 +432,7 @@ export function LeadWorkbenchPage() {
       </Panel>
     ),
     trainingFinance: <PlacementProgress leadId={leadId} />,
+    reviews: <ReviewsPanel leadId={leadId} readOnly={lead.status === "departed" || Boolean(lead.archivedAt)} />,
     orderInterest: <LeadOrdersPanel leadId={leadId} />,
     consultingNotes: <LeadNotesPanel leadId={leadId} />,
     workHistory: <LeadHistoryPanel leadId={leadId} />,

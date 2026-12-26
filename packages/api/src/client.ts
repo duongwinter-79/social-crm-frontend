@@ -55,6 +55,8 @@ import type {
   CareQuery,
   CareRecord,
   CareRow,
+  LeadReview,
+  ReviewTopic,
   DepartureCorrection,
   LeadWorkFilter,
   SavedOrder,
@@ -518,6 +520,21 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
 
   async decideDepartureCorrection(id: string, correctionId: string, payload: ApplicationCommand & { approve: boolean; note: string }) {
     await this.http.post(`/applications/${id}/departure-corrections/${correctionId}/decision`, payload);
+  }
+
+  async listReviews(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<LeadReview[]> | LeadReview[]>(`/reviews/${leadId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listReviewStaff(topic: ReviewTopic) {
+    type Staff = Array<{ id: string; username: string }>;
+    const response = await this.http.get<ApiEnvelope<Staff> | Staff>("/reviews/staff", { params: { topic } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveReview(leadId: string, topic: ReviewTopic, payload: { expectedRevision: number } & Pick<LeadReview, "status" | "reason" | "assigneeUserId" | "dueOn">) {
+    await this.http.put(`/reviews/${leadId}/${topic}`, payload);
   }
 
   async listCare(params: CareQuery) {

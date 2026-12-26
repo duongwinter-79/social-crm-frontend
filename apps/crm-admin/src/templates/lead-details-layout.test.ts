@@ -46,7 +46,7 @@ describe("lead details layout", () => {
     expect(tabs[2].blocks.map((block) => block.id)).toEqual(["formChuan", "aiExtraction"]);
     // The layout did not mention these, so they are back in their own tabs.
     expect(tabs[3].blocks.map((block) => block.id)).toEqual(["dossierStatus", "documents"]);
-    expect(tabs[4].blocks.map((block) => block.id)).toEqual(["applicationPhase", "trainingFinance", "orderInterest"]);
+    expect(tabs[4].blocks.map((block) => block.id)).toEqual(["applicationPhase", "trainingFinance", "reviews", "orderInterest"]);
     // Round trip: what the editor saves is what the backend normalises to.
     expect(toStoredLeadDetailsLayout(resolveLeadDetailsLayout(toStoredLeadDetailsLayout(tabs)))).toEqual(toStoredLeadDetailsLayout(tabs));
   });

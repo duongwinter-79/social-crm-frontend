@@ -1,3 +1,4 @@
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, DescriptionList, EmptyState, FieldGroup, Input, Panel, SectionHeader, Select } from "@social-crm/ui";
@@ -224,8 +225,7 @@ export function OrderDetailPage() {
       setForm((s) => applyExtractedFieldsToForm(s, result.fields));
       setIntakeFile(null);
     } catch (err: unknown) {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setIntakeError(message ?? copy({ en: "Could not extract this document.", vi: "Không trích xuất được tài liệu này." }));
+      setIntakeError(getRequestErrorMessage(err, { en: "Could not extract this document.", vi: "Không trích xuất được tài liệu này." }));
     }
   }
 
@@ -603,8 +603,7 @@ function OrderDocumentsPanel(props: {
       {
         onSuccess: () => { setFile(null); setAddIssueDate(""); setAddExpiryDate(""); setOffset(0); },
         onError: (err: unknown) => {
-          const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-          setUploadError(message ?? copy({ en: "Upload failed.", vi: "Tải lên thất bại." }));
+          setUploadError(getRequestErrorMessage(err, { en: "Upload failed.", vi: "Tải lên thất bại." }));
         },
       },
     );
@@ -618,8 +617,7 @@ function OrderDocumentsPanel(props: {
       {
         onSuccess: () => setDeleteTarget(null),
         onError: (err: unknown) => {
-          const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-          setDeleteError(message ?? copy({ en: "Delete failed.", vi: "Xoá thất bại." }));
+          setDeleteError(getRequestErrorMessage(err, { en: "Delete failed.", vi: "Xoá thất bại." }));
         },
       },
     );

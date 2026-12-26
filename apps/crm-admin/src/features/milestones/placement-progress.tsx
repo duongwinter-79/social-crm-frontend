@@ -1,3 +1,4 @@
+import { reviewTopic } from "../reviews/reviews";
 import { useState } from "react";
 import { Badge, Button, EmptyState, FieldGroup, Input, Panel, Select } from "@social-crm/ui";
 import {
@@ -196,6 +197,8 @@ function FlightPanel({ application }: { application: ApplicationRecord }) {
         return copy({ en: "The visa has not been received.", vi: "Chưa nhận visa." });
       case "form":
         return copy({ en: "Not confirmed on the standard form: ", vi: "Form chuẩn chưa xác nhận: " }) + blocker.details.join(", ");
+      case "issues":
+        return copy({ en: "Issues to solve: ", vi: "Vướng mắc cần xử lý: " }) + blocker.details.map((topic) => copy(reviewTopic(topic))).join(", ");
       case "documents":
         return copy({ en: "Documents to verify: ", vi: "Giấy tờ cần xác minh: " }) + blocker.details.map(formatDocumentType).join(", ");
     }

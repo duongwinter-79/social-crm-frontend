@@ -2,6 +2,17 @@
 
 ## 2026-12-27
 
+### Exact ages, decimals, document validity and issues
+
+Needs the backend from the same date. Deploy that first.
+
+- **Ngày sinh** is typed as day/month/year and fills in the birth year. A day that does not exist, a future day or a birth year that does not match is not saved. Every screen shows the age on that day
+- height and weight take up to two decimals, with a comma or a dot. An unusual value gets a note but can be saved
+- judicial record no. 2 is valid for six months from its issue date. The expiry date is calculated, and the issue date is no longer filled in with today
+- editing a confirmed form asks for a new confirmation, with a button on the documents tab for staff who may confirm
+- a refused save on the documents list, the form and an order now shows the reason from the server instead of breaking the page
+- new section **Vướng mắc** on a candidate, for the order, the documents and the cost: "Chưa kiểm tra", "Đạt" or "Có vướng mắc", with a reason, a person responsible and a due date. The bell shows issues that are due, and the candidate list has the filter "Có vướng mắc". The section can be moved or hidden in a template, with the id `reviews`
+
 ### Flight details, departure corrections and care after departure
 
 Needs the backend from the same date. Deploy that first.

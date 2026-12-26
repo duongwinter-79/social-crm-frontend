@@ -1,3 +1,4 @@
+import { leadAge } from "./person-data";
 import { startTransition, useDeferredValue, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Badge, Button, DataTable, Input, PaginationFooter, SectionHeader, Select } from "@social-crm/ui";
@@ -33,16 +34,6 @@ function resolveProfileField(lead: Lead, key: string): unknown {
   return null;
 }
 
-function readAge(lead: Lead): number | null {
-  const byField = resolveProfileField(lead, "age");
-  if (typeof byField === "number" && byField > 0) return byField;
-  const birthYear = lead.birthYear ?? (resolveProfileField(lead, "birthYear") as number | null | undefined);
-  if (typeof birthYear === "number" && birthYear > 1900) {
-    return new Date().getFullYear() - birthYear;
-  }
-  return null;
-}
-
 function readPreferredRegions(lead: Lead): string[] {
   const raw =
     resolveProfileField(lead, "preferredRegion") ??
@@ -71,11 +62,12 @@ const LEAD_SOURCE_OPTIONS = ["zalo", "facebook", "miniapp"] as const;
 const LEAD_LEVEL_OPTIONS = ["HOT", "WARM", "COLD", "NONE"] as const;
 const LEAD_CONDITIONS = {
   no_flight: { en: "No flight yet", vi: "Chưa có lịch bay" },
+  issue: { en: "Has an issue", vi: "Có vướng mắc" },
   departure_due: { en: "Departure to confirm", vi: "Đến hạn xác nhận xuất cảnh" },
   priority: { en: "Priority handling", vi: "Ưu tiên xử lý riêng" },
   paused: { en: "Paused", vi: "Đang tạm dừng" }
 };
-const LEAD_CONDITION_OPTIONS = ["no_flight", "departure_due", "priority", "paused"] as const;
+const LEAD_CONDITION_OPTIONS = ["no_flight", "departure_due", "issue", "priority", "paused"] as const;
 const LEAD_SORT_OPTIONS = ["newest", "oldest", "score"] as const;
 const LEAD_PARAM_DEFAULTS = {
   page: 1,
@@ -500,7 +492,7 @@ function WorkingLeadsPage() {
               leads.map((lead) => {
                 const name = getLeadDisplayName(lead);
                 const isSelected = selectedIds.has(lead.id);
-                const age = readAge(lead);
+                const age = leadAge(lead);
                 const gender = (resolveProfileField(lead, "gender") as string | null) ?? lead.gender ?? null;
                 const experienceField = (resolveProfileField(lead, "experienceField") as string | null) ?? null;
                 const experienceLevelRaw =

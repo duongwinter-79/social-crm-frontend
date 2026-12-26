@@ -1,3 +1,5 @@
+import { vietnamToday } from "../milestones/milestones";
+import { ageOn, parseDay } from "./person-data";
 import { useMemo, useState } from "react";
 import { Badge, Button, EmptyState, InfoStrip, Panel } from "@social-crm/ui";
 import type { AiSuggestion, BackgroundExtractionStatus, Lead, LeadQualificationSnapshot } from "@social-crm/api";
@@ -165,11 +167,9 @@ function composeSnapshotSentences(lead: Lead, suggestionsByField: Map<string, Ai
 
     const name = get("fullName", "name");
     const gender = get("gender");
-    let age = get("age");
-    if (!age) {
-        const birthYear = get("birthYear");
-        if (typeof birthYear === "number") age = new Date().getFullYear() - birthYear;
-    }
+    const birthYear = get("birthYear");
+    const birthDate = get("dateOfBirth");
+    const age = ageOn(vietnamToday(), typeof birthDate === "string" ? parseDay(birthDate) : null, typeof birthYear === "number" ? birthYear : null) ?? get("age");
 
     const phone = get("phone");
     const heightCm = get("heightCm", "height");

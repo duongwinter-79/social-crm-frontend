@@ -66,6 +66,11 @@ export const LEAD_DETAILS_BLOCKS = {
     label: { en: "Contract, visa, flight & costs", vi: "Hợp đồng, visa, lịch bay & chi phí" },
     description: { en: "Contract and visa dates, the flight, the departure, and costs for those who may see them.", vi: "Ngày hợp đồng và visa, lịch bay, xác nhận xuất cảnh, và chi phí cho người được xem." }
   },
+  reviews: {
+    tab: "application",
+    label: { en: "Issues", vi: "Vướng mắc" },
+    description: { en: "Order, documents and cost: not checked, ok, or an issue to solve.", vi: "Đơn hàng, giấy tờ và chi phí: chưa kiểm tra, đạt, hoặc có vướng mắc cần xử lý." }
+  },
   orderInterest: {
     tab: "application",
     label: { en: "Orders of interest", vi: "Đơn quan tâm và đơn gợi ý" },

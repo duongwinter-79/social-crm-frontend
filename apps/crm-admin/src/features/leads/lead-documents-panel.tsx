@@ -1,3 +1,4 @@
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { useState } from "react";
 import { Badge, Button, Input, Panel } from "@social-crm/ui";
 import {
@@ -10,6 +11,8 @@ import {
 } from "@social-crm/api";
 import { useI18n } from "../../i18n";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { formatDay, vietnamToday } from "../milestones/milestones";
+import { sixMonthsLater } from "./person-data";
 
 // Kept in sync manually with LEAD_DOCUMENT_TYPES / REQUIRED_DOCUMENT_TYPES in
 // the backend's document-rules.ts. Trimmed 2026-08-18 (customer request) to
@@ -19,10 +22,12 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog";
 const LEAD_DOC_TYPES = ["passport", "criminal_record_2", "health_check"] as const;
 const LEAD_DOC_REQUIRED = new Set<string>(["passport", "criminal_record_2", "health_check"]);
 
-function isDocExpired(doc: DocumentRecord | undefined): boolean {
-  if (!doc?.expiryDate) return false;
-  return new Date(doc.expiryDate).getTime() < Date.now();
-}
+/** Judicial record no. 2 is valid for six months from its issue date, whatever was typed. */
+const SIX_MONTHS = "criminal_record_2";
+const expiryOf = (doc: DocumentRecord): string | null =>
+  (doc.docType === SIX_MONTHS && doc.issueDate ? sixMonthsLater(doc.issueDate) : doc.expiryDate) ?? null;
+/** Still valid on the last day. */
+const isDocExpired = (doc: DocumentRecord | undefined) => Boolean(doc && (expiryOf(doc) ?? "9999") < vietnamToday());
 
 function CheckIcon() {
   return (
@@ -63,7 +68,10 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
     if (!byType.has(doc.docType)) byType.set(doc.docType, doc);
   }
 
-  const requiredDone = [...LEAD_DOC_REQUIRED].filter((t) => byType.has(t)).length;
+  const requiredDone = [...LEAD_DOC_REQUIRED].filter((t) => {
+    const doc = byType.get(t);
+    return doc && doc.status !== "rejected" && !isDocExpired(doc);
+  }).length;
   const requiredTotal = LEAD_DOC_REQUIRED.size;
   const progressPct = Math.round((requiredDone / requiredTotal) * 100);
   const allDone = requiredDone === requiredTotal;
@@ -72,7 +80,7 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
   function openEditor(docType: string, doc?: DocumentRecord) {
     setEditorError("");
     setEditorFor(docType);
-    setEditorIssueDate(doc?.issueDate ?? new Date().toISOString().slice(0, 10));
+    setEditorIssueDate(doc?.issueDate ?? "");
     setEditorExpiryDate(doc?.expiryDate ?? "");
   }
 
@@ -85,12 +93,11 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
     if (!canManageDocuments) return;
     setEditorError("");
     const onError = (err: unknown) => {
-      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setEditorError(message ?? copy({ en: "Saving failed.", vi: "Lưu thất bại." }));
+      setEditorError(getRequestErrorMessage(err, { en: "Saving failed.", vi: "Lưu thất bại." }));
     };
     if (doc) {
       updateDoc.mutate(
-        { id: doc.id, patch: { issueDate: editorIssueDate || null, expiryDate: editorExpiryDate || null } },
+        { id: doc.id, patch: { issueDate: editorIssueDate || null, ...(docType === SIX_MONTHS ? {} : { expiryDate: editorExpiryDate || null }) } },
         { onSuccess: closeEditor, onError },
       );
     } else {
@@ -102,7 +109,7 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
           // create as "verified" so required-document gates count it.
           status: "verified",
           issueDate: editorIssueDate || undefined,
-          expiryDate: editorExpiryDate || undefined,
+          expiryDate: (docType !== SIX_MONTHS && editorExpiryDate) || undefined,
         },
         { onSuccess: closeEditor, onError },
       );
@@ -117,8 +124,7 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
       {
         onSuccess: () => setUncheckTarget(null),
         onError: (err: unknown) => {
-          const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-          setUncheckError(message ?? copy({ en: "Could not unmark.", vi: "Không bỏ đánh dấu được." }));
+          setUncheckError(getRequestErrorMessage(err, { en: "Could not unmark.", vi: "Không bỏ đánh dấu được." }));
         },
       },
     );
@@ -129,7 +135,7 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
       title={copy({ en: "Document checklist", vi: "Danh sách giấy tờ" })}
       subtitle={copy({
         en: "Tick each paper once it has been prepared for this lead, and track its issue and expiry dates.",
-        vi: "Đánh dấu từng giấy tờ đã làm xong cho ứng viên và theo dõi ngày tạo, ngày hết hạn.",
+        vi: "Đánh dấu từng giấy tờ đã làm xong cho ứng viên và theo dõi ngày cấp, ngày hết hạn.",
       })}
       action={
         <Badge tone={allDone ? "success" : "warning"}>
@@ -201,13 +207,13 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
                     {doc ? (
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                         <span>
-                          {copy({ en: "Created", vi: "Ngày tạo" })}:{" "}
-                          <span className="font-medium text-slate-700">{doc.issueDate ?? "—"}</span>
+                          {copy({ en: "Issued", vi: "Ngày cấp" })}:{" "}
+                          <span className="font-medium text-slate-700">{doc.issueDate ? formatDay(doc.issueDate) : "—"}</span>
                         </span>
                         <span aria-hidden="true" className="text-slate-300">·</span>
                         <span className={expired ? "font-semibold text-rose-600" : ""}>
                           {copy({ en: "Expires", vi: "Hết hạn" })}:{" "}
-                          <span className={expired ? "" : "font-medium text-slate-700"}>{doc.expiryDate ?? "—"}</span>
+                          <span className={expired ? "" : "font-medium text-slate-700"}>{expiryOf(doc) ? formatDay(expiryOf(doc)!) : "—"}</span>
                         </span>
                       </span>
                     ) : (
@@ -227,20 +233,33 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
                 <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Input
-                      label={copy({ en: "Issue date", vi: "Ngày tạo" })}
+                      label={copy({ en: "Issue date", vi: "Ngày cấp" })}
                       type="date"
+                      max={vietnamToday()}
+                      hint={docType === SIX_MONTHS && !editorIssueDate ? copy({ en: "Needed to know how long it is valid.", vi: "Cần có ngày cấp để tính thời hạn của giấy tờ này." }) : undefined}
                       value={editorIssueDate}
                       onChange={(e) => setEditorIssueDate(e.target.value)}
                     />
-                    <Input
-                      label={copy({ en: "Expiry date", vi: "Ngày hết hạn" })}
-                      type="date"
-                      value={editorExpiryDate}
-                      onChange={(e) => setEditorExpiryDate(e.target.value)}
-                    />
+                    {docType === SIX_MONTHS ? (
+                      <Input
+                        label={copy({ en: "Expiry date", vi: "Ngày hết hạn" })}
+                        hint={copy({ en: "Always six months after the issue date.", vi: "Luôn là 6 tháng kể từ ngày cấp." })}
+                        value={editorIssueDate ? formatDay(sixMonthsLater(editorIssueDate)) : ""}
+                        disabled
+                        readOnly
+                      />
+                    ) : (
+                      <Input
+                        label={copy({ en: "Expiry date", vi: "Ngày hết hạn" })}
+                        type="date"
+                        min={editorIssueDate || undefined}
+                        value={editorExpiryDate}
+                        onChange={(e) => setEditorExpiryDate(e.target.value)}
+                      />
+                    )}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Button size="sm" onClick={() => handleSave(docType, doc)} disabled={isSaving}>
+                    <Button size="sm" onClick={() => handleSave(docType, doc)} disabled={isSaving || (docType === SIX_MONTHS && !editorIssueDate)}>
                       {isSaving
                         ? copy({ en: "Saving...", vi: "Đang lưu..." })
                         : doc
@@ -261,7 +280,7 @@ export function LeadDocumentsPanel(props: { leadId: string }) {
 
       {!canManageDocuments ? (
         <p className="mt-3 text-xs text-slate-500">
-          {copy({ en: "Read-only — requires edit_leads permission to update the checklist.", vi: "Chỉ xem — cần quyền edit_leads để cập nhật danh sách." })}
+          {copy({ en: "You can view this list but not change it.", vi: "Bạn chỉ có thể xem danh sách này. Muốn cập nhật thì cần quyền quản lý giấy tờ." })}
         </p>
       ) : null}
 

@@ -2,6 +2,7 @@ import type { LeadHistoryEntry } from "@social-crm/api";
 import { CLOSING_LABELS } from "../applications/application-logic";
 import { CARE_DETAILS } from "../care/care";
 import { formatDay } from "../milestones/milestones";
+import { reviewStatus, reviewTopic } from "../reviews/reviews";
 
 type Copy = { en: string; vi: string };
 
@@ -21,6 +22,8 @@ const ACTIONS: Record<string, Copy> = {
   "lead.resume": { en: "Continued", vi: "Tiếp tục xử lý" },
   "lead.priority_set": { en: "Marked as priority", vi: "Ưu tiên xử lý riêng" },
   "lead.priority_remove": { en: "Priority removed", vi: "Bỏ ưu tiên riêng" },
+  "lead.review": { en: "File checked", vi: "Kiểm tra hồ sơ" },
+  "lead.form_reconfirm": { en: "Form changed, to be confirmed again", vi: "Form đã thay đổi, cần xác nhận lại" },
   "lead.note_add": { en: "Consulting note added", vi: "Thêm ghi chú tư vấn" },
   "lead.order_save": { en: "Order of interest saved", vi: "Lưu đơn quan tâm" },
   "lead.order_forget": { en: "Order of interest removed", vi: "Bỏ khỏi đơn quan tâm" },
@@ -71,7 +74,10 @@ export function historyDetails(
   const details: string[] = [];
   if (entry.orderName) details.push(copy({ en: `Order ${entry.orderName}`, vi: `Đơn ${entry.orderName}` }));
   if (entry.docType) details.push(formatDocumentType(entry.docType));
-  if (entry.closedAs) details.push(copy(CLOSING_LABELS[entry.closedAs as keyof typeof CLOSING_LABELS] ?? { en: entry.closedAs, vi: entry.closedAs }));
+  if (entry.topic) {
+    details.push(copy(reviewTopic(entry.topic)));
+    if (entry.from && entry.to) details.push(`${copy(reviewStatus(entry.from))} → ${copy(reviewStatus(entry.to))}`);
+  } else if (entry.closedAs) details.push(copy(CLOSING_LABELS[entry.closedAs as keyof typeof CLOSING_LABELS] ?? { en: entry.closedAs, vi: entry.closedAs }));
   else if (entry.to) details.push(entry.from ? `${formatStatus(entry.from)} → ${formatStatus(entry.to)}` : formatStatus(entry.to));
   if (entry.situation) details.push(entry.situation === "no_show" ? copy({ en: "Missed the interview", vi: "Vắng phỏng vấn" }) : copy({ en: "Interview postponed", vi: "Hoãn phỏng vấn" }));
   for (const [key, day] of Object.entries(entry.dates ?? {})) {

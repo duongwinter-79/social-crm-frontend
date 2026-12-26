@@ -1,3 +1,4 @@
+import { reviewTopic } from "../reviews/reviews";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useNotificationsQuery, type NotificationGroup, type NotificationItem, type NotificationKind } from "@social-crm/api";
@@ -14,6 +15,7 @@ const titles: Record<NotificationKind, { en: string; vi: string }> = {
   departure_due: { en: "Confirm departure", vi: "Cần xác nhận đã xuất cảnh" },
   departure_soon: { en: "Departing in the next 7 days", vi: "Xuất cảnh trong 7 ngày tới" },
   departure_correction: { en: "Departure corrections to decide", vi: "Đính chính xuất cảnh chờ duyệt" },
+  issue_due: { en: "Issues due today or earlier", vi: "Vướng mắc đến hạn xử lý" },
   care_due: { en: "People abroad to contact", vi: "Đến hẹn liên hệ sau xuất cảnh" },
   interview_result: { en: "Interview result missing", vi: "Chưa có kết quả phỏng vấn" },
   documents_expiring: { en: "Documents expired or expiring in 7 days", vi: "Giấy tờ đã hoặc sắp hết hạn trong 7 ngày" }
@@ -37,6 +39,7 @@ function itemNote(kind: NotificationKind, item: NotificationItem, copy: Copy, fo
   }
   if (kind === "departure_correction") return copy({ en: `Asked by ${item.detail} on ${date}`, vi: `${item.detail} gửi yêu cầu ngày ${date}` });
   if (kind === "care_due") return [copy({ en: `Next contact ${date}`, vi: `Hẹn liên hệ ngày ${date}` }), item.detail].filter(Boolean).join(" · ");
+  if (kind === "issue_due") return `${copy(reviewTopic(item.detail ?? ""))} · ${copy({ en: `due ${date}`, vi: `hạn xử lý ${date}` })}`;
   return copy({ en: `Departure date ${date}`, vi: `Ngày xuất cảnh ${date}` });
 }
 

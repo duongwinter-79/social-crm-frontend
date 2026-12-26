@@ -1,3 +1,4 @@
+import { parseMeasurement, showDay } from "../leads/person-data";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -123,7 +124,7 @@ type VerifyFieldDef = {
   en: string;
   vi: string;
   /** UI input type for the Override column. "rows" (a record list) has no override. */
-  input: "text" | "number" | "date" | "select-gender" | "select-yes-no" | "select" | "rows";
+  input: "text" | "number" | "measurement" | "date" | "select-gender" | "select-yes-no" | "select" | "rows";
   /** Options for input "select". */
   options?: ReadonlyArray<{ value: string; vi: string; en: string }>;
 };
@@ -158,8 +159,8 @@ const TYPED_VERIFY_FIELDS: readonly VerifyFieldDef[] = [
   { key: "dateOfBirth",       group: "typed", section: "identity",   en: "Date of birth",      vi: "Ngày sinh",            input: "text" },
   { key: "birthYear",         group: "typed", section: "identity",   en: "Birth year",         vi: "Năm sinh",             input: "number" },
   { key: "gender",            group: "typed", section: "identity",   en: "Gender",             vi: "Giới tính",            input: "select-gender" },
-  { key: "heightCm",          group: "typed", section: "physical",   en: "Height (cm)",        vi: "Chiều cao (cm)",       input: "number" },
-  { key: "weightKg",          group: "typed", section: "physical",   en: "Weight (kg)",        vi: "Cân nặng (kg)",        input: "number" },
+  { key: "heightCm",          group: "typed", section: "physical",   en: "Height (cm)",        vi: "Chiều cao (cm)",       input: "measurement" },
+  { key: "weightKg",          group: "typed", section: "physical",   en: "Weight (kg)",        vi: "Cân nặng (kg)",        input: "measurement" },
   { key: "hometownProvince",  group: "typed", section: "background", en: "Hometown",           vi: "Hộ khẩu",              input: "text" },
   { key: "address",           group: "typed", section: "background", en: "Address",            vi: "Địa chỉ",              input: "text" },
   { key: "experienceField",   group: "typed", section: "work",       en: "Experience field",   vi: "Ngành kinh nghiệm",    input: "text" },
@@ -1194,7 +1195,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
                                 type={field.input === "number" ? "number" : field.input === "date" ? "date" : "text"}
                                 value={override}
                                 onChange={(value) => setOverride(field.key, value)}
-                                placeholder={String(displayValue(formVal))}
+                                placeholder={field.key === "dateOfBirth" ? "15/05/1998" : String(displayValue(formVal))}
                               />
                             )}
                           </div>
@@ -1526,6 +1527,10 @@ function buildDossierFields(
       if (field.input === "number") {
         const n = Number(raw);
         value = Number.isFinite(n) ? n : null;
+      } else if (field.input === "measurement") {
+        // Something that is not a measurement goes to the server as typed, which refuses it.
+        const n = parseMeasurement(raw);
+        value = n === undefined ? raw : n;
       } else if (field.input === "select-yes-no") {
         value = raw === "true" ? true : raw === "false" ? false : null;
       } else if (field.input === "rows") {
@@ -1564,7 +1569,7 @@ function displayValue(value: any): string {
     return parts.filter(Boolean).join("; ") || "—";
   }
   if (typeof value === "boolean") return value ? "Có" : "Không";
-  return String(value);
+  return showDay(String(value));
 }
 
 function LeadSuggestionRow(props: {

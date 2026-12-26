@@ -233,17 +233,6 @@ export function parseYear(v: string): number | null | undefined {
   return /^(19|20)\d{2}$/.test(t) ? Number(t) : undefined;
 }
 
-/** Age today from an ISO birth date, else from a birth year. */
-export function ageFrom(dateOfBirth: string, birthYear: string, today = new Date()): string {
-  const m = dateOfBirth.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) {
-    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    const before = today.getMonth() + 1 < mo || (today.getMonth() + 1 === mo && today.getDate() < d);
-    return String(today.getFullYear() - y - (before ? 1 : 0));
-  }
-  return /^\d{4}$/.test(birthYear.trim()) ? String(today.getFullYear() - Number(birthYear)) : "";
-}
-
 /** Integer input: digits only, blank = cleared. Returns undefined when not a number. */
 export function parseWholeNumber(v: string): number | null | undefined {
   const t = v.trim();

@@ -350,6 +350,8 @@ export interface Lead {
   // already stores these; some are also resolvable from verifiedProfileData
   // / aiExtractedData when the typed column is null.
   birthYear?: number | null;
+  /** YYYY-MM-DD, as saved in the form. */
+  dateOfBirth?: string | null;
   gender?: "male" | "female" | null;
   experienceLevel?: "excellent" | "good" | "basic" | "none" | "undisclosed" | null;
   experienceYears?: number | null;
@@ -389,7 +391,7 @@ export interface Lead {
 }
 
 /** Work conditions the candidate list can be narrowed to. */
-export type LeadCondition = "no_flight" | "departure_due" | "paused" | "priority";
+export type LeadCondition = "no_flight" | "departure_due" | "issue" | "paused" | "priority";
 export type LeadLevel = "HOT" | "WARM" | "COLD" | "NONE";
 export type LeadSort = "newest" | "oldest" | "score";
 
@@ -412,6 +414,8 @@ export interface LeadHistoryEntry {
   /** Names of the changed fields, never their values. */
   fields?: string[];
   docType?: string;
+  /** The side of the file that was checked. */
+  topic?: string;
   orderId?: string;
   orderName?: string;
   closedAs?: string;
@@ -441,6 +445,27 @@ export interface DepartureCorrection {
   decidedAt: string | null;
   decisionNote: string | null;
   createdAt: string;
+}
+
+export type ReviewTopic = "order" | "documents" | "cost";
+export type ReviewStatus = "unchecked" | "ok" | "issue";
+
+/** One side of a file: not checked yet, ok, or an issue somebody has to solve. */
+export interface LeadReview {
+  topic: ReviewTopic;
+  status: ReviewStatus;
+  /** It was ok, but what that was based on has changed. */
+  outdated: boolean;
+  /** Whether "ok" can be saved now. */
+  evidence: boolean;
+  reason: string | null;
+  assigneeUserId: string | null;
+  assignee: string | null;
+  dueOn: string | null;
+  /** Send it back as `expectedRevision`. 0: nothing saved yet. */
+  revision: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
 }
 
 export type CareStatus = "new" | "contacted" | "working" | "resolved";
@@ -779,7 +804,7 @@ export interface OrderProgress {
   passed: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "documents_expiring" | "care_due";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "documents_expiring" | "care_due" | "issue_due";
 
 export interface NotificationItem {
   leadId: string;
@@ -1046,7 +1071,7 @@ export interface ApplicationCommand {
 
 export type DepartureBlocker =
   | { code: "lead_status" | "application_status" | "contract" | "visa" }
-  | { code: "form" | "documents"; details: string[] };
+  | { code: "form" | "documents" | "issues"; details: string[] };
 
 export interface DepartureCheck {
   ready: boolean;
