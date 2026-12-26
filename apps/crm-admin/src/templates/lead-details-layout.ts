@@ -63,8 +63,8 @@ export const LEAD_DETAILS_BLOCKS = {
   },
   trainingFinance: {
     tab: "application",
-    label: { en: "Training & finance", vi: "Đào tạo & tài chính" },
-    description: { en: "Deposit, payments, visa and departure dates.", vi: "Đặt cọc, thanh toán, ngày visa và xuất cảnh." }
+    label: { en: "Contract, visa, flight & costs", vi: "Hợp đồng, visa, lịch bay & chi phí" },
+    description: { en: "Contract and visa dates, the flight, the departure, and costs for those who may see them.", vi: "Ngày hợp đồng và visa, lịch bay, xác nhận xuất cảnh, và chi phí cho người được xem." }
   },
   summary: {
     tab: "history",

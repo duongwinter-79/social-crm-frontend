@@ -23,6 +23,9 @@ export type Permission =
   | "manage_documents"
   | "verify_documents"
   | "manage_finance"
+  | "view_finance"
+  | "record_contract_visa"
+  | "confirm_departure"
   | "manage_recruitment"
   | "transition_lead_status"
   | "export_data"
@@ -41,8 +44,9 @@ const ROLE_PERMISSIONS: Record<Role, ReadonlyArray<Permission>> = {
   recruiter: ["view_leads", "view_lead_pii", "edit_leads", "manage_documents", "manage_recruitment", "transition_lead_status"],
   // Document staff own the paperwork workflow (manage_documents + verify_documents)
   // but no longer hold edit_leads. Finance staff own money records only.
-  document_staff: ["view_leads", "manage_documents", "verify_documents"],
-  finance_staff: ["view_leads", "manage_finance"],
+  // Contract and visa belong to document staff, the flight and the departure to finance.
+  document_staff: ["view_leads", "manage_documents", "verify_documents", "record_contract_visa"],
+  finance_staff: ["view_leads", "view_finance", "manage_finance", "confirm_departure"],
   user: ["view_leads"],
 };
 
@@ -76,8 +80,8 @@ export function hasRole(
 /**
  * React hook returning the current operator's permission flags.
  *
- * Use these to gate mutation UI. Reads are always allowed (everyone has
- * `view_leads`) so no flag exists for read access.
+ * Use these to gate mutation UI. Reads are allowed to everyone (`view_leads`),
+ * except costs: skip those queries without `canViewFinance`.
  *
  * Example:
  *   const { canEditLeads, isAdmin } = usePermissions();
@@ -94,6 +98,9 @@ export function usePermissions() {
     canManageDocuments: hasPermission(user, "manage_documents"),
     canVerifyDocuments: hasPermission(user, "verify_documents"),
     canManageFinance: hasPermission(user, "manage_finance"),
+    canViewFinance: hasPermission(user, "view_finance"),
+    canRecordContractVisa: hasPermission(user, "record_contract_visa"),
+    canConfirmDeparture: hasPermission(user, "confirm_departure"),
     canManageRecruitment: hasPermission(user, "manage_recruitment"),
     canTransitionLeadStatus: hasPermission(user, "transition_lead_status"),
     canExportData: hasPermission(user, "export_data"),

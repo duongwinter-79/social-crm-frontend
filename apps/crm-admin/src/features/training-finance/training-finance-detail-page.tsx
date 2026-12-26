@@ -24,14 +24,13 @@ import {
   type DepositStatusMode,
   type TrainingFinanceCurrency,
   type TrainingFinanceRecord,
-  type VisaStatus,
 } from "@social-crm/api";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { getLeadDisplayName } from "@/lib/lead-display";
 import { UiText } from "@/ui-text/ui-text";
 import { useI18n } from "../../i18n";
 
-type MilestoneForm = {
+type CostForm = {
   leadId: string;
   orderId: string;
   applicationId: string;
@@ -42,9 +41,6 @@ type MilestoneForm = {
   amountDue: string;
   depositRefunded: boolean;
   currency: TrainingFinanceCurrency;
-  visaStatus: string;
-  visaDate: string;
-  departureDate: string;
 };
 
 const CURRENCY_OPTIONS: TrainingFinanceCurrency[] = ["VND", "TWD", "USD"];
@@ -70,14 +66,7 @@ const DEPOSIT_STATUS_LABELS: Record<string, { en: string; vi: string }> = {
   refunded: { en: "Refunded", vi: "Đã hoàn cọc" },
 };
 
-const VISA_STATUS_OPTIONS: { value: VisaStatus; en: string; vi: string }[] = [
-  { value: "none", en: "Not applied", vi: "Chưa nộp" },
-  { value: "in_progress", en: "In progress", vi: "Đang xử lý" },
-  { value: "received", en: "Received", vi: "Đã nhận" },
-  { value: "rejected", en: "Rejected", vi: "Bị từ chối" },
-];
-
-const emptyForm: MilestoneForm = {
+const emptyForm: CostForm = {
   leadId: "",
   orderId: "",
   applicationId: "",
@@ -88,9 +77,6 @@ const emptyForm: MilestoneForm = {
   amountDue: "",
   depositRefunded: false,
   currency: "VND",
-  visaStatus: "",
-  visaDate: "",
-  departureDate: "",
 };
 
 // Money is currency-flexible: VND (whole amounts) plus TWD/USD (up to 2
@@ -145,7 +131,7 @@ function applicationLabel(application: ApplicationRecord, formatApplicationStatu
   return `${orderName} · ${formatApplicationStatus(application.status)}`;
 }
 
-function recordToForm(record: TrainingFinanceRecord): MilestoneForm {
+function recordToForm(record: TrainingFinanceRecord): CostForm {
   const currency: TrainingFinanceCurrency = record.currency ?? "VND";
   return {
     leadId: record.lead_id ?? "",
@@ -158,9 +144,6 @@ function recordToForm(record: TrainingFinanceRecord): MilestoneForm {
     amountDue: record.amountDue != null ? formatMoney(record.amountDue, currency) : "",
     depositRefunded: record.depositRefunded ?? false,
     currency,
-    visaStatus: record.visaStatus ?? "",
-    visaDate: record.visaDate ?? "",
-    departureDate: record.departureDate ?? "",
   };
 }
 
@@ -178,33 +161,7 @@ function pickActiveApplication(applications: ApplicationRecord[]): ApplicationRe
   return applications.find((application) => !CLOSED_APPLICATION_STATUSES.has(application.status)) ?? null;
 }
 
-function MilestoneRow(props: { done: boolean; label: string; detail: string }) {
-  return (
-    <div className="flex items-center gap-2.5 text-sm">
-      <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-white ${
-          props.done ? "border-emerald-500 bg-emerald-500" : "border-slate-300 bg-white"
-        }`}
-        aria-hidden="true"
-      >
-        {props.done ? (
-          <svg viewBox="0 0 24 24" className="h-3 w-3">
-            <path d="m5 13 4 4L19 7" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.4" />
-          </svg>
-        ) : null}
-      </span>
-      <span className={`font-medium ${props.done ? "text-slate-800" : "text-slate-500"}`}>{props.label}</span>
-      <span className="ml-auto text-xs tabular-nums text-slate-500">{props.detail}</span>
-    </div>
-  );
-}
-
-function departureGate(departureDate: string, application?: ApplicationRecord | null) {
-  if (!departureDate) return true;
-  return Boolean(application && application.status === "ready_to_depart");
-}
-
-function buildPayload(form: MilestoneForm) {
+function buildPayload(form: CostForm) {
   return {
     leadId: form.leadId,
     orderId: form.orderId || undefined,
@@ -216,13 +173,10 @@ function buildPayload(form: MilestoneForm) {
     amountDue: parseMoney(form.amountDue, form.currency),
     depositRefunded: form.depositRefunded,
     currency: form.currency,
-    visaStatus: form.visaStatus || undefined,
-    visaDate: form.visaDate || undefined,
-    departureDate: form.departureDate || undefined,
   };
 }
 
-function buildPatch(form: MilestoneForm) {
+function buildPatch(form: CostForm) {
   return {
     orderId: form.orderId || null,
     applicationId: form.applicationId || null,
@@ -233,13 +187,10 @@ function buildPatch(form: MilestoneForm) {
     amountDue: parseMoney(form.amountDue, form.currency) ?? null,
     depositRefunded: form.depositRefunded,
     currency: form.currency,
-    visaStatus: form.visaStatus || null,
-    visaDate: form.visaDate || null,
-    departureDate: form.departureDate || null,
   };
 }
 
-function sameForm(a: MilestoneForm, b: MilestoneForm) {
+function sameForm(a: CostForm, b: CostForm) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -259,7 +210,7 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
   const createTrainingFinance = useCreateTrainingFinanceMutation();
   const updateTrainingFinance = useUpdateTrainingFinanceMutation();
   const deleteTrainingFinance = useDeleteTrainingFinanceMutation();
-  const [form, setForm] = useState<MilestoneForm>(emptyForm);
+  const [form, setForm] = useState<CostForm>(emptyForm);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
@@ -299,7 +250,6 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
 
   const savedForm = useMemo(() => (detailQuery.data ? recordToForm(detailQuery.data) : emptyForm), [detailQuery.data]);
   const dirty = isNew || !sameForm(form, savedForm);
-  const gateOk = departureGate(form.departureDate, selectedApplication);
   const pending = createTrainingFinance.isPending || updateTrainingFinance.isPending;
   const paidValue = parseMoney(form.amountPaid, form.currency);
   const dueValue = parseMoney(form.amountDue, form.currency);
@@ -310,13 +260,11 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
   // matched candidate). The backend enforces both; the UI blocks early.
   const needsApplication = isNew && !form.applicationId;
   const noApplicationsForLead = isNew && Boolean(form.leadId) && !applicationsQuery.isLoading && applications.length === 0;
-  const canSave = canManageFinance && Boolean(form.leadId) && gateOk && dirty && !pending && !amountInvalid && !needsApplication;
+  const canSave = canManageFinance && Boolean(form.leadId) && dirty && !pending && !amountInvalid && !needsApplication;
   const selectedLeadName = detailQuery.data?.lead ? getLeadDisplayName(detailQuery.data.lead) : form.leadId;
   // Lead pipeline status for the workflow panel — available for saved records
   // and, via the linked application's lead relation, for new embedded records.
   const leadStatus = detailQuery.data?.lead?.status ?? selectedApplication?.lead?.status ?? null;
-  const visaReached = Boolean(form.visaDate) || leadStatus === "visa_processing" || leadStatus === "departed";
-  const departedReached = Boolean(form.departureDate) || leadStatus === "departed";
 
   // Live preview of what the server will store + the outstanding balance.
   const derivedStatus =
@@ -536,16 +484,6 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
                 />
               </>
             )}
-            <Select label={copy({ en: "Visa status", vi: "Trạng thái visa" })} value={form.visaStatus} disabled={!canManageFinance} onChange={(e) => setForm((s) => ({ ...s, visaStatus: e.target.value }))}>
-              <option value="">{copy({ en: "— Not set —", vi: "— Chưa đặt —" })}</option>
-              {VISA_STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {copy({ en: option.en, vi: option.vi })}
-                </option>
-              ))}
-            </Select>
-            <Input label={copy({ en: "Visa date", vi: "Ngày visa" })} type="date" value={form.visaDate} disabled={!canManageFinance} onChange={(e) => setForm((s) => ({ ...s, visaDate: e.target.value }))} />
-            <Input label={copy({ en: "Departure date", vi: "Ngày xuất cảnh" })} type="date" value={form.departureDate} disabled={!canManageFinance} onChange={(e) => setForm((s) => ({ ...s, departureDate: e.target.value }))} />
           </FieldGroup>
 
           {remaining != null ? (
@@ -563,35 +501,12 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
             <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
               {noApplicationsForLead
                 ? copy({
-                    en: "This lead has no application yet. Match the candidate to an order first — training-finance starts after an application exists.",
-                    vi: "Lead này chưa có ứng tuyển. Hãy ghép ứng viên với đơn hàng trước — đào tạo/tài chính chỉ bắt đầu sau khi có ứng tuyển.",
+                    en: "This lead has no application yet. Match the candidate to an order before recording costs.",
+                    vi: "Lead này chưa có ứng tuyển. Hãy ghép ứng viên với đơn hàng trước — sau đó mới ghi nhận chi phí.",
                   })
                 : copy({
-                    en: "Link an application above before creating a training-finance record.",
-                    vi: "Hãy liên kết một ứng tuyển ở trên trước khi tạo bản ghi đào tạo/tài chính.",
-                  })}
-            </div>
-          ) : null}
-
-          {!gateOk ? (
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              {copy({
-                en: "Departure date requires a linked application marked Ready to depart, and all required documents verified.",
-                vi: "Ngày xuất cảnh cần ứng tuyển liên kết ở trạng thái Sẵn sàng xuất cảnh và đã xác minh đủ giấy tờ bắt buộc.",
-              })}
-            </div>
-          ) : null}
-
-          {form.visaDate || form.departureDate ? (
-            <div className="mt-4 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-sm text-indigo-900">
-              {form.departureDate
-                ? copy({
-                    en: "Saving a departure date marks the candidate Departed and advances the lead to Departed.",
-                    vi: "Lưu ngày xuất cảnh sẽ đánh dấu ứng viên Đã xuất cảnh và chuyển lead sang Đã xuất cảnh.",
-                  })
-                : copy({
-                    en: "Saving a visa date advances the lead to Visa processing.",
-                    vi: "Lưu ngày visa sẽ chuyển lead sang Đang xử lý visa.",
+                    en: "Link an application above before creating a cost record.",
+                    vi: "Hãy liên kết một ứng tuyển ở trên trước khi tạo bản ghi chi phí.",
                   })}
             </div>
           ) : null}
@@ -601,8 +516,8 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
               {pending
                 ? copy({ en: "Saving...", vi: "Đang lưu..." })
                 : isNew
-                  ? copy({ en: "Create milestone record", vi: "Tạo bản ghi tiến độ" })
-                  : copy({ en: "Save milestone update", vi: "Lưu cập nhật tiến độ" })}
+                  ? copy({ en: "Create cost record", vi: "Tạo bản ghi chi phí" })
+                  : copy({ en: "Save costs", vi: "Lưu chi phí" })}
             </Button>
             <Button variant="secondary" onClick={() => setForm((s) => (isNew ? { ...emptyForm, leadId: props.embeddedLeadId ?? s.leadId } : savedForm))} disabled={pending || !dirty}>
               {copy({ en: "Reset changes", vi: "Đặt lại thay đổi" })}
@@ -632,37 +547,6 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
               />
               <InfoCard label={copy({ en: "Order", vi: "Đơn hàng" })} value={form.orderId || copy({ en: "Not set", vi: "Chưa đặt" })} className="bg-slate-50" />
 
-              {/* Visa → departure milestones, mirroring the backend cascade:
-                  a saved visa date advances the lead to Visa processing, and a
-                  departure date to Departed. */}
-              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                <div className="text-[13px] font-medium text-slate-400">
-                  {copy({ en: "Exit milestones", vi: "Mốc xuất cảnh" })}
-                </div>
-                <div className="mt-2 space-y-2">
-                  <MilestoneRow
-                    done={visaReached}
-                    label={copy({ en: "Visa issued", vi: "Đã có visa" })}
-                    detail={form.visaDate || (visaReached ? copy({ en: "Recorded", vi: "Đã ghi nhận" }) : copy({ en: "Not yet", vi: "Chưa có" }))}
-                  />
-                  <MilestoneRow
-                    done={departedReached}
-                    label={copy({ en: "Departed", vi: "Đã xuất cảnh" })}
-                    detail={form.departureDate || (departedReached ? copy({ en: "Recorded", vi: "Đã ghi nhận" }) : copy({ en: "Not yet", vi: "Chưa có" }))}
-                  />
-                </div>
-              </div>
-
-              <InfoCard
-                label={copy({ en: "Departure gate", vi: "Điều kiện xuất cảnh" })}
-                value={gateOk ? copy({ en: "Clear", vi: "Đủ điều kiện" }) : copy({ en: "Blocked", vi: "Đang chặn" })}
-                hint={
-                  gateOk
-                    ? copy({ en: "Ready-to-depart application + verified documents.", vi: "Ứng tuyển sẵn sàng xuất cảnh + đủ giấy tờ." })
-                    : copy({ en: "Needs a ready-to-depart application and verified documents.", vi: "Cần ứng tuyển sẵn sàng xuất cảnh và đủ giấy tờ." })
-                }
-                className={gateOk ? "bg-emerald-50" : "bg-amber-50"}
-              />
             </div>
           </Panel>
 
@@ -695,10 +579,10 @@ export function TrainingFinanceDetailPage(props: { embeddedRecordId?: string; em
 
       <ConfirmationDialog
         open={deleteOpen}
-        title={copy({ en: "Delete training-finance record?", vi: "Xóa bản ghi đào tạo/tài chính?" })}
+        title={copy({ en: "Delete cost record?", vi: "Xóa bản ghi chi phí?" })}
         description={copy({
-          en: "This removes only the selected milestone record. Use it for admin corrections when the record was created by mistake.",
-          vi: "Thao tác này chỉ xóa bản ghi tiến độ đang chọn. Chỉ dùng để hiệu chỉnh admin khi bản ghi được tạo nhầm.",
+          en: "This removes only the selected cost record. Use it for admin corrections when the record was created by mistake.",
+          vi: "Thao tác này chỉ xóa bản ghi chi phí đang chọn. Chỉ dùng để hiệu chỉnh admin khi bản ghi được tạo nhầm.",
         })}
         details={[
           { label: copy({ en: "Lead", vi: "Lead" }), value: selectedLeadName || form.leadId || "—" },

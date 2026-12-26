@@ -49,46 +49,22 @@ describe("derivePhases", () => {
     expect(currentPhaseKey(phases)).not.toBe("application");
   });
 
-  it("training milestones advance the training phase; visa completes it", () => {
-    const active = derivePhases(
-      row({ candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { depositStatus: "paid", amountPaid: 100 } }),
-    );
-    expect(active[3].state).toBe("active");
-    const visaDone = derivePhases(
-      row({ candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { depositStatus: "paid", visaDate: "2026-06-01" } }),
-    );
-    expect(visaDone[3].state).toBe("complete");
-    expect(visaDone[4].state).toBe("active"); // awaiting departure
+  it("contract and visa advance their phase, and a planned flight never completes the journey", () => {
+    const at = (milestones: PipelineRow["milestones"]) => derivePhases(row({ candidateId: "C1", applicationStatus: "ready_to_depart", milestones }));
+    expect(at(null)[3]).toMatchObject({ state: "active", progress: 0 });
+    expect(at({ contractDate: "2026-05-01" })[3]).toMatchObject({ state: "active", progress: 0.5 });
+    const visa = at({ contractDate: "2026-05-01", visaDate: "2026-06-01" });
+    expect(visa[3].state).toBe("complete");
+    expect(visa[4]).toMatchObject({ state: "active", detailEn: "Awaiting a flight" });
+    expect(at({ visaDate: "2026-06-01", flightDate: "2020-01-01" })[4]).toMatchObject({ state: "active", detailVi: "Dự kiến bay ngày 01/01/2020" });
   });
 
-  it("the deposit summary shows a friendly label with paid/due and currency", () => {
-    const paidOnly = derivePhases(
-      row({ candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { depositStatus: "partial", amountPaid: 25000000, currency: "VND" } }),
-    );
-    expect(paidOnly[3].detailEn).toBe("Partial deposit · 25,000,000 VND");
-
-    const paidAndDue = derivePhases(
-      row({ candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { depositStatus: "partial", amountPaid: 10000000, amountDue: 25000000, currency: "VND" } }),
-    );
-    expect(paidAndDue[3].detailEn).toBe("Partial deposit · 10,000,000 / 25,000,000 VND");
-    expect(paidAndDue[3].detailVi).toBe("Đặt cọc một phần · 10,000,000 / 25,000,000 VND");
-
-    const usd = derivePhases(
-      row({ candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { amountPaid: 1500.5, currency: "USD" } }),
-    );
-    expect(usd[3].detailEn).toBe("Deposit tracked · 1,500.50 USD");
-
-    const noAmount = derivePhases(
-      row({ candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { depositStatus: "partial" } }),
-    );
-    expect(noAmount[3].detailEn).toBe("Partial deposit");
-  });
-
-  it("a departure date completes the whole journey", () => {
+  it("a confirmed departure completes the whole journey", () => {
     const phases = derivePhases(
-      row({ currentStage: "departed", candidateId: "C1", applicationStatus: "ready_to_depart", trainingFinance: { visaDate: "2026-06-01", departureDate: "2026-07-01" } }),
+      row({ currentStage: "departed", candidateId: "C1", applicationStatus: "ready_to_depart", milestones: { visaDate: "2026-06-01", departedOn: "2026-07-01" } }),
     );
     expect(phases.map((p) => p.state)).toEqual(["complete", "complete", "complete", "complete", "complete"]);
+    expect(phases[4].detailEn).toBe("Departed 01/07/2026");
     expect(currentPhaseKey(phases)).toBeNull();
   });
 

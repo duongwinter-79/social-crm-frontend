@@ -866,11 +866,37 @@ export interface ApplicationRecord {
   interviewDate?: string | null;
   interviewResult?: string | null;
   rejectReason?: string | null;
+  contractDate?: string | null;
+  visaStatus?: VisaStatus | null;
+  visaDate?: string | null;
+  /** The planned flight. It does not mean that the person has left. */
+  flightDate?: string | null;
+  /** The confirmed day the person left. */
+  departedOn?: string | null;
+  departureNote?: string | null;
+  departureConfirmedBy?: string | null;
+  /** Send it back as `expectedRevision`, so an outdated screen cannot overwrite. */
+  revision: number;
   createdAt?: string;
   updatedAt?: string;
   lead?: Lead;
   order?: Order;
   candidate?: CandidateRef | null;
+}
+
+/** `requestId` is new for each save, so a repeated request is applied once. */
+export interface ApplicationCommand {
+  requestId: string;
+  expectedRevision: number;
+}
+
+export type DepartureBlocker =
+  | { code: "lead_status" | "application_status" | "contract" | "visa" }
+  | { code: "form" | "documents"; details: string[] };
+
+export interface DepartureCheck {
+  ready: boolean;
+  blockers: DepartureBlocker[];
 }
 
 export interface ApplicationListResponse {
@@ -1132,9 +1158,6 @@ export interface TrainingFinanceRecord {
   amountPaid?: number | null;
   amountDue?: number | null;
   currency?: TrainingFinanceCurrency | null;
-  visaStatus?: VisaStatus | null;
-  visaDate?: string | null;
-  departureDate?: string | null;
   createdAt?: string;
   updatedAt?: string;
   lead?: Lead;
@@ -1166,14 +1189,7 @@ export interface PipelineRow {
     expired: string[];
     total: number;
   };
-  trainingFinance?: {
-    depositStatus?: string | null;
-    amountPaid?: number | null;
-    amountDue?: number | null;
-    currency?: TrainingFinanceCurrency | null;
-    visaDate?: string | null;
-    departureDate?: string | null;
-  } | null;
+  milestones?: Pick<ApplicationRecord, "contractDate" | "visaStatus" | "visaDate" | "flightDate" | "departedOn"> | null;
   blockers: string[];
   nextAction: string;
   updatedAt?: string;

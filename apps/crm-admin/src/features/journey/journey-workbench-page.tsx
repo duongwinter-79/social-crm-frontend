@@ -6,7 +6,6 @@ import {
   useCandidateByLeadQuery,
   useFormStandardRegisterQuery,
   useLeadDetailQuery,
-  useTrainingFinanceByLeadQuery,
 } from "@social-crm/api";
 import type { PipelineRow } from "@social-crm/api";
 import { useI18n } from "@/i18n";
@@ -16,7 +15,8 @@ import { currentPhaseKey, derivePhases, PHASE_KEYS, type JourneyPhase, type Phas
 import { ApplicationPhasePanel } from "./application-phase-panel";
 import { FormIntakeModal } from "./form-intake-modal";
 import { DossierModal } from "@/features/leads/dossier-modal";
-import { TrainingFinanceDetailPage } from "../training-finance/training-finance-detail-page";
+import { formatDay, pickPlacement } from "../milestones/milestones";
+import { PlacementProgress } from "../milestones/placement-progress";
 
 /**
  * Journey workbench — the single-candidate surface for `/journey/:leadId`.
@@ -191,15 +191,14 @@ export function JourneyWorkbench(props: {
 
   const leadQuery = useLeadDetailQuery(effectiveLeadId || undefined);
   const candidateQuery = useCandidateByLeadQuery(effectiveLeadId || undefined);
-  const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 1, leadId: effectiveLeadId || undefined }, { enabled: Boolean(effectiveLeadId) });
+  const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 50, leadId: effectiveLeadId || undefined }, { enabled: Boolean(effectiveLeadId) });
   const formQuery = useFormStandardRegisterQuery(effectiveLeadId ? { offset: 0, limit: 1, leadId: effectiveLeadId } : undefined, { enabled: Boolean(effectiveLeadId) });
-  const tfQuery = useTrainingFinanceByLeadQuery(effectiveLeadId || undefined);
 
   const lead = leadQuery.data;
   const candidate = candidateQuery.data ?? null;
   const application = applicationsQuery.data?.data?.[0] ?? null;
   const form = formQuery.data?.data?.[0] ?? null;
-  const tf = tfQuery.data?.[0] ?? null;
+  const placement = pickPlacement(applicationsQuery.data?.data ?? []);
 
   // Synthesize a PipelineRow so the rail uses the exact same derivation as the
   // cohort board. The section cards below carry the precise live data.
@@ -228,21 +227,12 @@ export function JourneyWorkbench(props: {
       applicationStatus: application?.status ?? null,
       applicationOrderName: application?.order?.name ?? null,
       documents: { missingRequired: [], expired: [], total: form ? 1 : 0 },
-      trainingFinance: tf
-        ? {
-            depositStatus: tf.depositStatus,
-            amountPaid: tf.amountPaid,
-            amountDue: tf.amountDue,
-            currency: tf.currency,
-            visaDate: tf.visaDate,
-            departureDate: tf.departureDate,
-          }
-        : null,
+      milestones: placement,
       blockers: [],
       nextAction: "",
     };
     return derivePhases(row);
-  }, [isNew, lead, leadId, candidate, application, form, tf]);
+  }, [isNew, lead, leadId, candidate, application, form, placement]);
 
   // The rail switches the active phase; only the active section renders its
   // body (accordion), so the page stays short instead of stacking all five.
@@ -415,19 +405,20 @@ export function JourneyWorkbench(props: {
             )}
           </PhaseSection>
 
-          {/* §4 Training & Finance — milestone record editor, inlined */}
+          {/* §4 Contract, visa, flight and costs */}
           <PhaseSection phase={byKey("training")} index={3} activeKey={activeKey} onSelect={setActiveOverride} copy={copy}>
             {lead ? (
-              <TrainingFinanceDetailPage embeddedRecordId={tf ? tf.id : "new"} embeddedLeadId={leadId} />
+              <PlacementProgress leadId={leadId} />
             ) : (
               createFirstNote
             )}
           </PhaseSection>
 
-          {/* §5 Departure — status summary; departure date is edited in §4 above. */}
+          {/* §5 Departure — summary; the departure is confirmed in §4 above. */}
           <PhaseSection phase={byKey("departure")} index={4} activeKey={activeKey} onSelect={setActiveOverride} copy={copy}>
             <div className="space-y-1">
-              <SummaryRow label={copy({ en: "Departure date", vi: "Ngày xuất cảnh" })} value={tf?.departureDate || copy({ en: "Not scheduled", vi: "Chưa lên lịch" })} />
+              <SummaryRow label={copy({ en: "Planned flight", vi: "Ngày bay dự kiến" })} value={placement?.flightDate ? formatDay(placement.flightDate) : copy({ en: "Not scheduled", vi: "Chưa lên lịch" })} />
+              <SummaryRow label={copy({ en: "Actual departure", vi: "Ngày xuất cảnh thực tế" })} value={placement?.departedOn ? formatDay(placement.departedOn) : copy({ en: "Not confirmed", vi: "Chưa xác nhận" })} />
             </div>
             <p className="mt-3 text-xs leading-5 text-slate-500">
               <UiText id="journey.workbench.departure.helper" />

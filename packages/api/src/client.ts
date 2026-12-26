@@ -1,5 +1,8 @@
 import { AuthenticatedHttp, unwrapEnvelope } from "./http";
 import type {
+  ApplicationCommand,
+  DepartureCheck,
+  VisaStatus,
   AiExtractionWorkerStatus,
   ZaloNameEnrichmentWorkerStatus,
   AiQueryResult,
@@ -473,6 +476,26 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
+  async getDepartureCheck(id: string) {
+    const response = await this.http.get<ApiEnvelope<DepartureCheck> | DepartureCheck>(`/applications/${id}/departure-check`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveContractVisa(id: string, payload: ApplicationCommand & { contractDate: string | null; visaStatus: VisaStatus | null; visaDate: string | null; reason?: string }) {
+    const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/contract-visa`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveFlight(id: string, payload: ApplicationCommand & { flightDate: string | null }) {
+    const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/flight`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async confirmDeparture(id: string, payload: ApplicationCommand & { departedOn: string; note?: string }) {
+    const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/confirm-departure`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
   async withdrawApplicationForRematch(id: string, reason: string) {
     const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/withdraw-for-rematch`, { reason });
     return unwrapEnvelope(response.data);
@@ -805,7 +828,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async createTrainingFinance(payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency; visaStatus?: string; visaDate?: string; departureDate?: string }) {
+  async createTrainingFinance(payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency }) {
     const response = await this.http.post<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>("/training-finance", payload);
     return unwrapEnvelope(response.data);
   }

@@ -51,15 +51,10 @@ function rowHasDocumentWork(row: PipelineRow) {
   return row.documents.missingRequired.length > 0 || row.documents.expired.length > 0;
 }
 
-function rowHasFinanceWork(row: PipelineRow) {
-  const action = row.nextAction.toLowerCase();
-  return Boolean(
-    action.includes("training") ||
-    action.includes("finance") ||
-    action.includes("visa") ||
-    action.includes("departure") ||
-    (row.trainingFinance && (!row.trainingFinance.visaDate || !row.trainingFinance.departureDate))
-  );
+const DEPARTURE_ACTIONS = ["Record contract", "Record visa", "Schedule flight", "Confirm departure"];
+
+function rowHasDepartureWork(row: PipelineRow) {
+  return DEPARTURE_ACTIONS.includes(row.nextAction);
 }
 
 function rowHasRecruitmentWork(row: PipelineRow) {
@@ -70,20 +65,6 @@ function rowHasRecruitmentWork(row: PipelineRow) {
 function linkForRow(row: PipelineRow) {
   // Every operational next-step now lives in the lead workbench.
   return `/leads/${row.leadId}`;
-}
-
-function translateNextAction(action: string, copy: (value: { en: string; vi: string }) => string) {
-  const actions: Record<string, { en: string; vi: string }> = {
-    "Promote lead to candidate": { en: "Promote lead to candidate", vi: "Tạo hồ sơ ứng viên" },
-    "Create application": { en: "Create application", vi: "Tạo ứng tuyển" },
-    "Complete required documents": { en: "Complete required documents", vi: "Hoàn tất hồ sơ bắt buộc" },
-    "Create training-finance record": { en: "Create training-finance record", vi: "Tạo bản ghi đào tạo/tài chính" },
-    "Advance visa readiness": { en: "Advance visa readiness", vi: "Cập nhật trạng thái sẵn sàng visa" },
-    "Schedule departure": { en: "Schedule departure", vi: "Lên lịch xuất cảnh" },
-    "Monitor departure completion": { en: "Monitor departure completion", vi: "Theo dõi xuất cảnh" },
-    "Continue qualification": { en: "Continue qualification", vi: "Tiếp tục đánh giá" },
-  };
-  return actions[action] ? copy(actions[action]) : action;
 }
 
 function translateBlocker(
@@ -111,7 +92,7 @@ function translateBlocker(
 }
 
 export function DashboardPage() {
-  const { copy, formatLeadStatus, formatApplicationStatus, formatDocumentStatus, formatDocumentType, formatPipelineStage, formatChannel } = useI18n();
+  const { copy, formatLeadStatus, formatApplicationStatus, formatDocumentStatus, formatDocumentType, formatPipelineStage, formatPipelineNextAction, formatChannel } = useI18n();
   const stats = useDashboardStatsQuery();
   const pipeline = usePipelineQuery({ offset: 0, limit: 12 });
 
@@ -166,7 +147,7 @@ export function DashboardPage() {
     {
       label: copy({ en: "Departure pending", vi: "Chờ xuất cảnh" }),
       value: departurePending,
-      caption: copy({ en: "Visa in flight without departure", vi: "Đã đóng visa, chưa có ngày xuất cảnh" }),
+      caption: copy({ en: "Visa received, no flight yet", vi: "Đã có visa, chưa có lịch bay" }),
       href: "/leads?status=visa_processing",
       tone: "violet",
     },
@@ -184,9 +165,9 @@ export function DashboardPage() {
       caption: copy({ en: "Missing or expired paperwork", vi: "Thiếu hoặc hết hạn giấy tờ" }),
     },
     {
-      label: copy({ en: "Training & finance", vi: "Đào tạo & tài chính" }),
-      value: pipelineRows.filter(rowHasFinanceWork).length,
-      caption: copy({ en: "Training, visa, or departure milestone", vi: "Đào tạo, visa hoặc xuất cảnh" }),
+      label: copy({ en: "Visa & departure", vi: "Visa & xuất cảnh" }),
+      value: pipelineRows.filter(rowHasDepartureWork).length,
+      caption: copy({ en: "Contract, visa, flight or departure", vi: "Hợp đồng, visa, lịch bay hoặc xuất cảnh" }),
     },
   ];
 
@@ -201,7 +182,7 @@ export function DashboardPage() {
 
   const actionRows = useMemo(() => {
     return [...pipelineRows]
-      .filter((row) => row.blockers.length > 0 || row.nextAction !== "Monitor departure completion")
+      .filter((row) => row.blockers.length > 0 || row.nextAction !== "Departure confirmed")
       .sort((a, b) => {
         const bScore = b.blockers.length * 10 + (b.nextAction ? 1 : 0);
         const aScore = a.blockers.length * 10 + (a.nextAction ? 1 : 0);
@@ -370,7 +351,7 @@ export function DashboardPage() {
                     </td>
                     <td>
                       <Link className="dashboard-row-action" to={linkForRow(row)}>
-                        {row.nextAction ? translateNextAction(row.nextAction, copy) : copy({ en: "Open workspace", vi: "Mở màn hình xử lý" })}
+                        {row.nextAction ? formatPipelineNextAction(row.nextAction) : copy({ en: "Open workspace", vi: "Mở màn hình xử lý" })}
                       </Link>
                     </td>
                   </tr>

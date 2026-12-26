@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { AiSuggestion, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -432,11 +432,11 @@ export function useTrainingFinanceDetailQuery(id?: string) {
   });
 }
 
-export function useTrainingFinanceByLeadQuery(leadId?: string) {
+export function useTrainingFinanceByLeadQuery(leadId?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["training-finance", "lead", leadId],
     queryFn: () => apiClient.getTrainingFinanceByLead(leadId as string),
-    enabled: Boolean(leadId)
+    enabled: Boolean(leadId) && (options?.enabled ?? true)
   });
 }
 
@@ -913,6 +913,52 @@ export function useUpdateApplicationMutation() {
   });
 }
 
+/** What still blocks the departure. Asked again whenever the application changes. */
+export function useDepartureCheckQuery(application?: Pick<ApplicationRecord, "id" | "revision"> | null) {
+  return useQuery({
+    queryKey: ["departure-check", application?.id, application?.revision],
+    queryFn: () => apiClient.getDepartureCheck(application!.id),
+    enabled: Boolean(application),
+    staleTime: 0
+  });
+}
+
+/** Contract, visa, flight and departure change the application and maybe the lead's step. */
+function useApplicationCommand<T>(run: (variables: T) => Promise<ApplicationRecord>, successMessage: { en: string; vi: string }) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    // Also after a refusal: the usual reason is that someone else saved first.
+    onSettled: () => {
+      for (const key of ["application", "applications", "departure-check", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
+    meta: { successMessage }
+  });
+}
+
+export function useSaveContractVisaMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.saveContractVisa>[1]) => apiClient.saveContractVisa(id, payload),
+    { en: "Contract and visa saved", vi: "Đã lưu hợp đồng và visa" }
+  );
+}
+
+export function useSaveFlightMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.saveFlight>[1]) => apiClient.saveFlight(id, payload),
+    { en: "Flight saved", vi: "Đã lưu lịch bay" }
+  );
+}
+
+export function useConfirmDepartureMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.confirmDeparture>[1]) => apiClient.confirmDeparture(id, payload),
+    { en: "Departure confirmed", vi: "Đã xác nhận xuất cảnh" }
+  );
+}
+
 export function useDeleteApplicationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -1220,7 +1266,7 @@ export function useVerifyDocumentMutation() {
 export function useCreateTrainingFinanceMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency; visaStatus?: string; visaDate?: string; departureDate?: string }) =>
+    mutationFn: (payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency }) =>
       apiClient.createTrainingFinance(payload),
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: ["training-finance"] });

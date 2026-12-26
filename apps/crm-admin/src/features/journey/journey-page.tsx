@@ -244,8 +244,8 @@ export function JourneyPage() {
         eyebrow={copy({ en: "Journey", vi: "Hành trình" })}
         title={<UiText id="journey.board.title" />}
         description={copy({
-          en: "One continuous view of every candidate from form intake through dossier, application, training & finance, and departure — no module hopping.",
-          vi: "Một góc nhìn liền mạch cho từng ứng viên: từ nhận form, hồ sơ, ứng tuyển, đào tạo & tài chính đến xuất cảnh — không cần nhảy qua nhiều màn hình.",
+          en: "One continuous view of every candidate from form intake through dossier, application, contract and visa, and departure — no module hopping.",
+          vi: "Một góc nhìn liền mạch cho từng ứng viên: từ nhận form, hồ sơ, ứng tuyển, hợp đồng và visa đến xuất cảnh — không cần nhảy qua nhiều màn hình.",
         })}
         action={
           <Link

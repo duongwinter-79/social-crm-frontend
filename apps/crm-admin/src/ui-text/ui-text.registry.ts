@@ -635,7 +635,7 @@ export const uiTextRegistry = [
     namespace: "training-finance",
     screen: "training-finance",
     slot: "header",
-    defaultText: { en: "Loading milestone record", vi: "Đang tải bản ghi tiến độ" },
+    defaultText: { en: "Loading cost record", vi: "Đang tải bản ghi chi phí" },
     maxLength: 60,
     description: "Training-finance detail loading-state title."
   },
@@ -644,7 +644,7 @@ export const uiTextRegistry = [
     namespace: "training-finance",
     screen: "training-finance",
     slot: "empty_state",
-    defaultText: { en: "Milestone record not found", vi: "Không tìm thấy bản ghi tiến độ" },
+    defaultText: { en: "Cost record not found", vi: "Không tìm thấy bản ghi chi phí" },
     maxLength: 60,
     description: "Training-finance not-found title."
   },
@@ -665,7 +665,7 @@ export const uiTextRegistry = [
     namespace: "training-finance",
     screen: "training-finance",
     slot: "subtitle",
-    defaultText: { en: "Training & Finance", vi: "Đào tạo & tài chính" },
+    defaultText: { en: "Costs", vi: "Chi phí" },
     maxLength: 50,
     description: "Training-finance detail eyebrow."
   },
@@ -674,7 +674,7 @@ export const uiTextRegistry = [
     namespace: "training-finance",
     screen: "training-finance",
     slot: "header",
-    defaultText: { en: "New milestone record", vi: "Tạo bản ghi tiến độ" },
+    defaultText: { en: "New cost record", vi: "Tạo bản ghi chi phí" },
     maxLength: 60,
     description: "Training-finance title when creating a record."
   },
@@ -683,7 +683,7 @@ export const uiTextRegistry = [
     namespace: "training-finance",
     screen: "training-finance",
     slot: "header",
-    defaultText: { en: "Milestone record detail", vi: "Chi tiết bản ghi tiến độ" },
+    defaultText: { en: "Cost record", vi: "Bản ghi chi phí" },
     maxLength: 60,
     description: "Training-finance detail title."
   },
@@ -693,8 +693,8 @@ export const uiTextRegistry = [
     screen: "training-finance",
     slot: "subtitle",
     defaultText: {
-      en: "Create or update the downstream record that tracks deposit, training, visa, and departure milestones for an application.",
-      vi: "Tạo hoặc cập nhật bản ghi hậu kỳ theo dõi đặt cọc, đào tạo, visa và xuất cảnh cho một ứng tuyển."
+      en: "What the candidate owes and has paid for an application.",
+      vi: "Số tiền ứng viên phải đóng và đã đóng cho một ứng tuyển."
     },
     maxLength: 220,
     description: "Training-finance detail description."
@@ -725,7 +725,7 @@ export const uiTextRegistry = [
     namespace: "training-finance",
     screen: "training-finance",
     slot: "header",
-    defaultText: { en: "Milestone fields", vi: "Thông tin tiến độ" },
+    defaultText: { en: "Costs", vi: "Chi phí" },
     maxLength: 60,
     description: "Training-finance milestone-fields panel title."
   },
@@ -735,8 +735,8 @@ export const uiTextRegistry = [
     screen: "training-finance",
     slot: "subtitle",
     defaultText: {
-      en: "Finance staff can update live operational milestones. Departure date still requires the linked application to be Ready to depart.",
-      vi: "Nhân sự tài chính cập nhật các mốc vận hành. Ngày xuất cảnh vẫn yêu cầu ứng tuyển liên kết ở trạng thái Sẵn sàng xuất cảnh."
+      en: "Only recorded here. Unpaid costs never hold back the visa or the departure.",
+      vi: "Mục này chỉ để ghi nhận. Chi phí chưa đóng đủ không làm chậm visa hay việc xuất cảnh."
     },
     maxLength: 240,
     description: "Training-finance milestone-fields panel subtitle."
@@ -756,8 +756,8 @@ export const uiTextRegistry = [
     screen: "training-finance",
     slot: "subtitle",
     defaultText: {
-      en: "Shows how this milestone record connects to the parent application.",
-      vi: "Hiển thị cách bản ghi tiến độ liên kết với ứng tuyển cha."
+      en: "The application these costs belong to.",
+      vi: "Ứng tuyển mà các chi phí này thuộc về."
     },
     maxLength: 160,
     description: "Training-finance linked-workflow panel subtitle."
@@ -1032,8 +1032,8 @@ export const uiTextRegistry = [
     screen: "journey-workbench",
     slot: "helper",
     defaultText: {
-      en: "Set the departure date in the Training & Finance section above. It unlocks once the application is Ready to depart.",
-      vi: "Đặt ngày xuất cảnh ở mục Đào tạo & tài chính phía trên. Mục này mở khi ứng tuyển ở trạng thái Sẵn sàng xuất cảnh."
+      en: "Schedule the flight and confirm the departure in the Contract & visa section above.",
+      vi: "Bạn lên lịch bay và xác nhận xuất cảnh ở mục Hợp đồng & visa phía trên."
     },
     maxLength: 220,
     description: "Helper text under the departure phase."
@@ -1275,8 +1275,8 @@ export const uiTextRegistry = [
     screen: "lead-workbench",
     slot: "subtitle",
     defaultText: {
-      en: "Visa and departure milestones from the progress & finance record.",
-      vi: "Các mốc visa và xuất cảnh lấy từ hồ sơ tiến độ & tài chính."
+      en: "Contract, visa, flight and departure of the application.",
+      vi: "Hợp đồng, visa, lịch bay và xuất cảnh của ứng tuyển."
     },
     maxLength: 180,
     description: "Lead workbench departure section subtitle."

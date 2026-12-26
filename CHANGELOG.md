@@ -2,6 +2,16 @@
 
 ## 2026-12-26
 
+### Contract, visa and flight are separate from costs
+
+Needs the backend from the same date. Deploy that first.
+
+- the old "Đào tạo & tài chính" part of a lead is now three sections: **Hợp đồng và visa**, **Lịch bay** and **Chi phí**
+- a planned flight date no longer marks anyone as departed. **Xác nhận đã xuất cảnh** does, with the actual date and a note. The section lists what is still missing
+- **Chi phí** is only shown to accountants and admins, and unpaid costs never hold anyone back. Document staff enter the contract and visa, accountants the flight and the departure
+- costs are gone from the progress bar and the suggested next steps
+- if someone else saved first, the screen says so and loads the latest information
+
 ### Signing out clears what was loaded
 
 - everything loaded for one person is dropped when they sign out or another person signs in. Before, the next person on the same tab could briefly see the previous one's data, such as full phone numbers their role hides

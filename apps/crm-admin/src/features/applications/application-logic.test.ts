@@ -12,7 +12,7 @@ import {
 } from "./application-logic";
 
 function app(overrides: Partial<ApplicationRecord> = {}): ApplicationRecord {
-  return { id: "A1", lead_id: "L1", order_id: "O1", status: "matching", ...overrides };
+  return { id: "A1", lead_id: "L1", order_id: "O1", status: "matching", revision: 1, ...overrides };
 }
 
 describe("application state machine", () => {

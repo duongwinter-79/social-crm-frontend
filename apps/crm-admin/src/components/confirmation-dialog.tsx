@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@social-crm/ui";
 import "./confirmation-dialog.css";
 
@@ -16,6 +17,10 @@ type ConfirmationDialogProps = {
   cancelLabel: string;
   pendingLabel?: string;
   isPending?: boolean;
+  confirmVariant?: "danger" | "primary";
+  confirmDisabled?: boolean;
+  /** Fields to fill in before confirming. */
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -53,13 +58,14 @@ export function ConfirmationDialog(props: ConfirmationDialogProps) {
               ))}
             </div>
           ) : null}
+          {props.children}
           {props.warning ? <div className="confirmation-dialog__warning">{props.warning}</div> : null}
         </div>
         <footer className="confirmation-dialog__actions">
           <Button variant="secondary" onClick={props.onCancel} disabled={props.isPending}>
             {props.cancelLabel}
           </Button>
-          <Button variant="danger" onClick={props.onConfirm} disabled={props.isPending}>
+          <Button variant={props.confirmVariant ?? "danger"} onClick={props.onConfirm} disabled={props.isPending || props.confirmDisabled}>
             {props.isPending && props.pendingLabel ? props.pendingLabel : props.confirmLabel}
           </Button>
         </footer>

@@ -532,7 +532,7 @@ export function AppRouter() {
         {/* Training-finance ledger is subsumed by the lead workbench Tiến độ &
             Tài chính section; the per-record detail stays reachable. */}
         <Route path="/training-finance" element={<Navigate to="/leads" replace />} />
-        <Route path="/training-finance/:recordId" element={<RequirePermission permission="view_leads"><LazyRoute><TrainingFinanceDetailPage /></LazyRoute></RequirePermission>} />
+        <Route path="/training-finance/:recordId" element={<RequirePermission permission="view_finance"><LazyRoute><TrainingFinanceDetailPage /></LazyRoute></RequirePermission>} />
         <Route path="/import" element={<RequireAdmin><LazyRoute><ImportPage /></LazyRoute></RequireAdmin>} />
         <Route path="/extract" element={<RequireAdmin><LazyRoute><ExtractPage /></LazyRoute></RequireAdmin>} />
         <Route path="/admin" element={<RequireAdmin><LazyRoute><AdminPage /></LazyRoute></RequireAdmin>} />

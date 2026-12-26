@@ -24,7 +24,6 @@ import {
   useLeadTransitionsQuery,
   useProcessThreadExtractionMutation,
   useRestoreLeadMutation,
-  useTrainingFinanceByLeadQuery,
   useTransitionLeadMutation,
   useUpdateLeadMutation,
   useUpdateLeadQualificationMutation,
@@ -57,7 +56,7 @@ import { useFormExtractionWatcher } from "./use-form-extraction-watcher";
 import { LeadDocumentsPanel } from "./lead-documents-panel";
 import { ApplicationPhasePanel } from "@/features/journey/application-phase-panel";
 import { FormIntakeModal } from "@/features/journey/form-intake-modal";
-import { TrainingFinanceDetailPage } from "@/features/training-finance/training-finance-detail-page";
+import { PlacementProgress } from "@/features/milestones/placement-progress";
 
 function ArrowLeftIcon() {
   return (
@@ -123,11 +122,9 @@ export function LeadWorkbenchPage() {
   const transitionsQuery = useLeadTransitionsQuery(leadId);
   const qualificationQuery = useLeadQualificationQuery(leadId);
   const suggestionsQuery = useLeadAiSuggestionsQuery(leadId);
-  // Journey-merge data: application, staged form and training-finance record
-  // power the Ứng tuyển / Tiến độ & Tài chính / Xuất cảnh sections below.
+  // Journey-merge data: application and staged form power the Ứng tuyển section.
   const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 1, leadId: leadId || undefined }, { enabled: Boolean(leadId) });
   const formQuery = useFormStandardRegisterQuery(leadId ? { offset: 0, limit: 1, leadId } : undefined, { enabled: Boolean(leadId) });
-  const tfQuery = useTrainingFinanceByLeadQuery(leadId || undefined);
   const updateLead = useUpdateLeadMutation();
   const transitionLead = useTransitionLeadMutation();
   const restoreLead = useRestoreLeadMutation();
@@ -223,7 +220,6 @@ export function LeadWorkbenchPage() {
   const candidate = candidateQuery.data;
   const application = applicationsQuery.data?.data?.[0] ?? null;
   const form = formQuery.data?.data?.[0] ?? null;
-  const tf = tfQuery.data?.[0] ?? null;
   // Standard-form gate summary for the dossier panel: the form must be
   // uploaded and verified before the lead can advance to matching.
   const formHasFile = Boolean(form?.hasFile);
@@ -255,13 +251,6 @@ export function LeadWorkbenchPage() {
   // writes (lead identity, qualification, dossier) and sequenced
   // them. Keeping it meant the same lead data had two editors with
   // two different sets of labels and two save buttons.
-  //
-  // "Xuất cảnh" was removed here: it rendered departureDate and
-  // visaDate read-only off the same `tf` record that the section
-  // above owns, where training-finance-detail-page.tsx:547-548
-  // renders them as editable inputs. Its third row, pipeline status,
-  // is already in the page header. A whole section for a worse copy
-  // of the neighbouring one.
   const blocks: Record<LeadDetailsBlockId, ReactNode> = {
     // The AI data used to be a sidebar section of its own, but
     // the form already offers "Dùng" inline on every field that
@@ -398,7 +387,7 @@ export function LeadWorkbenchPage() {
     documents: <LeadDocumentsPanel leadId={leadId} />,
     // "Ứng tuyển" and "Tiến độ & Tài chính" were two sections for one
     // job: getting this lead onto an order and through to departure.
-    // Both read the same application/tf records, so splitting them
+    // Both read the same application, so splitting them
     // just made the operator click twice.
     applicationPhase: (
       <Panel
@@ -414,7 +403,7 @@ export function LeadWorkbenchPage() {
         />
       </Panel>
     ),
-    trainingFinance: <TrainingFinanceDetailPage embeddedRecordId={tf ? tf.id : "new"} embeddedLeadId={leadId} />,
+    trainingFinance: <PlacementProgress leadId={leadId} />,
     summary: (
       <Panel title={<UiText id="lead.workbench.summary.title" />} subtitle={<UiText id="lead.workbench.summary.subtitle" />}>
         <DescriptionList
@@ -615,11 +604,18 @@ export function LeadWorkbenchPage() {
           <div className="min-w-0">
             <div className="text-[13px] font-bold text-indigo-700">{copy({ en: "Next step", vi: "Việc cần làm" })}</div>
             <div className="text-[17px] font-bold leading-snug text-slate-900">
-              {nextStatus
+              {nextStatus === "departed"
+                ? copy({ en: "Schedule the flight, then confirm the departure", vi: "Lên lịch bay, sau đó xác nhận đã xuất cảnh" })
+                : nextStatus
                 ? copy({ en: `Move to ${formatLeadStatus(nextStatus)}`, vi: `Đưa hồ sơ sang bước ${formatLeadStatus(nextStatus)}` })
                 : copy({ en: "No forward step is available from here", vi: "Hồ sơ hiện chưa có bước tiếp theo" })}
             </div>
-            {(transitionsQuery.data?.blocked ?? []).map((b) => (
+            {nextStatus === "departed" ? (
+              <div className="mt-0.5 text-sm text-slate-600">
+                {copy({ en: "Both are in the Flight section of this page.", vi: "Cả hai việc này nằm ở phần Lịch bay của trang này." })}
+              </div>
+            ) : null}
+            {(transitionsQuery.data?.blocked ?? []).filter((b) => b.status !== "departed").map((b) => (
               <div key={b.status} className="mt-0.5 text-sm text-slate-600">
                 {copy({ en: `${formatLeadStatus(b.status)} is locked: `, vi: `Chưa thể chuyển sang ${formatLeadStatus(b.status)}: ` })}
                 <span className="font-semibold text-slate-800">{b.reason}</span>
@@ -646,7 +642,9 @@ export function LeadWorkbenchPage() {
                 </Button>
               </span>
             ) : null}
+            {/* Departed is not a plain move: it is confirmed in the Flight section. */}
             {canTransitionLeadStatus && (transitionsQuery.data?.allowed ?? [])
+              .filter((next) => next !== "departed")
               // Already offered as Back (Rớt đơn's only move is back to Đang ghép đơn).
               .filter((next) => next !== transitionsQuery.data?.previous)
               .map((next) => {
