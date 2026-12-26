@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { CareQuery, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -997,13 +997,13 @@ export function useDepartureCheckQuery(application?: Pick<ApplicationRecord, "id
 }
 
 /** Contract, visa, flight and departure change the application and maybe the lead's step. */
-function useApplicationCommand<T>(run: (variables: T) => Promise<ApplicationRecord>, successMessage: { en: string; vi: string }) {
+function useApplicationCommand<T>(run: (variables: T) => Promise<unknown>, successMessage: { en: string; vi: string }) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: run,
     // Also after a refusal: the usual reason is that someone else saved first.
     onSettled: () => {
-      for (const key of ["application", "applications", "departure-check", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate"]) {
+      for (const key of ["application", "applications", "departure-check", "departure-corrections", "care", "lead", "leads", "pipeline", "dashboard", "notifications", "candidate"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -1030,6 +1030,57 @@ export function useConfirmDepartureMutation() {
     ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.confirmDeparture>[1]) => apiClient.confirmDeparture(id, payload),
     { en: "Departure confirmed", vi: "Đã xác nhận xuất cảnh" }
   );
+}
+
+export function useDepartureCorrectionsQuery(applicationId: string) {
+  return useQuery({ queryKey: ["departure-corrections", applicationId], queryFn: () => apiClient.listDepartureCorrections(applicationId) });
+}
+
+export function useRequestCorrectionMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.requestDepartureCorrection>[1]) => apiClient.requestDepartureCorrection(id, payload),
+    { en: "Request sent", vi: "Đã gửi yêu cầu đính chính" }
+  );
+}
+
+export function useDecideCorrectionMutation() {
+  return useApplicationCommand(
+    ({ id, correctionId, ...payload }: { id: string; correctionId: string } & Parameters<typeof apiClient.decideDepartureCorrection>[2]) =>
+      apiClient.decideDepartureCorrection(id, correctionId, payload),
+    { en: "Decision saved", vi: "Đã lưu quyết định" }
+  );
+}
+
+export function useCareListQuery(params: CareQuery) {
+  return useQuery({ queryKey: ["care", "list", params], queryFn: () => apiClient.listCare(params), placeholderData: keepPreviousData });
+}
+
+export function useCareStaffQuery() {
+  return useQuery({ queryKey: ["care", "staff"], queryFn: () => apiClient.listCareStaff(), staleTime: 5 * 60_000 });
+}
+
+export function useCareQuery(leadId: string) {
+  return useQuery({ queryKey: ["care", "person", leadId], queryFn: () => apiClient.getCare(leadId), enabled: Boolean(leadId) });
+}
+
+function useCareMutation<T>(run: (variables: T) => Promise<unknown>, successMessage: { en: string; vi: string }) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    // Also after a refusal: the usual reason is that someone else saved first.
+    onSettled: () => {
+      for (const key of ["care", "notifications"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    },
+    meta: { successMessage }
+  });
+}
+
+export function useSaveCareMutation(leadId: string) {
+  return useCareMutation((payload: Parameters<typeof apiClient.saveCare>[1]) => apiClient.saveCare(leadId, payload), { en: "Care saved", vi: "Đã lưu thông tin chăm sóc" });
+}
+
+export function useAddCareNoteMutation(leadId: string) {
+  return useCareMutation((payload: Parameters<typeof apiClient.addCareNote>[1]) => apiClient.addCareNote(leadId, payload), { en: "Saved", vi: "Đã lưu ghi nhận" });
 }
 
 export function useDeleteApplicationMutation() {

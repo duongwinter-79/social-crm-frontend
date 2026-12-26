@@ -13,6 +13,8 @@ type Copy = (value: { en: string; vi: string }) => string;
 const titles: Record<NotificationKind, { en: string; vi: string }> = {
   departure_due: { en: "Confirm departure", vi: "Cần xác nhận đã xuất cảnh" },
   departure_soon: { en: "Departing in the next 7 days", vi: "Xuất cảnh trong 7 ngày tới" },
+  departure_correction: { en: "Departure corrections to decide", vi: "Đính chính xuất cảnh chờ duyệt" },
+  care_due: { en: "People abroad to contact", vi: "Đến hẹn liên hệ sau xuất cảnh" },
   interview_result: { en: "Interview result missing", vi: "Chưa có kết quả phỏng vấn" },
   documents_expiring: { en: "Documents expired or expiring in 7 days", vi: "Giấy tờ đã hoặc sắp hết hạn trong 7 ngày" }
 };
@@ -33,6 +35,8 @@ function itemNote(kind: NotificationKind, item: NotificationItem, copy: Copy, fo
       .filter(Boolean)
       .join(" · ");
   }
+  if (kind === "departure_correction") return copy({ en: `Asked by ${item.detail} on ${date}`, vi: `${item.detail} gửi yêu cầu ngày ${date}` });
+  if (kind === "care_due") return [copy({ en: `Next contact ${date}`, vi: `Hẹn liên hệ ngày ${date}` }), item.detail].filter(Boolean).join(" · ");
   return copy({ en: `Departure date ${date}`, vi: `Ngày xuất cảnh ${date}` });
 }
 
@@ -102,7 +106,7 @@ function Group(props: { group: NotificationGroup; copy: Copy; onOpen: () => void
       <ul>
         {rows.map((item) => (
           <li key={item.leadId}>
-            <Link className="admin-bell-item" to={`/leads/${item.leadId}`} onClick={props.onOpen}>
+            <Link className="admin-bell-item" to={group.kind === "care_due" ? `/care/${item.leadId}` : `/leads/${item.leadId}`} onClick={props.onOpen}>
               <strong>{item.leadName || copy({ en: "No name yet", vi: "Chưa có tên" })}</strong>
               <span>{itemNote(group.kind, item, copy, formatDocumentType)}</span>
             </Link>

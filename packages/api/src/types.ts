@@ -426,6 +426,76 @@ export interface LeadNote {
   createdAt: string;
 }
 
+export interface DepartureCorrection {
+  id: string;
+  /** `undo`: confirmed by mistake, the person has not left. */
+  kind: "date" | "undo";
+  previousDate: string | null;
+  correctDate: string | null;
+  reason: string;
+  evidence: string;
+  applicationRevision: number;
+  status: "pending" | "approved" | "rejected";
+  requestedBy: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+}
+
+export type CareStatus = "new" | "contacted" | "working" | "resolved";
+
+/** A person who has left, in the care list. */
+export interface CareRow {
+  leadId: string;
+  name: string;
+  code: string | null;
+  applicationId: string | null;
+  orderName: string | null;
+  departedOn: string | null;
+  status: CareStatus;
+  ownerUserId: string | null;
+  owner: string | null;
+  lastContactOn: string | null;
+  nextContactOn: string | null;
+  issue: string | null;
+  due: boolean;
+}
+
+export interface CareNote {
+  id: string;
+  /** `update` is written by the CRM when the details change. */
+  kind: "contact" | "note" | "update";
+  contactedOn: string | null;
+  text: string | null;
+  changes: string[] | null;
+  authorUsername: string;
+  createdAt: string;
+}
+
+export interface CareRecord extends CareRow {
+  /** The number in the recruitment record. `phone` is how to reach the person now. */
+  leadPhone: string | null;
+  phone: string | null;
+  channel: string | null;
+  contactDetail: string | null;
+  /** Send it back as `expectedRevision`. 0: nothing saved yet. */
+  revision: number;
+  notes: CareNote[];
+}
+
+export interface CareQuery {
+  offset: number;
+  limit: number;
+  search?: string;
+  /** YYYY-MM */
+  month?: string;
+  /** A user id, or `none`. */
+  owner?: string;
+  status?: CareStatus;
+  due?: boolean;
+}
+
 export interface SavedOrder {
   order_id: string;
   createdAt: string;
@@ -709,14 +779,14 @@ export interface OrderProgress {
   passed: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "interview_result" | "documents_expiring";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "documents_expiring" | "care_due";
 
 export interface NotificationItem {
   leadId: string;
   leadName: string;
   /** YYYY-MM-DD */
   date: string;
-  /** The order for an interview, the document type for a document. */
+  /** The order for an interview, the document type for a document, who asked for a correction, what a person abroad needs. */
   detail: string | null;
   count: number;
 }
@@ -952,6 +1022,9 @@ export interface ApplicationRecord {
   visaDate?: string | null;
   /** The planned flight. It does not mean that the person has left. */
   flightDate?: string | null;
+  /** HH:MM */
+  flightTime?: string | null;
+  flightNumber?: string | null;
   /** The confirmed day the person left. */
   departedOn?: string | null;
   departureNote?: string | null;

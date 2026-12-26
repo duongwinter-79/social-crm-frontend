@@ -12,6 +12,8 @@ const PAGE_RULES: Array<[RegExp, string]> = [
   [/^\/conversations\/?$/, "conversations"],
   [/^\/orders\/?$/, "orders"],
   [/^\/orders\/[^/]+\/?$/, "order-detail"],
+  [/^\/care\/?$/, "care"],
+  [/^\/care\/[^/]+\/?$/, "care-detail"],
   [/^\/training-finance\/[^/]+\/?$/, "training-finance-detail"],
   [/^\/import\/?$/, "import"],
   [/^\/extract\/?$/, "extract"],

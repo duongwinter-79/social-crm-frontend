@@ -15,7 +15,8 @@ import {
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { TrainingFinanceDetailPage } from "../training-finance/training-finance-detail-page";
-import { contractVisaProblem, formatDay, isSelected, pickPlacement, removesSavedDate, vietnamToday } from "./milestones";
+import { DepartureCorrections } from "./departure-corrections";
+import { contractVisaProblem, formatDay, formatFlight, isSelected, pickPlacement, removesSavedDate, vietnamToday } from "./milestones";
 
 const VISA_STATUSES: { value: VisaStatus; en: string; vi: string }[] = [
   { value: "none", en: "Not applied", vi: "Chưa nộp" },
@@ -161,6 +162,8 @@ function FlightPanel({ application }: { application: ApplicationRecord }) {
   const { canConfirmDeparture } = usePermissions();
   const save = useSaveFlightMutation();
   const [flightDate, setFlightDate] = useState(application.flightDate ?? "");
+  const [flightTime, setFlightTime] = useState(application.flightTime ?? "");
+  const [flightNumber, setFlightNumber] = useState(application.flightNumber ?? "");
   const [confirming, setConfirming] = useState(false);
   // Carried over from before departures were confirmed: the lead has left, the date may be missing.
   const departed = Boolean(application.departedOn) || application.lead?.status === "departed";
@@ -172,10 +175,11 @@ function FlightPanel({ application }: { application: ApplicationRecord }) {
       <Panel title={copy({ en: "Flight", vi: "Lịch bay" })} action={<Badge tone="success">{copy({ en: "Departed", vi: "Đã xuất cảnh" })}</Badge>}>
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <Fact label={copy({ en: "Actual departure", vi: "Ngày xuất cảnh thực tế" })} value={application.departedOn ? formatDay(application.departedOn) : copy({ en: "Not recorded", vi: "Chưa ghi nhận" })} />
-          {application.flightDate ? <Fact label={copy({ en: "Planned flight", vi: "Ngày bay dự kiến" })} value={formatDay(application.flightDate)} /> : null}
+          {application.flightDate ? <Fact label={copy({ en: "Planned flight", vi: "Ngày bay dự kiến" })} value={formatFlight(application)} /> : null}
           {application.departureConfirmedBy ? <Fact label={copy({ en: "Confirmed by", vi: "Người xác nhận" })} value={application.departureConfirmedBy} /> : null}
           {application.departureNote ? <Fact label={copy({ en: "Note", vi: "Ghi chú" })} value={application.departureNote} /> : null}
         </dl>
+        <DepartureCorrections application={application} />
       </Panel>
     );
   }
@@ -197,8 +201,9 @@ function FlightPanel({ application }: { application: ApplicationRecord }) {
     }
   };
   const ready = check.data?.ready ?? false;
-  const dirty = flightDate !== (application.flightDate ?? "");
-  const past = dirty && Boolean(flightDate) && flightDate < today;
+  const dayChanged = flightDate !== (application.flightDate ?? "");
+  const dirty = dayChanged || flightTime !== (application.flightTime ?? "") || flightNumber.trim().toUpperCase() !== (application.flightNumber ?? "");
+  const past = dayChanged && Boolean(flightDate) && flightDate < today;
   const overdue = Boolean(application.flightDate && application.flightDate < today);
 
   return (
@@ -217,7 +222,29 @@ function FlightPanel({ application }: { application: ApplicationRecord }) {
           min={today}
           value={flightDate}
           disabled={!canConfirmDeparture || (!ready && !application.flightDate)}
-          onChange={(e) => setFlightDate(e.target.value)}
+          onChange={(e) => {
+            setFlightDate(e.target.value);
+            // Without a date there is no flight.
+            if (!e.target.value) {
+              setFlightTime("");
+              setFlightNumber("");
+            }
+          }}
+        />
+        <Input
+          label={copy({ en: "Flight time (optional)", vi: "Giờ bay (nếu có)" })}
+          type="time"
+          value={flightTime}
+          disabled={!canConfirmDeparture || !flightDate}
+          onChange={(e) => setFlightTime(e.target.value)}
+        />
+        <Input
+          label={copy({ en: "Flight number (optional)", vi: "Số hiệu chuyến bay (nếu có)" })}
+          placeholder={copy({ en: "For example VN578", vi: "Ví dụ: VN578" })}
+          maxLength={20}
+          value={flightNumber}
+          disabled={!canConfirmDeparture || !flightDate}
+          onChange={(e) => setFlightNumber(e.target.value)}
         />
       </FieldGroup>
       {overdue ? (
@@ -238,7 +265,7 @@ function FlightPanel({ application }: { application: ApplicationRecord }) {
           <Button
             variant="secondary"
             disabled={!dirty || past || (Boolean(flightDate) && !ready) || save.isPending}
-            onClick={() => save.mutate({ id: application.id, requestId: crypto.randomUUID(), expectedRevision: application.revision, flightDate: flightDate || null })}
+            onClick={() => save.mutate({ id: application.id, requestId: crypto.randomUUID(), expectedRevision: application.revision, flightDate: flightDate || null, flightTime: flightTime || null, flightNumber: flightNumber.trim() || null })}
           >
             {save.isPending ? copy({ en: "Saving…", vi: "Đang lưu…" }) : copy({ en: "Save flight", vi: "Lưu lịch bay" })}
           </Button>
@@ -267,12 +294,12 @@ function ConfirmDepartureDialog({ application, onClose }: { application: Applica
       open
       title={copy({ en: "Confirm departure", vi: "Xác nhận đã xuất cảnh" })}
       description={copy({
-        en: "The lead moves to Departed. This cannot be undone on this screen.",
-        vi: "Hồ sơ sẽ chuyển sang Đã xuất cảnh. Bạn không thể hoàn tác việc này trên màn hình."
+        en: "The lead moves to Departed. A mistake can only be corrected with the approval of someone else.",
+        vi: "Hồ sơ sẽ chuyển sang Đã xuất cảnh. Nếu xác nhận nhầm, bạn cần gửi yêu cầu đính chính để người khác duyệt."
       })}
       details={[
         { label: copy({ en: "Order", vi: "Đơn hàng" }), value: application.order?.name ?? "—" },
-        { label: copy({ en: "Planned flight", vi: "Ngày bay dự kiến" }), value: application.flightDate ? formatDay(application.flightDate) : copy({ en: "Not scheduled", vi: "Chưa lên lịch" }) }
+        { label: copy({ en: "Planned flight", vi: "Ngày bay dự kiến" }), value: application.flightDate ? formatFlight(application) : copy({ en: "Not scheduled", vi: "Chưa lên lịch" }) }
       ]}
       confirmLabel={copy({ en: "Confirm departure", vi: "Xác nhận đã xuất cảnh" })}
       pendingLabel={copy({ en: "Saving…", vi: "Đang lưu…" })}

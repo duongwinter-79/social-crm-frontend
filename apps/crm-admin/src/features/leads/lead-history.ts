@@ -1,5 +1,6 @@
 import type { LeadHistoryEntry } from "@social-crm/api";
 import { CLOSING_LABELS } from "../applications/application-logic";
+import { CARE_DETAILS } from "../care/care";
 import { formatDay } from "../milestones/milestones";
 
 type Copy = { en: string; vi: string };
@@ -31,6 +32,11 @@ const ACTIONS: Record<string, Copy> = {
   "application.contract_visa": { en: "Contract and visa saved", vi: "Lưu hợp đồng và visa" },
   "application.flight": { en: "Flight saved", vi: "Lưu lịch bay" },
   "application.confirm_departure": { en: "Departure confirmed", vi: "Xác nhận đã xuất cảnh" },
+  "application.departure_correction_request": { en: "Correction of the departure asked for", vi: "Yêu cầu đính chính xuất cảnh" },
+  "application.departure_correction_approve": { en: "Correction of the departure approved", vi: "Duyệt đính chính xuất cảnh" },
+  "application.departure_correction_reject": { en: "Correction of the departure refused", vi: "Không duyệt đính chính xuất cảnh" },
+  "care.update": { en: "Care after departure updated", vi: "Cập nhật chăm sóc sau xuất cảnh" },
+  "care.note": { en: "Care note added", vi: "Ghi nhận chăm sóc sau xuất cảnh" },
   "application.delete": { en: "Application record deleted", vi: "Xóa bản ghi ứng tuyển" },
   "document.form_standard.commit": { en: "Form file saved", vi: "Lưu file Form" },
   "document.form_standard.unlink": { en: "Form file removed", vi: "Gỡ file Form" },
@@ -71,6 +77,9 @@ export function historyDetails(
   for (const [key, day] of Object.entries(entry.dates ?? {})) {
     if (DATES[key]) details.push(`${copy(DATES[key])}: ${day ? formatDay(day) : copy({ en: "removed", vi: "đã xóa" })}`);
   }
-  if (entry.fields?.length) details.push(entry.fields.map(formatFieldLabel).join(", "));
+  if (entry.fields?.length) {
+    const care = entry.action === "care.update";
+    details.push(entry.fields.map((key) => (care && CARE_DETAILS[key] ? copy(CARE_DETAILS[key]) : formatFieldLabel(key))).join(", "));
+  }
   return details;
 }

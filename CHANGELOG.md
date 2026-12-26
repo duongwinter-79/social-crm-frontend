@@ -2,6 +2,17 @@
 
 ## 2026-12-27
 
+### Flight details, departure corrections and care after departure
+
+Needs the backend from the same date. Deploy that first.
+
+- a flight also has a time and a number, both optional
+- **Đính chính xuất cảnh**, under a confirmed departure: accountants and admins ask to change the date or to undo a mistaken confirmation, with a reason and evidence. Document staff or another admin decide. Nobody can approve their own request
+- new page **Chăm sóc sau xuất cảnh** for operations managers and admins: people who have left, filtered by month of departure, person responsible, status and who is due. Each person has contact details abroad, a next contact, work to handle and a care log. The form keeps its own phone number
+- the bell shows corrections to decide and people abroad who are due for a contact
+- template page ids `care` and `care-detail`
+- a confirmation dialog taller than the screen scrolls
+
 ### Daily work on candidates and orders
 
 Needs the backend from the same date. Deploy that first.

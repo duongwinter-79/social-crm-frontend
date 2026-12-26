@@ -24,12 +24,14 @@ const TrainingFinanceDetailPage = lazy(() => import("@/features/training-finance
 const AdminPage = lazy(() => import("@/features/admin/admin-page").then((m) => ({ default: m.AdminPage })));
 const UiTemplatesPage = lazy(() => import("@/features/admin/ui-templates-page").then((m) => ({ default: m.UiTemplatesPage })));
 const UiTextOverridesPage = lazy(() => import("@/features/admin/ui-text-overrides-page").then((m) => ({ default: m.UiTextOverridesPage })));
+const CarePage = lazy(() => import("@/features/care/care-page").then((m) => ({ default: m.CarePage })));
+const CareDetailPage = lazy(() => import("@/features/care/care-detail-page").then((m) => ({ default: m.CareDetailPage })));
 const RegionGroupsPage = lazy(() => import("@/features/admin/region-groups-page").then((m) => ({ default: m.RegionGroupsPage })));
 const AuditPage = lazy(() => import("@/features/admin/audit-page").then((m) => ({ default: m.AuditPage })));
 const ImportPage = lazy(() => import("@/features/imports/import-page").then((m) => ({ default: m.ImportPage })));
 const ExtractPage = lazy(() => import("@/features/imports/extract-page").then((m) => ({ default: m.ExtractPage })));
 
-type IconName = "dashboard" | "leads" | "conversations" | "orders" | "import" | "extract" | "regions" | "audit" | "admin";
+type IconName = "dashboard" | "leads" | "conversations" | "orders" | "care" | "import" | "extract" | "regions" | "audit" | "admin";
 
 type NavGroupId = "workspace" | "recruitment" | "data" | "system";
 
@@ -48,6 +50,7 @@ const navItems: NavItem[] = [
   { to: "/leads", group: "recruitment", icon: "leads", label: { en: "Leads", vi: "Ứng viên tiềm năng" }, hint: { en: "Inbox and workbench", vi: "Hộp tiếp nhận và xử lý hồ sơ" } },
   { to: "/conversations", group: "recruitment", icon: "conversations", label: { en: "Conversations", vi: "Hội thoại" }, hint: { en: "Zalo and Facebook messages", vi: "Tin nhắn Zalo và Facebook" } },
   { to: "/orders", group: "recruitment", icon: "orders", label: { en: "Orders", vi: "Đơn hàng" }, hint: { en: "Demand & order-first matching", vi: "Đơn hàng & ghép ứng viên" } },
+  { to: "/care", group: "recruitment", icon: "care", label: { en: "Care after departure", vi: "Chăm sóc sau xuất cảnh" }, hint: { en: "Contact with people abroad", vi: "Liên hệ với người lao động đã xuất cảnh" } },
   { to: "/import", group: "data", icon: "import", label: { en: "Import", vi: "Nhập dữ liệu" }, hint: { en: "Bulk import from XLSX", vi: "Nhập hàng loạt từ XLSX" } },
   { to: "/extract", group: "data", icon: "extract", label: { en: "Extract notes", vi: "Trích xuất ghi chú" }, hint: { en: "Operator-gated AI extraction", vi: "AI trích xuất, nhân sự duyệt" } },
   { to: "/region-groups", group: "system", icon: "regions", label: { en: "Region groups", vi: "Nhóm khu vực" }, hint: { en: "Province groups for order exclusions", vi: "Nhóm tỉnh để loại trừ theo đơn" } },
@@ -84,6 +87,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   leads: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></>,
   conversations: <><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" /><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" /></>,
   orders: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13a20 20 0 0 0 20 0M12 12h.01" /></>,
+  care: <><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z" /></>,
   import: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3" /></>,
   extract: <><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M7 8h8M7 12h10M7 16h6" /></>,
   regions: <><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="3" /></>,
@@ -236,6 +240,7 @@ function titleForPath(pathname: string, copy: (value: { en: string; vi: string }
   if (pathname.startsWith("/leads/")) return copy({ en: "Lead workbench", vi: "Bàn xử lý ứng viên" });
   if (pathname === "/ui-text-overrides") return copy({ en: "UI text overrides", vi: "Tùy chỉnh chữ hiển thị" });
   if (pathname === "/ui-templates") return copy({ en: "UI templates", vi: "Mẫu giao diện" });
+  if (pathname.startsWith("/care/")) return copy({ en: "Care details", vi: "Chi tiết chăm sóc" });
   if (pathname.startsWith("/orders/")) return copy({ en: "Order details", vi: "Chi tiết đơn hàng" });
   if (pathname === "/applications/detail") return copy({ en: "Application file detail", vi: "Chi tiết hồ sơ ứng tuyển" });
   if (pathname.match(/^\/applications\/[^/]+\/edit$/)) return copy({ en: "Form editor", vi: "Chỉnh sửa hồ sơ ứng tuyển" });
@@ -265,6 +270,7 @@ function ProtectedLayout() {
       return user?.roles?.includes("admin");
     }
     // Partial-admin capabilities: show only to holders (admin included via ADMIN_ALL).
+    if (item.to === "/care") return hasPermission(user, "manage_care");
     if (item.to === "/region-groups") return hasPermission(user, "manage_region_groups");
     if (item.to === "/audit") return hasPermission(user, "view_audit");
     return true;
@@ -521,6 +527,8 @@ export function AppRouter() {
         <Route path="/matching" element={<Navigate to="/orders" replace />} />
         <Route path="/orders" element={<RequirePermission permission="view_leads"><LazyRoute><OrdersPage /></LazyRoute></RequirePermission>} />
         <Route path="/orders/:orderId" element={<RequirePermission permission="view_leads"><LazyRoute><OrderDetailPage /></LazyRoute></RequirePermission>} />
+        <Route path="/care" element={<RequirePermission permission="manage_care"><LazyRoute><CarePage /></LazyRoute></RequirePermission>} />
+        <Route path="/care/:leadId" element={<RequirePermission permission="manage_care"><LazyRoute><CareDetailPage /></LazyRoute></RequirePermission>} />
         {/* Applications list, standalone form-intake, and the form-editor are
             all subsumed by the lead workbench (form intake is a modal on the
             Hồ sơ & Form section). Redirect legacy URLs. */}

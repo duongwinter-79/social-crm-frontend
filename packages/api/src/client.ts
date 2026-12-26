@@ -52,6 +52,10 @@ import type {
   LeadArchiveReason,
   LeadHistoryEntry,
   LeadNote,
+  CareQuery,
+  CareRecord,
+  CareRow,
+  DepartureCorrection,
   LeadWorkFilter,
   SavedOrder,
   DocumentVersion,
@@ -493,7 +497,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async saveFlight(id: string, payload: ApplicationCommand & { flightDate: string | null }) {
+  async saveFlight(id: string, payload: ApplicationCommand & { flightDate: string | null; flightTime?: string | null; flightNumber?: string | null }) {
     const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/flight`, payload);
     return unwrapEnvelope(response.data);
   }
@@ -501,6 +505,44 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
   async confirmDeparture(id: string, payload: ApplicationCommand & { departedOn: string; note?: string }) {
     const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/confirm-departure`, payload);
     return unwrapEnvelope(response.data);
+  }
+
+  async listDepartureCorrections(id: string) {
+    const response = await this.http.get<ApiEnvelope<DepartureCorrection[]> | DepartureCorrection[]>(`/applications/${id}/departure-corrections`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async requestDepartureCorrection(id: string, payload: ApplicationCommand & Pick<DepartureCorrection, "kind" | "correctDate" | "reason" | "evidence">) {
+    await this.http.post(`/applications/${id}/departure-corrections`, payload);
+  }
+
+  async decideDepartureCorrection(id: string, correctionId: string, payload: ApplicationCommand & { approve: boolean; note: string }) {
+    await this.http.post(`/applications/${id}/departure-corrections/${correctionId}/decision`, payload);
+  }
+
+  async listCare(params: CareQuery) {
+    type Page = { data: CareRow[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Page> | Page>("/care", { params });
+    return unwrapEnvelope(response.data);
+  }
+
+  async listCareStaff() {
+    type Staff = Array<{ id: string; username: string }>;
+    const response = await this.http.get<ApiEnvelope<Staff> | Staff>("/care/staff");
+    return unwrapEnvelope(response.data);
+  }
+
+  async getCare(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<CareRecord> | CareRecord>(`/care/${leadId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveCare(leadId: string, payload: { expectedRevision: number } & Pick<CareRecord, "status" | "ownerUserId" | "nextContactOn" | "issue" | "phone" | "channel" | "contactDetail">) {
+    await this.http.put(`/care/${leadId}`, payload);
+  }
+
+  async addCareNote(leadId: string, payload: { requestId: string; kind: "contact" | "note"; contactedOn: string | null; text: string }) {
+    await this.http.post(`/care/${leadId}/notes`, payload);
   }
 
   async closeApplication(id: string, payload: ApplicationCommand & { as: ClosedAs; reason: string }) {

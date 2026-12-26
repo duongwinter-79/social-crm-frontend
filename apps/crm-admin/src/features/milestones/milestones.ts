@@ -19,6 +19,10 @@ export function vietnamToday(now = new Date()): string {
 /** 2026-12-26 → 26/12/2026 */
 export const formatDay = (day: string) => day.split("-").reverse().join("/");
 
+/** 26/12/2026 08:30 VN578, as far as it is known. */
+export const formatFlight = ({ flightDate, flightTime, flightNumber }: Pick<ApplicationRecord, "flightDate" | "flightTime" | "flightNumber">) =>
+  [flightDate && formatDay(flightDate), flightTime, flightNumber].filter(Boolean).join(" ");
+
 export interface ContractVisaForm {
   contractDate: string;
   visaStatus: string;
