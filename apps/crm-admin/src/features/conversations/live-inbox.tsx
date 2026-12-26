@@ -72,14 +72,8 @@ export function LiveInboxProvider(props: PropsWithChildren) {
     };
   }, [unread]);
 
-  // Signed out. What is unread and what was being typed are personal.
-  useEffect(
-    () => () => {
-      clearDrafts();
-      for (const key of ["connect-summary", "connect-threads", "connect-thread"]) queryClient.removeQueries({ queryKey: [key] });
-    },
-    [queryClient]
-  );
+  // Signed out. What was being typed is personal.
+  useEffect(() => clearDrafts, []);
 
   return (
     <LiveInboxContext.Provider value={{ live, reconnecting, summary: rows, unread, notifications }}>{props.children}</LiveInboxContext.Provider>

@@ -2,6 +2,16 @@
 
 ## 2026-12-26
 
+### Signing out clears what was loaded
+
+- everything loaded for one person is dropped when they sign out or another person signs in. Before, the next person on the same tab could briefly see the previous one's data, such as full phone numbers their role hides
+
+### Lead CSV export matches the screen
+
+Needs the backend from the same date.
+
+- **Xuất CSV** also sends "hide unnamed" and "awaiting signature", so the file holds the leads on the screen
+
 ### One app: Sao Mai Connect is now the CRM's "Hội thoại" screen
 
 Needs the backend from the same date. Deploy that first.

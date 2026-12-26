@@ -433,8 +433,10 @@ function LoginRoute() {
 
 function RequireAuth() {
   const accessToken = useSessionStore((state) => state.accessToken);
+  const userId = useSessionStore((state) => state.user?.userId);
+  // Another tab's sign-in can replace the person here; their screens start afresh.
   return accessToken ? (
-    <LiveInboxProvider>
+    <LiveInboxProvider key={userId}>
       <ProtectedLayout />
     </LiveInboxProvider>
   ) : (
