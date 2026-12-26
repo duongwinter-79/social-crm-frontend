@@ -983,7 +983,7 @@ export interface OrderProgress {
   slots: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "criteria_changed" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "criteria_changed" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due" | "receipt_pending";
 
 export interface NotificationItem {
   leadId: string;
@@ -1539,37 +1539,43 @@ export interface DocumentChecklistSummary {
   candidateId?: string;
 }
 
-/** Supported currencies for training-finance amounts. VND-first; TWD/USD foreign. */
-export type TrainingFinanceCurrency = "VND" | "TWD" | "USD";
+export type CostCurrency = "VND" | "TWD" | "USD";
 
-/** Canonical training-finance enum codes (manifest VISA/DEPOSIT/ORDER values). */
+/** Canonical codes (manifest VISA_STATUS_VALUES). */
 export type VisaStatus = "none" | "in_progress" | "received" | "rejected";
 
-/** How depositStatus is determined: derived from amounts, or operator-set. */
-export type DepositStatusMode = "auto" | "manual";
-
-export interface TrainingFinanceRecord {
+/** Money received. Only a confirmed one counts. */
+export interface Receipt {
   id: string;
-  lead_id: string;
-  order_id?: string | null;
-  application_id?: string | null;
-  orderType?: string | null;
-  depositStatusMode?: DepositStatusMode | null;
-  depositStatus?: string | null;
-  depositRefunded?: boolean | null;
-  amountPaid?: number | null;
-  amountDue?: number | null;
-  currency?: TrainingFinanceCurrency | null;
-  createdAt?: string;
-  updatedAt?: string;
-  lead?: Lead;
-  order?: Order | null;
-  application?: ApplicationRecord | null;
+  amount: number;
+  reference: string | null;
+  status: "pending" | "confirmed" | "rejected";
+  /** The one total from before receipts were recorded one by one. */
+  carriedOver: boolean;
+  enteredBy: string | null;
+  enteredAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectReason: string | null;
 }
 
-export interface TrainingFinanceListResponse {
-  data: TrainingFinanceRecord[];
-  total: number;
+/** What was agreed and received for one application. */
+export interface CostRecord {
+  id: string;
+  lead_id: string;
+  application_id: string | null;
+  orderType: string | null;
+  /** Set by hand before there were receipts. Read only. */
+  depositStatusMode: "auto" | "manual";
+  depositStatus: string | null;
+  depositRefunded: boolean;
+  /** The confirmed receipts added up. */
+  amountPaid: number | null;
+  amountDue: number | null;
+  currency: CostCurrency;
+  agreementRevision: number;
+  receipts?: Receipt[];
+  order?: Order | null;
 }
 
 export interface PipelineRow {

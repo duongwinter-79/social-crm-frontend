@@ -68,6 +68,8 @@ import type {
   OrderReserve,
   PositionChoice,
   ReserveRegistration,
+  CostCurrency,
+  CostRecord,
   SavedOrder,
   DocumentVersion,
   LeadQualificationSnapshot,
@@ -88,10 +90,6 @@ import type {
   UpsertRegionGroupPayload,
   VietnamProvinceOption,
   ThreadListResponse,
-  TrainingFinanceListResponse,
-  TrainingFinanceRecord,
-  TrainingFinanceCurrency,
-  DepositStatusMode,
   UiTemplatePayload,
   UiTemplateRuntime,
   UiTextRuntimeOverride,
@@ -1063,34 +1061,31 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return { blob: response.data, filename };
   }
 
-  async listTrainingFinance(params: { offset: number; limit: number; leadId?: string; orderId?: string; applicationId?: string }) {
-    const response = await this.http.get<ApiEnvelope<TrainingFinanceListResponse> | TrainingFinanceListResponse>("/training-finance", { params });
+  /** The costs of every application of a person. The changes below answer with the same list. */
+  async listCosts(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/lead/${leadId}`);
     return unwrapEnvelope(response.data);
   }
 
-  async getTrainingFinance(id: string) {
-    const response = await this.http.get<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>(`/training-finance/${id}`);
+  /** `expectedRevision` is the record's `agreementRevision`, or 0 when there is none yet. */
+  async saveAgreement(applicationId: string, payload: { requestId: string; expectedRevision: number; amountDue: number | null; currency: CostCurrency; orderType: string | null }) {
+    const response = await this.http.put<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/applications/${applicationId}/agreement`, payload);
     return unwrapEnvelope(response.data);
   }
 
-  async getTrainingFinanceByLead(leadId: string) {
-    const response = await this.http.get<ApiEnvelope<TrainingFinanceRecord[]> | TrainingFinanceRecord[]>(`/training-finance/lead/${leadId}`);
+  async addReceipt(applicationId: string, payload: { requestId: string; amount: number; reference: string | null }) {
+    const response = await this.http.post<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/applications/${applicationId}/receipts`, payload);
     return unwrapEnvelope(response.data);
   }
 
-  async createTrainingFinance(payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency }) {
-    const response = await this.http.post<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>("/training-finance", payload);
+  /** With a reason the receipt is rejected, without one it is confirmed. */
+  async decideReceipt(id: string, payload: { requestId: string; reason?: string }) {
+    const response = await this.http.post<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/receipts/${id}/${payload.reason ? "reject" : "confirm"}`, payload);
     return unwrapEnvelope(response.data);
   }
 
-  async updateTrainingFinance(id: string, patch: Record<string, unknown>) {
-    const response = await this.http.patch<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>(`/training-finance/${id}`, patch);
-    return unwrapEnvelope(response.data);
-  }
-
-  async deleteTrainingFinance(id: string) {
-    const response = await this.http.delete<ApiEnvelope<{ deleted: boolean; id: string }> | { deleted: boolean; id: string }>(`/training-finance/${id}`);
-    return unwrapEnvelope(response.data);
+  async deleteCosts(id: string) {
+    await this.http.delete(`/training-finance/${id}`);
   }
 
   async listRegionGroups() {

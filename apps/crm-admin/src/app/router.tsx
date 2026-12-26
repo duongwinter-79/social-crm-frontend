@@ -20,7 +20,6 @@ const LeadWorkbenchPage = lazy(() => import("@/features/leads/lead-workbench-pag
 const CandidateDossierPage = lazy(() => import("@/features/leads/candidate-dossier-page").then((m) => ({ default: m.CandidateDossierPage })));
 const OrdersPage = lazy(() => import("@/features/orders/orders-page").then((m) => ({ default: m.OrdersPage })));
 const OrderDetailPage = lazy(() => import("@/features/orders/order-detail-page").then((m) => ({ default: m.OrderDetailPage })));
-const TrainingFinanceDetailPage = lazy(() => import("@/features/training-finance/training-finance-detail-page").then((m) => ({ default: m.TrainingFinanceDetailPage })));
 const AdminPage = lazy(() => import("@/features/admin/admin-page").then((m) => ({ default: m.AdminPage })));
 const UiTemplatesPage = lazy(() => import("@/features/admin/ui-templates-page").then((m) => ({ default: m.UiTemplatesPage })));
 const UiTextOverridesPage = lazy(() => import("@/features/admin/ui-text-overrides-page").then((m) => ({ default: m.UiTextOverridesPage })));
@@ -538,10 +537,9 @@ export function AppRouter() {
         <Route path="/applications/detail" element={<Navigate to="/leads" replace />} />
         <Route path="/applications/:leadId/edit" element={<RedirectToLeadWorkbench />} />
         <Route path="/documents" element={<Navigate to="/leads" replace />} />
-        {/* Training-finance ledger is subsumed by the lead workbench Tiến độ &
-            Tài chính section; the per-record detail stays reachable. */}
+        {/* Costs are part of the person's page. */}
         <Route path="/training-finance" element={<Navigate to="/leads" replace />} />
-        <Route path="/training-finance/:recordId" element={<RequirePermission permission="view_finance"><LazyRoute><TrainingFinanceDetailPage /></LazyRoute></RequirePermission>} />
+        <Route path="/training-finance/:recordId" element={<Navigate to="/leads" replace />} />
         <Route path="/import" element={<RequireAdmin><LazyRoute><ImportPage /></LazyRoute></RequireAdmin>} />
         <Route path="/extract" element={<RequireAdmin><LazyRoute><ExtractPage /></LazyRoute></RequireAdmin>} />
         <Route path="/admin" element={<RequireAdmin><LazyRoute><AdminPage /></LazyRoute></RequireAdmin>} />

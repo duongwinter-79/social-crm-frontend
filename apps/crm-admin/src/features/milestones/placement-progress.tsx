@@ -8,7 +8,6 @@ import {
   usePermissions,
   useSaveContractVisaMutation,
   useSaveFlightMutation,
-  useTrainingFinanceByLeadQuery,
   type ApplicationRecord,
   type DepartureBlocker,
   type VisaStatus
@@ -16,7 +15,7 @@ import {
 import { currentSlot } from "../applications/slots";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
-import { TrainingFinanceDetailPage } from "../training-finance/training-finance-detail-page";
+import { CostsPanel } from "../costs/costs-panel";
 import { DepartureCorrections } from "./departure-corrections";
 import { contractVisaProblem, formatDay, formatFlight, isSelected, pickPlacement, removesSavedDate, vietnamToday } from "./milestones";
 
@@ -32,11 +31,7 @@ export function PlacementProgress({ leadId }: { leadId: string }) {
   const { copy } = useI18n();
   const { canViewFinance } = usePermissions();
   const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 50, leadId }, { enabled: Boolean(leadId) });
-  const costsQuery = useTrainingFinanceByLeadQuery(leadId, { enabled: canViewFinance });
   const placement = pickPlacement(applicationsQuery.data?.data ?? []);
-  // Costs stay with the application they were recorded for. Old records may have none.
-  const records = costsQuery.data ?? [];
-  const costs = placement ? records.find((r) => r.application_id === placement.id) ?? records.find((r) => !r.application_id) : records[0];
 
   return (
     <div className="space-y-4">
@@ -57,9 +52,7 @@ export function PlacementProgress({ leadId }: { leadId: string }) {
           />
         </Panel>
       ) : null}
-      {canViewFinance && costsQuery.isSuccess ? (
-        <TrainingFinanceDetailPage key={costs?.id ?? `new-${placement?.id}`} embeddedRecordId={costs?.id ?? "new"} embeddedLeadId={leadId} />
-      ) : null}
+      {canViewFinance && applicationsQuery.isSuccess ? <CostsPanel leadId={leadId} application={placement} /> : null}
     </div>
   );
 }

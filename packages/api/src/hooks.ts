@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
-import type { CareQuery, ReviewTopic, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, OrderPositionPayload, PendingEditSessionStatus, TrainingFinanceCurrency, DepositStatusMode, UpsertRegionGroupPayload } from "./types";
+import type { CareQuery, ReviewTopic, AiSuggestion, ApplicationRecord, ImportRowDedupStatus, LeadArchiveReason, LeadDossierPatch, LeadWorkFilter, OrderMutationPayload, OrderPositionPayload, PendingEditSessionStatus, UpsertRegionGroupPayload } from "./types";
 import { triggerBlobDownload } from "./downloads";
 import { useSessionStore } from "./session";
 
@@ -467,27 +467,9 @@ export function useFormStandardRegisterQuery(
   });
 }
 
-export function useTrainingFinanceQuery(params: { offset: number; limit: number; leadId?: string; orderId?: string; applicationId?: string }) {
-  return useQuery({
-    queryKey: ["training-finance", params],
-    queryFn: () => apiClient.listTrainingFinance(params)
-  });
-}
-
-export function useTrainingFinanceDetailQuery(id?: string) {
-  return useQuery({
-    queryKey: ["training-finance", "detail", id],
-    queryFn: () => apiClient.getTrainingFinance(id as string),
-    enabled: Boolean(id)
-  });
-}
-
-export function useTrainingFinanceByLeadQuery(leadId?: string, options?: { enabled?: boolean }) {
-  return useQuery({
-    queryKey: ["training-finance", "lead", leadId],
-    queryFn: () => apiClient.getTrainingFinanceByLead(leadId as string),
-    enabled: Boolean(leadId) && (options?.enabled ?? true)
-  });
+/** Only for those who may see costs. */
+export function useCostsQuery(leadId: string) {
+  return useQuery({ queryKey: ["costs", leadId], queryFn: () => apiClient.listCosts(leadId) });
 }
 
 export function useRegionGroupsQuery() {
@@ -1195,7 +1177,7 @@ export function useDeleteApplicationMutation() {
     onSuccess: (_result, { id, leadId }) => {
       queryClient.removeQueries({ queryKey: ["application", id] });
       queryClient.invalidateQueries({ queryKey: ["applications"] });
-      queryClient.invalidateQueries({ queryKey: ["training-finance"] });
+      queryClient.invalidateQueries({ queryKey: ["costs"] });
       queryClient.invalidateQueries({ queryKey: ["reviews"] });
       queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
       queryClient.invalidateQueries({ queryKey: ["leads"] });
@@ -1520,44 +1502,44 @@ export function useVerifyDocumentMutation() {
   });
 }
 
-export function useCreateTrainingFinanceMutation() {
+function useCostsMutation<T>(leadId: string, run: (variables: T) => Promise<unknown>, successMessage: { en: string; vi: string }) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency }) =>
-      apiClient.createTrainingFinance(payload),
-    onSuccess: (record) => {
-      queryClient.invalidateQueries({ queryKey: ["training-finance"] });
-      queryClient.invalidateQueries({ queryKey: ["reviews"] });
-      queryClient.invalidateQueries({ queryKey: ["training-finance", "lead", record.lead_id] });
+    mutationFn: run,
+    // Also after a refusal: the usual reason is that someone else did it first.
+    onSettled: () => {
+      for (const key of [["costs", leadId], ["reviews"], ["notifications"], ["lead", leadId]]) void queryClient.invalidateQueries({ queryKey: key });
     },
-    meta: { successMessage: { en: "Training/finance record created", vi: "Đã tạo hồ sơ đào tạo/tài chính" } }
+    meta: { successMessage }
   });
 }
 
-export function useUpdateTrainingFinanceMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) => apiClient.updateTrainingFinance(id, patch),
-    onSuccess: (record) => {
-      queryClient.invalidateQueries({ queryKey: ["training-finance"] });
-      queryClient.invalidateQueries({ queryKey: ["reviews"] });
-      queryClient.invalidateQueries({ queryKey: ["training-finance", "lead", record.lead_id] });
-    },
-    meta: { successMessage: { en: "Training/finance record updated", vi: "Đã cập nhật hồ sơ đào tạo/tài chính" } }
-  });
+export function useSaveAgreementMutation(leadId: string) {
+  return useCostsMutation(
+    leadId,
+    ({ applicationId, ...payload }: { applicationId: string } & Parameters<typeof apiClient.saveAgreement>[1]) => apiClient.saveAgreement(applicationId, payload),
+    { en: "Agreement saved", vi: "Đã lưu chi phí thỏa thuận" }
+  );
 }
 
-export function useDeleteTrainingFinanceMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => apiClient.deleteTrainingFinance(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["training-finance"] });
-      queryClient.invalidateQueries({ queryKey: ["reviews"] });
-      queryClient.invalidateQueries({ queryKey: ["lead"] });
-    },
-    meta: { successMessage: { en: "Training/finance record deleted", vi: "Đã xoá hồ sơ đào tạo/tài chính" } }
-  });
+export function useAddReceiptMutation(leadId: string) {
+  return useCostsMutation(
+    leadId,
+    ({ applicationId, ...payload }: { applicationId: string } & Parameters<typeof apiClient.addReceipt>[1]) => apiClient.addReceipt(applicationId, payload),
+    { en: "Saved. It counts once it is confirmed", vi: "Đã lưu. Khoản thu sẽ được tính sau khi xác nhận" }
+  );
+}
+
+export function useDecideReceiptMutation(leadId: string) {
+  return useCostsMutation(
+    leadId,
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.decideReceipt>[1]) => apiClient.decideReceipt(id, payload),
+    { en: "Receipt updated", vi: "Đã cập nhật khoản thu" }
+  );
+}
+
+export function useDeleteCostsMutation(leadId: string) {
+  return useCostsMutation(leadId, (id: string) => apiClient.deleteCosts(id), { en: "Cost record deleted", vi: "Đã xóa bản ghi chi phí" });
 }
 
 export function useCreateRegionGroupMutation() {

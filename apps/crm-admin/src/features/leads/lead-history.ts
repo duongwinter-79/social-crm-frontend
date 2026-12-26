@@ -57,6 +57,10 @@ const ACTIONS: Record<string, Copy> = {
   "document.lead.delete": { en: "Document deleted", vi: "Xóa giấy tờ" },
   "document.update": { en: "Document updated", vi: "Cập nhật giấy tờ" },
   "document.verify": { en: "Document checked", vi: "Kiểm tra giấy tờ" },
+  "training_finance.agreement": { en: "Agreed cost updated", vi: "Cập nhật chi phí thỏa thuận" },
+  "training_finance.receipt_add": { en: "Receipt recorded", vi: "Ghi nhận khoản thu" },
+  "training_finance.receipt_confirm": { en: "Receipt confirmed", vi: "Xác nhận khoản thu" },
+  "training_finance.receipt_reject": { en: "Receipt rejected", vi: "Từ chối khoản thu" },
   "training_finance.update": { en: "Costs updated", vi: "Cập nhật chi phí" },
   "training_finance.delete": { en: "Cost record deleted", vi: "Xóa bản ghi chi phí" }
 };

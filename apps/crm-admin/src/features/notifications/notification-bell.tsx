@@ -19,6 +19,7 @@ const titles: Record<NotificationKind, { en: string; vi: string }> = {
   care_due: { en: "People abroad to contact", vi: "Đến hẹn liên hệ sau xuất cảnh" },
   interview_result: { en: "Interview result missing", vi: "Chưa có kết quả phỏng vấn" },
   criteria_changed: { en: "Criteria changed, check again", vi: "Tiêu chí đã thay đổi, cần đối chiếu lại" },
+  receipt_pending: { en: "Receipts to confirm", vi: "Khoản thu chờ xác nhận" },
   slot_waiting: { en: "Passed the interview, waiting for a slot", vi: "Đạt phỏng vấn, chờ phân suất" },
   documents_expiring: { en: "Documents expired or expiring in 7 days", vi: "Giấy tờ đã hoặc sắp hết hạn trong 7 ngày" }
 };
@@ -29,6 +30,9 @@ const showDate = (date: string) => date.split("-").reverse().join("/");
 function itemNote(kind: NotificationKind, item: NotificationItem, copy: Copy, formatDocumentType: (value: string) => string) {
   const date = showDate(item.date);
   if (kind === "interview_result" || kind === "slot_waiting") return [copy({ en: `Interview on ${date}`, vi: `Phỏng vấn ngày ${date}` }), item.detail].filter(Boolean).join(" · ");
+  if (kind === "receipt_pending") {
+    return [item.detail, copy({ en: `recorded on ${date}`, vi: `ghi ngày ${date}` }), item.count > 1 ? copy({ en: `${item.count} receipts`, vi: `${item.count} khoản` }) : null].filter(Boolean).join(" · ");
+  }
   if (kind === "documents_expiring") {
     const more = item.count - 1;
     return [

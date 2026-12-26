@@ -2,6 +2,15 @@
 
 ## 2026-12-27
 
+### Receipts
+
+- "Chi phí" shows the agreed amount, what has been confirmed and what waits. Each amount received is recorded on its own, with an optional receipt number, and counts once finance staff or an admin confirm it. A rejected one stays in the list with the reason.
+- Costs of earlier applications stay visible below and cannot be changed. A deposit status set by hand earlier, such as "Đã hoàn cọc", is shown as history.
+- Amounts can be typed as 25.000.000 or 25,000,000. The amount is repeated under the field so that a missing zero is noticed.
+- The bell reminds finance staff and admins of receipts to confirm.
+- The separate page `/training-finance/:id` is gone. Its texts no longer appear in the text settings.
+- Needs the backend from the same date. Deploy that first.
+
 ### Positions, new checks and reserves
 
 - An order can be divided into positions on the "Tiêu chí" tab. Each has its own criteria and number of people, and can be stopped, continued or deleted. Orders without positions look the same as before.
