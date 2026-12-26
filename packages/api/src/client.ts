@@ -27,7 +27,9 @@ import type {
   ApplicationListResponse,
   ApplicationRecord,
   ApiEnvelope,
-  CandidateFormalEvaluation,
+  Assessment,
+  Criterion,
+  ExceptionStep,
   CandidateListResponse,
   CandidateRef,
   CandidateSuggestion,
@@ -717,12 +719,24 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async evaluateCandidateMatch(candidateId: string, orderId: string) {
-    const response = await this.http.post<ApiEnvelope<CandidateFormalEvaluation> | CandidateFormalEvaluation>("/matching/evaluate-candidate", {
-      candidateId,
-      orderId
-    });
+  /** One row, or one for each position of the order. Empty while the person has no candidate profile. */
+  async assessCandidate(leadId: string, orderId: string) {
+    const response = await this.http.get<ApiEnvelope<Assessment[]> | Assessment[]>(`/criteria-exceptions/leads/${leadId}/orders/${orderId}`);
     return unwrapEnvelope(response.data);
+  }
+
+  /** Ids of the orders with exception requests for this person, the latest first. */
+  async listRequestedOrders(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<string[]> | string[]>(`/criteria-exceptions/leads/${leadId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async requestExceptions(payload: { requestId: string; leadId: string; orderId: string; positionId?: string; items: Array<{ criterion: Criterion; reason: string }> }) {
+    await this.http.post("/criteria-exceptions", payload);
+  }
+
+  async stepException(id: string, { step, ...payload }: ExceptionStep & { requestId: string; expectedRevision: number }) {
+    await this.http.post(`/criteria-exceptions/${id}/${step}`, payload);
   }
 
   /** Adds a person with a name and a phone. A phone already in use returns that person. */

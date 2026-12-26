@@ -29,6 +29,7 @@ export type Permission =
   | "approve_departure_correction"
   | "assign_slot"
   | "release_slot"
+  | "approve_exception"
   | "manage_care"
   | "manage_recruitment"
   | "transition_lead_status"
@@ -108,6 +109,7 @@ export function usePermissions() {
     canApproveCorrection: hasPermission(user, "approve_departure_correction"),
     canAssignSlot: hasPermission(user, "assign_slot"),
     canReleaseSlot: hasPermission(user, "release_slot"),
+    canApproveException: hasPermission(user, "approve_exception"),
     canManageCare: hasPermission(user, "manage_care"),
     canManageRecruitment: hasPermission(user, "manage_recruitment"),
     canTransitionLeadStatus: hasPermission(user, "transition_lead_status"),

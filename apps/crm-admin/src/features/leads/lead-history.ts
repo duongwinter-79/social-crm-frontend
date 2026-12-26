@@ -1,5 +1,6 @@
 import type { LeadHistoryEntry } from "@social-crm/api";
 import { CLOSING_LABELS } from "../applications/application-logic";
+import { CRITERIA, RESPONSES } from "../applications/criteria";
 import { CARE_DETAILS } from "../care/care";
 import { formatDay } from "../milestones/milestones";
 import { reviewStatus, reviewTopic } from "../reviews/reviews";
@@ -29,6 +30,11 @@ const ACTIONS: Record<string, Copy> = {
   "lead.order_save": { en: "Order of interest saved", vi: "Lưu đơn quan tâm" },
   "lead.order_forget": { en: "Order of interest removed", vi: "Bỏ khỏi đơn quan tâm" },
   "lead.position_choice": { en: "Position choice recorded", vi: "Ghi nhận vị trí được chọn" },
+  "exception.request": { en: "Exception requested", vi: "Đề xuất ngoại lệ" },
+  "exception.respond": { en: "Factory's answer to an exception recorded", vi: "Ghi phản hồi của nhà máy về ngoại lệ" },
+  "exception.verify": { en: "Condition of an exception verified", vi: "Xác minh điều kiện của ngoại lệ" },
+  "exception.approve": { en: "Exception approved", vi: "Duyệt ngoại lệ" },
+  "exception.reject": { en: "Exception refused", vi: "Từ chối ngoại lệ" },
   "lead.reserve_add": { en: "Registered as a reserve", vi: "Đăng ký dự bị" },
   "lead.reserve_remove": { en: "Removed from the reserve list", vi: "Bỏ đăng ký dự bị" },
   "lead.tag_add": { en: "Tag added", vi: "Gắn nhãn" },
@@ -87,6 +93,8 @@ export function historyDetails(
 ): string[] {
   const details: string[] = [];
   if (entry.orderName) details.push(copy({ en: `Order ${entry.orderName}`, vi: `Đơn ${entry.orderName}` }));
+  if (entry.criterion) details.push(copy(CRITERIA[entry.criterion]));
+  if (entry.response) details.push(copy(RESPONSES[entry.response]));
   if (entry.positions) {
     const none = copy({ en: "not chosen", vi: "chưa chọn" });
     details.push(copy({ en: "Worker: ", vi: "Người lao động: " }) + (entry.positions.worker ?? none), copy({ en: "Factory: ", vi: "Nhà máy: " }) + (entry.positions.factory ?? none));

@@ -5,6 +5,7 @@ import {
   useDeleteApplicationMutation,
   useOrdersQuery,
   usePermissions,
+  useRequestedOrdersQuery,
   useRecordInterviewSituationMutation,
   useUpdateApplicationMutation,
   type ApplicationRecord,
@@ -27,6 +28,7 @@ import {
   type ApplicationDraft,
 } from "../applications/application-logic";
 import { PositionStatus } from "../applications/position-status";
+import { CRITERIA } from "../applications/criteria";
 import { matchReason } from "../applications/match-reason";
 import { SlotControls, SlotHistory } from "../applications/slot-controls";
 import { currentSlot, slotOfApplication } from "../applications/slots";
@@ -48,7 +50,10 @@ export function ApplicationPhasePanel(props: {
 }) {
   const { copy } = useI18n();
   const query = useApplicationsQuery({ offset: 0, limit: 50, leadId: props.leadId }, { enabled: Boolean(props.leadId) });
-  const [orderId, setOrderId] = useState(props.presetOrderId ?? "");
+  const requested = useRequestedOrdersQuery(props.leadId);
+  const [chosen, setOrderId] = useState(props.presetOrderId);
+  // Starts at the order with an exception to work on, when there is one.
+  const orderId = chosen ?? requested.data?.[0] ?? "";
   const applications = query.data?.data ?? [];
   const current = applications.find(isOpenApplication);
   const closed = applications.filter((application) => !isOpenApplication(application));
@@ -75,6 +80,10 @@ export function ApplicationPhasePanel(props: {
     </div>
   );
 }
+
+/** Every criterion missed at the last check had an approved exception. */
+const byException = ({ matchResult }: ApplicationRecord) =>
+  Boolean(matchResult && !matchResult.eligible && matchResult.gaps?.length && matchResult.gaps.every((gap) => matchResult.exceptions?.includes(gap)));
 
 /** The contract step needs a slot. */
 const waitsForSlot = (application: ApplicationRecord) => application.status === "interview_passed" && !currentSlot(application);
@@ -109,7 +118,12 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
       <PositionStatus application={application} />
       <SlotControls item={slotOfApplication(application)} orderId={application.order_id} personName={application.lead?.displayName ?? application.lead?.fullName} />
       <SlotHistory slots={application.slots ?? []} />
-      {application.matchResult && !application.matchResult.eligible ? (
+      {byException(application) ? (
+        <p className="text-sm text-slate-600">
+          {copy({ en: "Nominated with an approved exception for: ", vi: "Ứng viên được tiến cử theo ngoại lệ đã duyệt cho tiêu chí: " })}
+          {application.matchResult!.exceptions!.map((criterion) => copy(CRITERIA[criterion])).join(", ")}.
+        </p>
+      ) : application.matchResult && !application.matchResult.eligible ? (
         <p className="text-sm text-amber-800">
           {copy({ en: "The last check: the requirements are not met. ", vi: "Lần đối chiếu gần nhất: ứng viên chưa đáp ứng yêu cầu tuyển. " })}
           {application.matchResult.rejectReason ? copy(matchReason(application.matchResult.rejectReason)) : ""}

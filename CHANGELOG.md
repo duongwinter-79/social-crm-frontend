@@ -2,6 +2,16 @@
 
 ## 2026-12-27
 
+### Exceptions to single criteria
+
+- Checking someone against an order now lists every criterion they miss, with what is asked for and what is on file. Nominating stays locked until each one has an approved exception.
+- Recruiters request exceptions for one or several criteria at once. Order managers record the factory's answer and its conditions. Admins verify the conditions and approve or refuse each one, but never their own request.
+- When the person's data or the criteria change, only the exception concerned has to be requested again.
+- Health, a false profile, being under 18 and missing data cannot be excused.
+- Confirming the factory's position works the same way. An application made with exceptions says so.
+- New bell groups for requests that wait for the factory, wait for a decision or have been answered.
+- Needs the backend from the same date. Deploy that first.
+
 ### Receipts
 
 - "Chi phí" shows the agreed amount, what has been confirmed and what waits. Each amount received is recorded on its own, with an optional receipt number, and counts once finance staff or an admin confirm it. A rejected one stays in the list with the reason.

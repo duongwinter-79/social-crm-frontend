@@ -1,6 +1,7 @@
 import { Button } from "@social-crm/ui";
-import { useConfirmPositionMutation, useOrderDetailQuery, usePermissions, usePositionChoicesQuery, useRecheckApplicationMutation, type ApplicationRecord } from "@social-crm/api";
+import { useAssessmentQuery, useConfirmPositionMutation, useOrderDetailQuery, usePermissions, usePositionChoicesQuery, useRecheckApplicationMutation, type ApplicationRecord } from "@social-crm/api";
 import { useI18n } from "@/i18n";
+import { CriteriaGaps } from "./criteria-gaps";
 import { needsRecheck } from "./application-logic";
 import { PositionChoices } from "./position-choices";
 
@@ -15,6 +16,8 @@ export function PositionStatus({ application }: { application: ApplicationRecord
   const confirm = useConfirmPositionMutation();
   const recheck = useRecheckApplicationMutation();
   const chosen = order?.positions?.find((position) => position.id === choices?.find((row) => row.order_id === order.id)?.factory_position_id);
+  // Only to confirm: somebody already on a position is not measured again here.
+  const measured = useAssessmentQuery(application.lead_id, pending && chosen ? application.order_id : undefined).data?.find((row) => row.position?.id === chosen?.id);
   const base = () => ({ id: application.id, requestId: crypto.randomUUID(), expectedRevision: application.revision });
 
   return (
@@ -29,9 +32,10 @@ export function PositionStatus({ application }: { application: ApplicationRecord
             <p className="text-slate-700">{copy({ en: "The interview can go on. A slot can be given after the position is confirmed.", vi: "Bạn vẫn có thể xếp lịch và ghi kết quả phỏng vấn. Sau khi xác nhận vị trí, ứng viên mới có thể được phân suất." })}</p>
           ) : null}
           {order ? <PositionChoices leadId={application.lead_id} order={order} /> : null}
+          {pending && measured ? <CriteriaGaps key={measured.position?.id} leadId={application.lead_id} orderId={application.order_id} assessment={measured} /> : null}
           {pending && canManageRecruitment ? (
             chosen ? (
-              <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate({ ...base(), positionId: chosen.id })}>
+              <Button size="sm" disabled={confirm.isPending || !measured || Boolean(measured.problem)} onClick={() => confirm.mutate({ ...base(), positionId: chosen.id })}>
                 {confirm.isPending ? copy({ en: "Saving…", vi: "Đang lưu…" }) : copy({ en: `Confirm position “${chosen.name}”`, vi: `Xác nhận vị trí “${chosen.name}”` })}
               </Button>
             ) : <p className="text-slate-600">{copy({ en: "Save the factory's choice to confirm the position.", vi: "Hãy lưu lựa chọn của nhà máy để xác nhận vị trí." })}</p>

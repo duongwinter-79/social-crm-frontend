@@ -428,6 +428,9 @@ export interface LeadHistoryEntry {
   situation?: string;
   /** The positions the person and the factory chose, by name. */
   positions?: { worker: string | null; factory: string | null };
+  /** The criterion an exception is about, and the factory's answer. */
+  criterion?: Criterion;
+  response?: FactoryResponse;
   dates?: Record<string, string | null>;
   excel?: { sheet: string; row: number; sourceLabel?: string };
 }
@@ -983,7 +986,7 @@ export interface OrderProgress {
   slots: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "criteria_changed" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due" | "receipt_pending";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "criteria_changed" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due" | "receipt_pending" | "exception_response" | "exception_decision" | "exception_answered";
 
 export interface NotificationItem {
   leadId: string;
@@ -1198,14 +1201,57 @@ export interface LeadTriageEvaluation {
   matching: MatchingResult;
 }
 
-export interface CandidateFormalEvaluation {
-  mode: "candidate_formal";
-  candidateId: string;
-  orderId: string;
-  /** The best one, on an order with positions. */
-  matching: MatchingResult;
-  positions?: Array<{ position: { id: string; name: string; state: OrderPosition["state"] }; matching: MatchingResult }>;
+export type Criterion = "age" | "height" | "gender" | "region" | "returnee" | "tattoo" | "health" | "history";
+/** review: the requirement or the person's value has changed since it was requested. */
+export type ExceptionState = "not_requested" | "pending" | "approved" | "rejected" | "review";
+export type FactoryResponse = "accepted" | "conditional" | "declined" | "more";
+
+export interface CriteriaException {
+  id: string;
+  revision: number;
+  /** As they were when it was requested. */
+  required: string | null;
+  actual: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  requestedBy: string;
+  requestedAt: string;
+  response: FactoryResponse | null;
+  responseSource: string | null;
+  respondedBy: string | null;
+  respondedAt: string | null;
+  conditions: Array<{ text: string; evidence: string | null; verifiedBy: string | null; verifiedAt: string | null }>;
+  decisionNote: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
 }
+
+/** One criterion the person does not meet now. */
+export interface CriterionGap {
+  criterion: Criterion;
+  required: string | null;
+  /** Null when nobody recorded it. */
+  actual: string | null;
+  negotiable: boolean;
+  state: ExceptionState;
+  exception: CriteriaException | null;
+}
+
+/** A person measured against an order, or against one position of it. */
+export interface Assessment {
+  position: { id: string; name: string; state: OrderPosition["state"] } | null;
+  matching: MatchingResult;
+  gaps: CriterionGap[];
+  /** Why the person cannot be nominated as far as the criteria go, or null. */
+  problem: string | null;
+}
+
+/** What happens next to one exception. */
+export type ExceptionStep =
+  | { step: "response"; response: FactoryResponse; source: string; conditions?: string[] }
+  | { step: "verify"; condition: number; evidence: string }
+  | { step: "approve"; note: string; mandatoryChecked: true }
+  | { step: "reject"; note: string };
 
 export interface CandidateSuggestion extends Order {
   matchScore: number;
@@ -1261,7 +1307,7 @@ export interface ApplicationRecord {
   /** The version of the criteria `matchResult` was measured with. */
   criteriaVersion?: number | null;
   /** How the person matched when nominated, or at the last check. */
-  matchResult?: { eligible: boolean; conclusion: string; score: number; rejectReason: string | null; flags: string[]; checkedAt: string } | null;
+  matchResult?: { eligible: boolean; conclusion: string; score: number; rejectReason: string | null; flags: string[]; gaps?: Criterion[]; exceptions?: Criterion[]; checkedAt: string } | null;
   slots?: OrderSlot[];
   /** On the list of people waiting for a slot, and why. */
   slotWaitReason?: string | null;

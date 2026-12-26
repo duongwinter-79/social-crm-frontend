@@ -964,14 +964,32 @@ export function useMatchingEvaluationMutation() {
   });
 }
 
-/** How this candidate matches this order now. Asked again for every choice. */
-export function useCandidateMatchQuery(candidateId?: string, orderId?: string) {
+/** How this person measures up to this order now, with the exceptions that hold. Asked again for every choice. */
+export function useAssessmentQuery(leadId: string, orderId?: string) {
   return useQuery({
-    queryKey: ["candidate", "match", candidateId, orderId],
-    queryFn: () => apiClient.evaluateCandidateMatch(candidateId!, orderId!),
-    enabled: Boolean(candidateId && orderId),
+    queryKey: ["candidate", "assessment", leadId, orderId],
+    queryFn: () => apiClient.assessCandidate(leadId, orderId!),
+    enabled: Boolean(leadId && orderId),
     staleTime: 0
   });
+}
+
+export function useRequestedOrdersQuery(leadId: string) {
+  return useQuery({ queryKey: ["candidate", "requested-orders", leadId], queryFn: () => apiClient.listRequestedOrders(leadId), enabled: Boolean(leadId) });
+}
+
+export function useRequestExceptionsMutation() {
+  return useApplicationCommand((payload: Parameters<typeof apiClient.requestExceptions>[0]) => apiClient.requestExceptions(payload), {
+    en: "Exception requested",
+    vi: "Đã gửi đề xuất ngoại lệ"
+  });
+}
+
+export function useExceptionStepMutation() {
+  return useApplicationCommand(
+    ({ id, ...payload }: { id: string } & Parameters<typeof apiClient.stepException>[1]) => apiClient.stepException(id, payload),
+    { en: "Exception updated", vi: "Đã cập nhật ngoại lệ" }
+  );
 }
 
 export function useCreateOrderMutation() {
