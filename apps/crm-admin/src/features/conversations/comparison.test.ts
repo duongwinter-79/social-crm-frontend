@@ -15,13 +15,17 @@ const row = (field: string, change: Partial<ComparisonField>): ComparisonField =
   ...change
 });
 
+const en = (value: { en: string; vi: string }) => value.en;
+const vi = (value: { en: string; vi: string }) => value.vi;
+
 describe("showValue", () => {
   it("shows stored codes and units in words", () => {
-    expect(showValue("preferredRegions", ["dai_bac", "cao_hung"])).toBe("Taipei, Kaohsiung");
-    expect(showValue("heightCm", 165)).toBe("165 cm");
-    expect(showValue("fullName", "Nguyễn Văn An")).toBe("Nguyễn Văn An");
-    expect(showValue("preferredRegions", [])).toBe("Not filled in");
-    expect(showValue("weightKg", null)).toBe("Not filled in");
+    expect(showValue("preferredRegions", ["dai_bac", "cao_hung"], en)).toBe("Taipei, Kaohsiung");
+    expect(showValue("preferredRegions", ["dai_bac", "cao_hung"], vi)).toBe("Đài Bắc, Cao Hùng");
+    expect(showValue("heightCm", 165, en)).toBe("165 cm");
+    expect(showValue("fullName", "Nguyễn Văn An", en)).toBe("Nguyễn Văn An");
+    expect(showValue("preferredRegions", [], en)).toBe("Not filled in");
+    expect(showValue("weightKg", null, en)).toBe("Not filled in");
   });
 });
 

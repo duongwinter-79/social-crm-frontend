@@ -46,7 +46,7 @@ import { LeadArchiveDialog, LeadArchivedNotice } from "./lead-archive";
 import { FormChuanEntryPanel } from "./form-chuan-entry-panel";
 import { useI18n } from "../../i18n";
 import { UiText } from "@/ui-text/ui-text";
-import { type NavigationReturnState, resolveReturnState } from "@/app/navigation-state";
+import { createReturnState, resolveReturnState, type ResolvedReturnState } from "@/app/navigation-state";
 import {
   findPhoneMergeCandidate,
 } from "./field-with-provenance";
@@ -69,7 +69,7 @@ function ArrowLeftIcon() {
 }
 
 function resolveReturnLabel(
-  returnState: Required<NavigationReturnState>,
+  returnState: ResolvedReturnState,
   copy: (value: { en: string; vi: string }) => string
 ) {
   if (returnState.from.startsWith("/conversations")) {
@@ -83,6 +83,7 @@ function resolveReturnLabel(
 
 function ReturnNavigation(props: {
   label: string;
+  toConversations: boolean;
   onBack: () => void;
   copy: (value: { en: string; vi: string }) => string;
 }) {
@@ -99,7 +100,7 @@ function ReturnNavigation(props: {
           <ArrowLeftIcon />
         </span>
         <span className="truncate">
-          {props.copy({ en: `Back to ${props.label}`, vi: `Quay lại` })}
+          {props.copy({ en: `Back to ${props.label}`, vi: props.toConversations ? "Về hội thoại" : "Quay lại" })}
         </span>
       </button>
     </div>
@@ -116,6 +117,7 @@ export function LeadWorkbenchPage() {
     fromLabel: copy({ en: "Leads", vi: "Danh sách ứng viên" })
   });
   const returnLabel = resolveReturnLabel(returnState, copy);
+  const toConversation = createReturnState(location, copy({ en: "Lead", vi: "Hồ sơ" }), location.state);
   const leadQuery = useLeadDetailQuery(leadId);
   const candidateQuery = useCandidateByLeadQuery(leadId);
   const transitionsQuery = useLeadTransitionsQuery(leadId);
@@ -467,7 +469,7 @@ export function LeadWorkbenchPage() {
             {selectedThreadId ? (
               <Button
                 variant="ghost"
-                onClick={() => navigate(`/conversations?threadId=${selectedThreadId}`)}
+                onClick={() => navigate(`/conversations?threadId=${selectedThreadId}`, { state: toConversation })}
               >
                 {copy({ en: "Open full page", vi: "Mở trang hội thoại" })}
               </Button>
@@ -537,6 +539,7 @@ export function LeadWorkbenchPage() {
     <div className="space-y-4">
       <ReturnNavigation
         label={returnLabel}
+        toConversations={returnState.from.startsWith("/conversations")}
         onBack={() => navigate(returnState.from)}
         copy={copy}
       />
@@ -575,7 +578,8 @@ export function LeadWorkbenchPage() {
           </div>
           {lead.threads?.[0] ? (
             <Link
-              to={`/conversations?${new URLSearchParams({ channel: "all", threadId: lead.threads[0].id })}`}
+              to={`/conversations?threadId=${lead.threads[0].id}`}
+              state={toConversation}
               className="ml-auto inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-indigo-600 bg-indigo-600 px-3.5 text-sm font-semibold text-white shadow-control hover:bg-indigo-700 max-md:ml-0 max-md:min-h-[44px]"
             >
               {copy({ en: "Open conversation", vi: "Mở hội thoại" })}

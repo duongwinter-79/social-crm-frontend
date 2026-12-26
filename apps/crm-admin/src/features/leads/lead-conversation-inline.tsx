@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { createReturnState } from "@/app/navigation-state";
 import { Badge, EmptyState } from "@social-crm/ui";
 import { useThreadMessagesQuery, type MessageRecord } from "@social-crm/api";
 import { MessageImageAttachment } from "@/components/message-image-attachment";
@@ -65,6 +66,7 @@ function MessageBubble(props: { message: MessageRecord; formatEnum: (value: stri
  */
 export function LeadConversationInline(props: { thread: ThreadLike | undefined }) {
     const { copy, formatEnum } = useI18n();
+    const location = useLocation();
     const threadId = props.thread?.id;
 
     const messagesQuery = useThreadMessagesQuery(threadId, {
@@ -122,9 +124,10 @@ export function LeadConversationInline(props: { thread: ThreadLike | undefined }
                 </div>
                 <Link
                     to={`/conversations?threadId=${encodeURIComponent(threadId)}`}
+                    state={createReturnState(location, copy({ en: "Lead", vi: "Hồ sơ" }), location.state)}
                     className="text-indigo-600 hover:text-indigo-500 underline"
                 >
-                    {copy({ en: "Open in Conversations →", vi: "Mở trong Conversations →" })}
+                    {copy({ en: "Open in Conversations →", vi: "Mở trong Hội thoại →" })}
                 </Link>
             </div>
 

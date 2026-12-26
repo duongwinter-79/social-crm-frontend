@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ThreadSummary } from "@social-crm/api/common";
 import { connectApi } from "@social-crm/api/connect";
+import { useI18n } from "@/i18n";
 import { avatarTone, initials, threadTitle } from "./format";
 import { useSeen } from "./use-seen";
 
@@ -10,6 +11,7 @@ import { useSeen } from "./use-seen";
  * when there is none, and when it cannot be shown.
  */
 export function Avatar({ thread }: { thread: ThreadSummary }) {
+  const { copy } = useI18n();
   const ref = useRef<HTMLSpanElement>(null);
   const [broken, setBroken] = useState<string | null>(null);
   const version = thread.avatar ?? null;
@@ -23,12 +25,12 @@ export function Avatar({ thread }: { thread: ThreadSummary }) {
     staleTime: Infinity,
     gcTime: Infinity,
     retry: 1,
-    refetchOnWindowFocus: false
+    meta: { quiet: true }
   });
 
   return (
     <span ref={ref} className={`connect-avatar ${avatarTone(thread.id)}`} aria-hidden="true">
-      {initials(threadTitle(thread))}
+      {initials(threadTitle(thread, copy))}
       {version && photo.data && photo.data !== broken ? (
         <img src={photo.data} alt="" onError={() => setBroken(photo.data)} />
       ) : null}

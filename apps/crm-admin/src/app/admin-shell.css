@@ -150,6 +150,28 @@
   min-width: 0;
 }
 
+.admin-shell-navcount {
+  margin-left: auto;
+  min-width: 22px;
+  border-radius: 6px;
+  background: #c9f2df;
+  padding: 1px 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0e4a34;
+}
+
+.admin-shell-mobile-item .admin-shell-navcount {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  margin: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+
 .admin-shell-footer {
   margin-top: auto;
   display: grid;
@@ -428,6 +450,7 @@
 }
 
 .admin-shell-mobile-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

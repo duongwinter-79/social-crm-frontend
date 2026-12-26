@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ConnectMessageEvent } from "@social-crm/api/connect";
 import type { ThreadSummary } from "@social-crm/api/common";
 import { CHANNELS } from "./channels";
-import { messagePreview, threadTitle } from "./format";
+import { messagePreview, threadTitle, type Copy } from "./format";
 
 const MUTED_KEY = "connect-notifications-off";
 
@@ -45,18 +45,21 @@ export function useNotifications() {
   return { state, toggle };
 }
 
-/** Tell the person about a customer message while they are in another tab or program. */
+/** Only while they are in another tab or program, and want them. */
+export const wantsNotification = () => !document.hasFocus() && readState() === "on";
+
+/** Tell the person about a customer message. */
 export function notifyMessage(
   { channel, threadId, message }: ConnectMessageEvent,
   thread: ThreadSummary | undefined,
+  copy: Copy,
   onOpen: () => void
 ) {
-  if (document.hasFocus() || readState() !== "on") return;
   const { label } = CHANNELS[channel];
-  const notification = new Notification(thread ? `${threadTitle(thread)} · ${label}` : `New message on ${label}`, {
-    body: messagePreview(message),
+  const notification = new Notification(thread ? `${threadTitle(thread, copy)} · ${label}` : copy({ en: `New message on ${label}`, vi: `Tin nhắn mới trên ${label}` }), {
+    body: messagePreview(message, copy),
     icon: "/sao-mai-logo.png",
-    // Also keeps several open Connect tabs from each showing the same message.
+    // Also keeps several open tabs from each showing the same message.
     tag: `connect-${threadId}`
   });
   notification.onclick = () => {

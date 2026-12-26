@@ -10,6 +10,7 @@ import {
 } from "@social-crm/api/connect";
 import { messageTime } from "./format";
 import { addMessage, applyOutboxItem } from "./outbox";
+import { threadListKeys } from "./queries";
 import { applyRead, isBeingRead, isCustomerMessage } from "./read-state";
 
 /** The server pings every 20 s. Silence for longer than this means the connection is dead. */
@@ -20,13 +21,22 @@ const RETRY_MAX_MS = 30_000;
 const STABLE_MS = 10_000;
 /** Short gaps are normal (token renewal, a deploy). Only mention longer ones. */
 const NOTICE_AFTER_MS = 5_000;
+/** Held by the one tab that stays connected while no conversation screen is in it. */
+const SHARED_LOCK = "social-crm-live-messages";
 
 /**
- * Keeps one live connection to the server while Connect is open and applies each
- * new message to the cached lists. Every (re)connect reloads what is on screen,
- * which is how messages missed while disconnected appear.
+ * "direct" is for the conversation screen. "shared" is for every other screen: of
+ * all the tabs of this browser only one connects, for notifications. A browser
+ * allows few connections to one server, and CRM users keep many tabs open.
  */
-export function useLiveUpdates(onCustomerMessage: (event: ConnectMessageEvent) => void) {
+export type LiveMode = "direct" | "shared" | "off";
+
+/**
+ * Keeps a live connection to the server and applies each new message to the
+ * cached lists. Every (re)connect reloads what is on screen, which is how
+ * messages missed while disconnected appear.
+ */
+export function useLiveUpdates(mode: LiveMode, onCustomerMessage: (event: ConnectMessageEvent) => void) {
   const queryClient = useQueryClient();
   const notify = useRef(onCustomerMessage);
   notify.current = onCustomerMessage;
@@ -34,8 +44,9 @@ export function useLiveUpdates(onCustomerMessage: (event: ConnectMessageEvent) =
   const [showNotice, setShowNotice] = useState(false);
 
   useEffect(() => {
+    if (mode === "off") return;
     const stop = new AbortController();
-    void keepConnected(stop.signal, {
+    const connect = () => keepConnected(stop.signal, {
       onReady: () => {
         setLive(true);
         void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
@@ -53,8 +64,14 @@ export function useLiveUpdates(onCustomerMessage: (event: ConnectMessageEvent) =
       onRead: (event) => applyRead(queryClient, event),
       onDown: () => setLive(false)
     });
-    return () => stop.abort();
-  }, [queryClient]);
+    if (mode === "direct") void connect();
+    // Without Web Locks the other screens rely on checking once a minute.
+    else navigator.locks?.request(SHARED_LOCK, { signal: stop.signal }, connect).catch(() => undefined);
+    return () => {
+      stop.abort();
+      setLive(false);
+    };
+  }, [queryClient, mode]);
 
   useEffect(() => {
     if (live) {
@@ -147,44 +164,46 @@ function applyMessage(queryClient: QueryClient, { channel, threadId, message }: 
   const unread = isCustomerMessage(message) && !isBeingRead(threadId) ? 1 : 0;
   if (unread) void queryClient.invalidateQueries({ queryKey: ["connect-summary"] });
 
-  const threadsKey = ["connect-threads", channel];
-  let reload = queryClient.isFetching({ queryKey: threadsKey }) > 0;
-  queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) => {
-    const thread = page?.data.find((row) => row.id === threadId);
-    if (!page || !thread) {
-      // A new conversation, or one further down than the loaded rows.
-      reload = true;
-      return page;
-    }
-    if (thread.lastMessage?.id === message.id) return page;
-    const late = thread.lastMessage && messageTime(message) < messageTime(thread.lastMessage);
-    const updated = {
-      ...thread,
-      lastMessage: late ? thread.lastMessage : message,
-      lastMessageAt: message.createdAt ?? thread.lastMessageAt,
-      messageCount: thread.messageCount + 1,
-      unreadCount: (thread.unreadCount ?? 0) + unread
-    };
-    return { ...page, data: [updated, ...page.data.filter((row) => row.id !== threadId)] };
-  });
-  if (reload) void queryClient.invalidateQueries({ queryKey: threadsKey });
+  for (const threadsKey of threadListKeys(channel)) {
+    let reload = queryClient.isFetching({ queryKey: threadsKey }) > 0;
+    queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) => {
+      const thread = page?.data.find((row) => row.id === threadId);
+      if (!page || !thread) {
+        // A new conversation, or one further down than the loaded rows.
+        reload = true;
+        return page;
+      }
+      if (thread.lastMessage?.id === message.id) return page;
+      const late = thread.lastMessage && messageTime(message) < messageTime(thread.lastMessage);
+      const updated = {
+        ...thread,
+        lastMessage: late ? thread.lastMessage : message,
+        lastMessageAt: message.createdAt ?? thread.lastMessageAt,
+        messageCount: thread.messageCount + 1,
+        unreadCount: (thread.unreadCount ?? 0) + unread
+      };
+      return { ...page, data: [updated, ...page.data.filter((row) => row.id !== threadId)] };
+    });
+    if (reload) void queryClient.invalidateQueries({ queryKey: threadsKey });
+  }
 }
 
-function applyOutbox(queryClient: QueryClient, { channel, threadId, item }: ConnectOutboxEvent) {
+function applyOutbox(queryClient: QueryClient, { threadId, item }: ConnectOutboxEvent) {
   applyOutboxItem(queryClient, threadId, item);
   // The list marks conversations with a reply that did not go through.
-  if (item.status !== "sending") void queryClient.invalidateQueries({ queryKey: ["connect-threads", channel] });
+  if (item.status !== "sending") void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
 }
 
 function applyAvatar(queryClient: QueryClient, { channel, threadId, avatar }: ConnectAvatarEvent) {
-  const threadsKey = ["connect-threads", channel];
-  // As with messages: a reload already on its way may not know the photo yet.
-  if (queryClient.isFetching({ queryKey: threadsKey }) > 0) {
-    void queryClient.invalidateQueries({ queryKey: threadsKey });
+  for (const threadsKey of threadListKeys(channel)) {
+    // As with messages: a reload already on its way may not know the photo yet.
+    if (queryClient.isFetching({ queryKey: threadsKey }) > 0) {
+      void queryClient.invalidateQueries({ queryKey: threadsKey });
+    }
+    queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) =>
+      page?.data.some((row) => row.id === threadId)
+        ? { ...page, data: page.data.map((row) => (row.id === threadId ? { ...row, avatar } : row)) }
+        : page
+    );
   }
-  queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) =>
-    page?.data.some((row) => row.id === threadId)
-      ? { ...page, data: page.data.map((row) => (row.id === threadId ? { ...row, avatar } : row)) }
-      : page
-  );
 }

@@ -9,6 +9,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { UiTextInlineEditor } from "@/ui-text/ui-text-inline-editor";
 import { UiTextReviewDrafts } from "@/ui-text/ui-text-review-drafts";
 import { useTemplate } from "@/templates/template-provider";
+import { LiveInboxProvider, useLiveInbox } from "@/features/conversations/live-inbox";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 import "./admin-shell.css";
 
@@ -45,7 +46,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { to: "/dashboard", group: "workspace", icon: "dashboard", label: { en: "Dashboard", vi: "Tổng quan" }, hint: { en: "Overview and triage", vi: "Tổng quan và sàng lọc" } },
   { to: "/leads", group: "recruitment", icon: "leads", label: { en: "Leads", vi: "Ứng viên tiềm năng" }, hint: { en: "Inbox and workbench", vi: "Hộp tiếp nhận và xử lý hồ sơ" } },
-  { to: "/conversations", group: "recruitment", icon: "conversations", label: { en: "Conversations", vi: "Hội thoại" }, hint: { en: "Zalo threads and messages", vi: "Luồng và tin nhắn Zalo" } },
+  { to: "/conversations", group: "recruitment", icon: "conversations", label: { en: "Conversations", vi: "Hội thoại" }, hint: { en: "Zalo and Facebook messages", vi: "Tin nhắn Zalo và Facebook" } },
   { to: "/orders", group: "recruitment", icon: "orders", label: { en: "Orders", vi: "Đơn hàng" }, hint: { en: "Demand & order-first matching", vi: "Đơn hàng & ghép ứng viên" } },
   { to: "/import", group: "data", icon: "import", label: { en: "Import", vi: "Nhập dữ liệu" }, hint: { en: "Bulk import from XLSX", vi: "Nhập hàng loạt từ XLSX" } },
   { to: "/extract", group: "data", icon: "extract", label: { en: "Extract notes", vi: "Trích xuất ghi chú" }, hint: { en: "Operator-gated AI extraction", vi: "AI trích xuất, nhân sự duyệt" } },
@@ -111,6 +112,19 @@ function isActivePath(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
+/** Unread conversations, on the menu item that opens them. */
+function UnreadCount(props: { to: string }) {
+  const { copy } = useI18n();
+  const { unread } = useLiveInbox();
+  if (props.to !== "/conversations" || !unread) return null;
+  return (
+    <span className="admin-shell-navcount">
+      {unread > 99 ? "99+" : unread}
+      <span className="sr-only">{copy({ en: " unread", vi: " chưa đọc" })}</span>
+    </span>
+  );
+}
+
 function SidebarNavItem(props: { item: NavItem; active: boolean }) {
   const { copy } = useI18n();
   const { text } = useUiText();
@@ -126,6 +140,7 @@ function SidebarNavItem(props: { item: NavItem; active: boolean }) {
         <NavIcon name={props.item.icon} />
       </span>
       <span className="admin-shell-navtitle">{keys ? <UiText id={keys.label} /> : copy(props.item.label)}</span>
+      <UnreadCount to={props.item.to} />
     </Link>
   );
 }
@@ -141,6 +156,7 @@ function MobileNav(props: { menu: ShellMenuControl; pathname: string }) {
           <Link key={item.to} to={item.to} className={`admin-shell-mobile-item ${active ? "is-active" : ""}`} aria-current={active ? "page" : undefined}>
             <NavIcon name={item.icon} />
             <span>{copy(item.label)}</span>
+            <UnreadCount to={item.to} />
           </Link>
         );
       })}
@@ -417,7 +433,13 @@ function LoginRoute() {
 
 function RequireAuth() {
   const accessToken = useSessionStore((state) => state.accessToken);
-  return accessToken ? <ProtectedLayout /> : <Navigate to="/login" replace />;
+  return accessToken ? (
+    <LiveInboxProvider>
+      <ProtectedLayout />
+    </LiveInboxProvider>
+  ) : (
+    <Navigate to="/login" replace />
+  );
 }
 
 function RequireAdmin(props: { children: ReactNode }) {

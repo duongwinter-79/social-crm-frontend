@@ -1,12 +1,12 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useNotificationsQuery, type NotificationGroup, type NotificationItem, type NotificationKind } from "@social-crm/api";
+import { useLiveInbox } from "@/features/conversations/live-inbox";
 import { useI18n } from "@/i18n";
 import "./notification-bell.css";
 
 /** Rows shown before "Show more". */
 const FIRST_ROWS = 3;
-const CONNECT_APP_URL = import.meta.env.VITE_CONNECT_APP_URL as string | undefined;
 
 type Copy = (value: { en: string; vi: string }) => string;
 
@@ -43,13 +43,13 @@ export function NotificationBell() {
   const panel = useRef<HTMLDivElement>(null);
   const query = useNotificationsQuery();
   const groups = query.data?.groups ?? [];
-  const unread = query.data?.unreadConversations ?? 0;
+  const { unread } = useLiveInbox();
   const total = groups.reduce((sum, group) => sum + group.total, 0);
   const close = () => panel.current?.hidePopover();
 
   const unreadText = copy({
-    en: `${unread} unread ${unread === 1 ? "conversation" : "conversations"} in Sao Mai Connect`,
-    vi: `${unread} hội thoại chưa đọc trong Sao Mai Connect`
+    en: `${unread} unread ${unread === 1 ? "conversation" : "conversations"}`,
+    vi: `${unread} hội thoại chưa đọc`
   });
 
   return (
@@ -78,13 +78,9 @@ export function NotificationBell() {
         ))}
         {unread ? (
           <section>
-            {CONNECT_APP_URL ? (
-              <a className="admin-bell-item" href={CONNECT_APP_URL} target="_blank" rel="noopener noreferrer" onClick={close}>
-                <strong>{unreadText}</strong>
-              </a>
-            ) : (
-              <p>{unreadText}</p>
-            )}
+            <Link className="admin-bell-item" to="/conversations?unread=1" onClick={close}>
+              <strong>{unreadText}</strong>
+            </Link>
           </section>
         ) : null}
       </div>

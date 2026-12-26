@@ -2,7 +2,9 @@ import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSessionStore } from "@social-crm/api/common";
 import { connectApi, type QuickReply } from "@social-crm/api/connect";
+import { useI18n } from "@/i18n";
 import { requestError } from "./format";
+import { quiet } from "./queries";
 import { BODY_MAX, findReplies, TITLE_MAX } from "./quick-replies";
 
 type Editing = { reply: QuickReply | null; title: string; body: string };
@@ -17,6 +19,7 @@ export function QuickRepliesPanel(props: {
   /** False when the reply box has no room for it. */
   onInsert: (body: string) => boolean;
 }) {
+  const { copy } = useI18n();
   const panel = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -27,10 +30,11 @@ export function QuickRepliesPanel(props: {
 
   // By person, so the next one to sign in here never sees these.
   const username = useSessionStore((state) => state.user?.username);
-  const replies = useQuery({ queryKey: ["connect-quick-replies", username], queryFn: () => connectApi.listQuickReplies(), enabled: open });
+  const replies = useQuery({ ...quiet, queryKey: ["connect-quick-replies", username], queryFn: () => connectApi.listQuickReplies(), enabled: open });
   const reload = () => queryClient.invalidateQueries({ queryKey: ["connect-quick-replies"] });
 
   const save = useMutation({
+    ...quiet,
     mutationFn: ({ reply, title, body }: Editing) =>
       reply ? connectApi.updateQuickReply(reply.id, { title, body, version: reply.version }) : connectApi.createQuickReply({ title, body }),
     onSuccess: () => {
@@ -41,6 +45,7 @@ export function QuickRepliesPanel(props: {
     onSettled: reload
   });
   const move = useMutation({
+    ...quiet,
     mutationFn: (reply: QuickReply) => connectApi.setQuickReplyArchived(reply.id, { version: reply.version, archived: !reply.archived }),
     onSettled: reload
   });
@@ -83,24 +88,24 @@ export function QuickRepliesPanel(props: {
       popover="auto"
       className="connect-quick"
       role="dialog"
-      aria-label="Quick replies"
+      aria-label={copy({ en: "Quick replies", vi: "Tin nhắn nhanh" })}
       onToggle={(event) => setOpen(event.newState === "open")}
     >
       {editing ? (
         <form className="connect-quick-form" onSubmit={submit}>
-          <h3>{editing.reply ? "Edit quick reply" : "New quick reply"}</h3>
+          <h3>{editing.reply ? copy({ en: "Edit quick reply", vi: "Sửa tin nhắn nhanh" }) : copy({ en: "New quick reply", vi: "Tin nhắn nhanh mới" })}</h3>
           <label>
-            Name
+            {copy({ en: "Name", vi: "Tên" })}
             <input
               autoFocus
               value={editing.title}
               maxLength={TITLE_MAX}
               onChange={(event) => setEditing({ ...editing, title: event.target.value })}
-              placeholder="For example: Hẹn gọi lại"
+              placeholder={copy({ en: "For example: Hẹn gọi lại", vi: "Ví dụ: Hẹn gọi lại" })}
             />
           </label>
           <label>
-            Text
+            {copy({ en: "Text", vi: "Nội dung" })}
             <textarea
               rows={6}
               value={editing.body}
@@ -109,30 +114,35 @@ export function QuickRepliesPanel(props: {
             />
           </label>
           <p className="connect-quick-note">
-            <span>Don't save a customer's phone number or ID here.</span>
+            <span>
+              {copy({
+                en: "Don't save a customer's phone number or ID here.",
+                vi: "Không lưu số điện thoại hoặc giấy tờ của khách ở đây."
+              })}
+            </span>
             <span>
               {editing.body.length}/{BODY_MAX}
             </span>
           </p>
           {save.isError ? (
             <p className="connect-alert" role="alert">
-              {requestError(save.error)}
+              {requestError(save.error, copy)}
             </p>
           ) : null}
           <div className="connect-quick-actions">
             <button type="submit" className="is-main" disabled={!editing.title.trim() || !editing.body.trim() || save.isPending}>
-              {save.isPending ? "Saving…" : "Save"}
+              {save.isPending ? copy({ en: "Saving…", vi: "Đang lưu…" }) : copy({ en: "Save", vi: "Lưu" })}
             </button>
             <button type="button" onClick={() => setEditing(null)}>
-              Cancel
+              {copy({ en: "Cancel", vi: "Hủy" })}
             </button>
           </div>
         </form>
       ) : (
         <>
           <header className="connect-quick-head">
-            <h3>{archived ? "Archived quick replies" : "Quick replies"}</h3>
-            <button type="button" className="connect-quick-close" onClick={() => panel.current?.hidePopover()} aria-label="Close">
+            <h3>{archived ? copy({ en: "Archived quick replies", vi: "Tin nhắn nhanh đã lưu trữ" }) : copy({ en: "Quick replies", vi: "Tin nhắn nhanh" })}</h3>
+            <button type="button" className="connect-quick-close" onClick={() => panel.current?.hidePopover()} aria-label={copy({ en: "Close", vi: "Đóng" })}>
               ×
             </button>
           </header>
@@ -141,29 +151,35 @@ export function QuickRepliesPanel(props: {
             className="connect-quick-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search your quick replies"
-            aria-label="Search your quick replies"
+            placeholder={copy({ en: "Search your quick replies", vi: "Tìm trong tin nhắn nhanh của bạn" })}
+            aria-label={copy({ en: "Search your quick replies", vi: "Tìm trong tin nhắn nhanh của bạn" })}
           />
 
           {replies.isError || move.isError ? (
             <p className="connect-alert" role="alert">
-              {requestError(move.error ?? replies.error)}
+              {requestError(move.error ?? replies.error, copy)}
             </p>
           ) : null}
           {tooLong ? (
             <p className="connect-alert" role="alert">
-              “{tooLong}” doesn't fit with what you have typed. Shorten your reply first. Nothing was changed.
+              {copy({
+                en: `“${tooLong}” doesn't fit with what you have typed. Shorten your reply first. Nothing was changed.`,
+                vi: `Không đủ chỗ để thêm “${tooLong}” vào nội dung bạn đang soạn. Bạn rút ngắn câu trả lời trước nhé. Nội dung đang soạn vẫn giữ nguyên.`
+              })}
             </p>
           ) : null}
 
-          {replies.isLoading ? <p className="connect-quick-empty">Loading…</p> : null}
+          {replies.isLoading ? <p className="connect-quick-empty">{copy({ en: "Loading…", vi: "Đang tải…" })}</p> : null}
           {replies.isSuccess && rows.length === 0 ? (
             <p className="connect-quick-empty">
               {search.trim()
-                ? `Nothing matches “${search.trim()}”.`
+                ? copy({ en: `Nothing matches “${search.trim()}”.`, vi: `Không có tin nhắn nào khớp với “${search.trim()}”.` })
                 : archived
-                  ? "Nothing archived."
-                  : "Save the replies you type often, and use them in any conversation. Only you can see them."}
+                  ? copy({ en: "Nothing archived.", vi: "Chưa lưu trữ tin nhắn nào." })
+                  : copy({
+                      en: "Save the replies you type often, and use them in any conversation. Only you can see them.",
+                      vi: "Lưu những câu bạn hay trả lời để dùng lại trong mọi cuộc trò chuyện. Chỉ mình bạn thấy các tin nhắn này."
+                    })}
             </p>
           ) : null}
 
@@ -176,7 +192,7 @@ export function QuickRepliesPanel(props: {
                     <span>{reply.body}</span>
                   </div>
                 ) : (
-                  <button type="button" className="connect-quick-text" onClick={() => use(reply)} title="Put this in my reply">
+                  <button type="button" className="connect-quick-text" onClick={() => use(reply)} title={copy({ en: "Put this in my reply", vi: "Đưa vào ô trả lời" })}>
                     <strong>{reply.title}</strong>
                     <span>{reply.body}</span>
                   </button>
@@ -185,19 +201,19 @@ export function QuickRepliesPanel(props: {
                   {archived ? null : (
                     <button
                       type="button"
-                      aria-label={`Edit ${reply.title}`}
+                      aria-label={copy({ en: `Edit ${reply.title}`, vi: `Sửa ${reply.title}` })}
                       onClick={() => edit({ reply, title: reply.title, body: reply.body })}
                     >
-                      Edit
+                      {copy({ en: "Edit", vi: "Sửa" })}
                     </button>
                   )}
                   <button
                     type="button"
-                    aria-label={`${archived ? "Restore" : "Archive"} ${reply.title}`}
+                    aria-label={archived ? copy({ en: `Restore ${reply.title}`, vi: `Khôi phục ${reply.title}` }) : copy({ en: `Archive ${reply.title}`, vi: `Lưu trữ ${reply.title}` })}
                     disabled={move.isPending}
                     onClick={() => move.mutate(reply)}
                   >
-                    {archived ? "Restore" : "Archive"}
+                    {archived ? copy({ en: "Restore", vi: "Khôi phục" }) : copy({ en: "Archive", vi: "Lưu trữ" })}
                   </button>
                 </div>
               </li>
@@ -207,27 +223,32 @@ export function QuickRepliesPanel(props: {
           <footer className="connect-quick-actions">
             {archived ? (
               <button type="button" onClick={() => show(false)}>
-                Back to quick replies
+                {copy({ en: "Back to quick replies", vi: "Về tin nhắn nhanh" })}
               </button>
             ) : (
               <>
                 <button type="button" className="is-main" onClick={() => edit({ reply: null, title: "", body: "" })}>
-                  New
+                  {copy({ en: "New", vi: "Thêm mới" })}
                 </button>
                 {props.draft.trim() ? (
                   <button type="button" onClick={() => edit({ reply: null, title: "", body: props.draft.trim().slice(0, BODY_MAX) })}>
-                    Save what I typed
+                    {copy({ en: "Save what I typed", vi: "Lưu nội dung đang soạn" })}
                   </button>
                 ) : null}
                 {archivedCount ? (
                   <button type="button" onClick={() => show(true)}>
-                    Archived ({archivedCount})
+                    {copy({ en: "Archived", vi: "Đã lưu trữ" })} ({archivedCount})
                   </button>
                 ) : null}
               </>
             )}
           </footer>
-          <small>Choosing one fills your reply box. Nothing is sent until you press Send.</small>
+          <small>
+            {copy({
+              en: "Choosing one fills your reply box. Nothing is sent until you press Send.",
+              vi: "Khi bạn chọn, nội dung được đưa vào ô trả lời và chỉ gửi đi khi bạn bấm Gửi."
+            })}
+          </small>
         </>
       )}
     </div>

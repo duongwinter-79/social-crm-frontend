@@ -1,10 +1,13 @@
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link, useLocation } from "react-router-dom";
 import type { MessageRecord, ThreadSummary } from "@social-crm/api/common";
 import { connectApi, type OutboxItem } from "@social-crm/api/connect";
+import { useImeSafeInput } from "@social-crm/ui";
+import { createReturnState, type NavigationReturnState } from "@/app/navigation-state";
+import { useI18n } from "@/i18n";
 import { Attachment } from "./attachment";
 import { Avatar } from "./avatar";
-import { useImeSafeInput } from "@social-crm/ui";
 import { channelOf, type ChannelInfo } from "./channels";
 import {
   bubbleTime,
@@ -15,29 +18,40 @@ import {
   nonTextLabel,
   requestError,
   threadSubtitle,
-  threadTitle
+  threadTitle,
+  type Copy
 } from "./format";
 import { ComparisonPanel } from "./comparison-panel";
+import { keepDraft, readDraft } from "./drafts";
 import { FileHelp } from "./file-help";
+import { liveQuery } from "./queries";
 import { addToDraft } from "./quick-replies";
 import { QuickRepliesPanel } from "./quick-replies-panel";
 import { useOutbox } from "./outbox";
 import { useMarkRead } from "./read-state";
+import { TechnicalDetails } from "./technical-details";
 
 const PAGE_SIZE = 50;
 /** New messages arrive live. Polling is the fallback, and a slow safety net while live. */
 const POLL_MS = 5_000;
 const POLL_LIVE_MS = 60_000;
-/** Polling re-reads the whole window, so keep it bounded. Older history lives in the CRM. */
+/** Polling re-reads the whole window, so keep it bounded. */
 const MAX_WINDOW = 300;
 /** Show the character counter for the last stretch before the limit. */
 const COUNTER_LAST = 500;
 const NEAR_BOTTOM_PX = 96;
-const CRM_APP_URL =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_CRM_APP_URL) || "http://localhost:5173";
 
-export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; live: boolean; onBack: () => void }) {
+export function Conversation(props: {
+  thread: ThreadSummary;
+  isAdmin: boolean;
+  live: boolean;
+  onBack: () => void;
+  /** Show this person's conversation on another channel. */
+  onSwitch: (threadId: string) => void;
+}) {
   const { thread } = props;
+  const { copy } = useI18n();
+  const location = useLocation();
   const channel = channelOf(thread);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [unseen, setUnseen] = useState(0);
@@ -48,6 +62,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
   const earlierAnchor = useRef<{ id: string; offset: number } | null>(null);
 
   const messages = useQuery({
+    ...liveQuery,
     queryKey: ["connect-messages", thread.id, limit],
     refetchInterval: props.live ? POLL_LIVE_MS : POLL_MS,
     placeholderData: keepPreviousData,
@@ -58,7 +73,7 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
   const total = messages.data?.total ?? 0;
   const hasEarlier = total > ordered.length;
 
-  const outbox = useOutbox({ threadId: thread.id, channel: channel.id, live: props.live, messages: ordered });
+  const outbox = useOutbox({ threadId: thread.id, channel: channel.id, live: props.live, messages: ordered, copy });
 
   useMarkRead({ threadId: thread.id, channel: channel.id, messages: ordered, atNewest: () => nearBottom.current, unseen });
 
@@ -133,38 +148,58 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
     setLimit((value) => Math.min(value + PAGE_SIZE, MAX_WINDOW));
   }
 
-  const title = threadTitle(thread);
+  const title = threadTitle(thread, copy);
   const leadId = thread.lead?.id;
+  const channels = thread.leadThreads ?? [];
+  const toLead = createReturnState(location, copy({ en: "Conversations", vi: "Hội thoại" }));
+  // Opened from this very lead: go back to where they were on it.
+  const cameFrom = location.state as NavigationReturnState | null;
+  const fromLead = leadId && cameFrom?.from?.startsWith(`/leads/${leadId}`) ? cameFrom : null;
 
   return (
-    <section className="connect-convo" aria-label={`Conversation with ${title}`}>
+    <section className="connect-convo" aria-label={copy({ en: `Conversation with ${title}`, vi: `Hội thoại với ${title}` })}>
       <header className="connect-convo-head">
-        <button type="button" className="connect-back" onClick={props.onBack} aria-label="Back to conversations">
+        <button type="button" className="connect-back" onClick={props.onBack} aria-label={copy({ en: "Back to conversations", vi: "Về danh sách hội thoại" })}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" />
           </svg>
-          Back
+          <span>{copy({ en: "Back", vi: "Quay lại" })}</span>
         </button>
-        <Avatar key={thread.id} thread={thread} />
+        <Avatar thread={thread} />
         <div className="connect-convo-title">
           <h2>{title}</h2>
-          <p>{threadSubtitle(thread)}</p>
+          <p>{threadSubtitle(thread, copy)}</p>
         </div>
-        {leadId ? <ComparisonPanel key={thread.id} threadId={thread.id} leadUrl={`${CRM_APP_URL}/leads/${leadId}`} crmUrl={CRM_APP_URL} /> : null}
+        {leadId ? <ComparisonPanel threadId={thread.id} leadId={leadId} returnState={toLead} /> : null}
         {leadId ? (
-          <a className="connect-crm-link" href={`${CRM_APP_URL}/leads/${leadId}`} target="_blank" rel="noopener noreferrer">
-            <span className="connect-crm-link-long">Open lead in CRM</span>
-            <span className="connect-crm-link-short">CRM</span>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M11 3.75a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0V5.56l-6.22 6.22a.75.75 0 1 1-1.06-1.06l6.22-6.22h-2.69a.75.75 0 0 1-.75-.75ZM4.5 6.25c0-.41.34-.75.75-.75h3a.75.75 0 0 0 0-1.5h-3A2.25 2.25 0 0 0 3 6.25v8.5A2.25 2.25 0 0 0 5.25 17h8.5A2.25 2.25 0 0 0 16 14.75v-3a.75.75 0 0 0-1.5 0v3c0 .41-.34.75-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5Z" />
-            </svg>
-          </a>
+          <Link
+            className="connect-crm-link"
+            to={fromLead?.from ?? `/leads/${leadId}`}
+            state={fromLead ? fromLead.fromState : toLead}
+          >
+            <span className="connect-crm-link-long">
+              {fromLead ? copy({ en: "Back to lead", vi: "Về hồ sơ" }) : copy({ en: "Open lead", vi: "Mở hồ sơ" })}
+            </span>
+            <span className="connect-crm-link-short">{copy({ en: "Lead", vi: "Hồ sơ" })}</span>
+          </Link>
         ) : null}
+        {props.isAdmin ? <TechnicalDetails thread={thread} messages={ordered} /> : null}
       </header>
+      {channels.length > 1 ? (
+        <div className="connect-switch" role="group" aria-label={copy({ en: "This person's channels", vi: "Các kênh của người này" })}>
+          {channels.map((other) => (
+            <button key={other.id} type="button" aria-pressed={other.id === thread.id} onClick={() => other.id !== thread.id && props.onSwitch(other.id)}>
+              {channelOf(other).name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {thread.lead?.archivedDuplicateOfId ? (
         <p className="connect-duplicate-note">
-          This lead is archived as a duplicate.{" "}
-          <a href={`${CRM_APP_URL}/leads/${thread.lead.archivedDuplicateOfId}`} target="_blank" rel="noopener noreferrer">Open the main lead in CRM</a>
+          {copy({ en: "This lead is archived as a duplicate.", vi: "Hồ sơ này đã được lưu trữ vì trùng." })}{" "}
+          <Link to={`/leads/${thread.lead.archivedDuplicateOfId}`} state={toLead}>
+            {copy({ en: "Open the main lead", vi: "Mở hồ sơ chính" })}
+          </Link>
         </p>
       ) : null}
 
@@ -174,24 +209,29 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
             {hasEarlier ? (
               limit < MAX_WINDOW ? (
                 <button type="button" className="connect-earlier" onClick={loadEarlier} disabled={messages.isPlaceholderData}>
-                  {messages.isPlaceholderData ? "Loading…" : "Load earlier messages"}
+                  {messages.isPlaceholderData ? copy({ en: "Loading…", vi: "Đang tải…" }) : copy({ en: "Load earlier messages", vi: "Xem tin nhắn cũ hơn" })}
                 </button>
               ) : (
-                <p className="connect-earlier-note">Showing the latest {ordered.length} of {total} messages. Open the lead in the CRM for the full history.</p>
+                <p className="connect-earlier-note">
+                  {copy({
+                    en: `Showing the latest ${ordered.length} of ${total} messages.`,
+                    vi: `Đang hiển thị ${ordered.length} tin nhắn gần nhất trong tổng số ${total} tin nhắn.`
+                  })}
+                </p>
               )
             ) : null}
 
             {messages.isLoading ? <MessagesSkeleton /> : null}
             {messages.isError && ordered.length === 0 ? (
               <p className="connect-alert" role="alert">
-                {requestError(messages.error)}
+                {requestError(messages.error, copy)}
               </p>
             ) : null}
             {!messages.isLoading && !messages.isError && ordered.length === 0 ? (
-              <p className="connect-earlier-note">No messages in this conversation yet.</p>
+              <p className="connect-earlier-note">{copy({ en: "No messages in this conversation yet.", vi: "Cuộc trò chuyện này chưa có tin nhắn." })}</p>
             ) : null}
 
-            <MessageRows messages={ordered} channelLabel={channel.label} />
+            <MessageRows messages={ordered} channelLabel={channel.label} copy={copy} />
 
             {outbox.items.map((item) => (
               <OutgoingRow
@@ -209,23 +249,27 @@ export function Conversation(props: { thread: ThreadSummary; isAdmin: boolean; l
 
         {unseen > 0 ? (
           <button type="button" className="connect-jump" onClick={scrollToBottom}>
-            {unseen === 1 ? "1 new message" : `${unseen} new messages`} ↓
+            {copy({ en: unseen === 1 ? "1 new message" : `${unseen} new messages`, vi: `${unseen} tin nhắn mới` })} ↓
           </button>
         ) : null}
       </div>
 
       {props.isAdmin ? (
         <Composer
-          key={thread.id}
+          threadId={thread.id}
           channelLabel={channel.label}
           maxLength={channel.textMaxLength}
-          replyWindow={channel.replyWindow}
+          replyWindow={copy(channel.replyWindow)}
           sending={outbox.sending}
           onSend={outbox.send}
         />
       ) : (
         <div className="connect-readonly">
-          Read only. Only admins can reply on {channel.label}. <FileHelp channelLabel={channel.label} />
+          {copy({
+            en: `Read only. Only admins can reply on ${channel.label}.`,
+            vi: `Bạn chỉ có thể xem. Chỉ quản trị viên được trả lời trên ${channel.label}.`
+          })}{" "}
+          <FileHelp channelLabel={channel.label} />
         </div>
       )}
     </section>
@@ -242,6 +286,7 @@ function OutgoingRow(props: {
   onRemove: () => void;
 }) {
   const { item } = props;
+  const { copy } = useI18n();
   const failed = item.status === "failed";
   const unconfirmed = item.status === "unconfirmed";
   const { label, windowClosed } = props.channel;
@@ -251,23 +296,28 @@ function OutgoingRow(props: {
       <div className="connect-outgoing">
         <div className="connect-bubble" title={fullTime(item.attemptedAt)}>
           <p>{item.text}</p>
-          <span className="connect-bubble-meta">{failed || unconfirmed ? bubbleTime(item.attemptedAt) : "Sending…"}</span>
+          <span className="connect-bubble-meta">{failed || unconfirmed ? bubbleTime(item.attemptedAt) : copy({ en: "Sending…", vi: "Đang gửi…" })}</span>
         </div>
         {failed || unconfirmed ? (
           <div className={`connect-unsent-note${unconfirmed ? " is-unconfirmed" : ""}`}>
             <p role="alert">
-              <strong>{failed ? "Not sent" : "Not sure this was delivered"}</strong>
+              <strong>
+                {failed ? copy({ en: "Not sent", vi: "Chưa gửi được" }) : copy({ en: "Not sure this was delivered", vi: "Chưa rõ khách đã nhận hay chưa" })}
+              </strong>
               {failed
-                ? windowClosed.pattern.test(error) ? windowClosed.reason : error
-                : `Check the chat on ${label} before you send it again, so the customer doesn't get it twice.`}
+                ? windowClosed.pattern.test(error) ? copy(windowClosed.reason) : error
+                : copy({
+                    en: `Check the chat on ${label} before you send it again, so the customer doesn't get it twice.`,
+                    vi: `Bạn xem lại cuộc trò chuyện trên ${label} trước khi gửi lại, để khách không nhận tin hai lần.`
+                  })}
             </p>
             {props.canAct ? (
               <span className="connect-unsent-actions">
                 <button type="button" onClick={props.onRetry} disabled={!props.canRetry}>
-                  {failed ? "Try again" : "Send again"}
+                  {failed ? copy({ en: "Try again", vi: "Thử lại" }) : copy({ en: "Send again", vi: "Gửi lại" })}
                 </button>
                 <button type="button" onClick={props.onRemove}>
-                  Remove
+                  {copy({ en: "Remove", vi: "Xóa" })}
                 </button>
               </span>
             ) : null}
@@ -278,7 +328,8 @@ function OutgoingRow(props: {
   );
 }
 
-function MessageRows(props: { messages: MessageRecord[]; channelLabel: string }) {
+function MessageRows(props: { messages: MessageRecord[]; channelLabel: string; copy: Copy }) {
+  const { copy } = props;
   const rows: ReactNode[] = [];
   let previous: MessageRecord | null = null;
   let previousDay = "";
@@ -290,14 +341,14 @@ function MessageRows(props: { messages: MessageRecord[]; channelLabel: string })
     if (newDay) {
       rows.push(
         <div key={`day-${day}-${message.id}`} className="connect-day" role="separator">
-          <span>{dayLabel(sentAt)}</span>
+          <span>{dayLabel(sentAt, copy)}</span>
         </div>
       );
     }
     if (message.type === "event") {
       rows.push(
         <p key={message.id} className="connect-event" data-message-id={message.id}>
-          {message.content?.trim() || nonTextLabel("event")} · {bubbleTime(sentAt)}
+          {message.content?.trim() || nonTextLabel("event", copy)} · {bubbleTime(sentAt)}
         </p>
       );
     } else {
@@ -318,7 +369,7 @@ function MessageRows(props: { messages: MessageRecord[]; channelLabel: string })
             )}
             <span className="connect-bubble-meta">
               {bubbleTime(sentAt)}
-              {outbound && message === last ? " · Sent" : ""}
+              {outbound && message === last ? copy({ en: " · Sent", vi: " · Đã gửi" }) : ""}
             </span>
           </div>
         </div>
@@ -343,19 +394,23 @@ function MessagesSkeleton() {
 }
 
 function Composer(props: {
+  threadId: string;
   channelLabel: string;
   maxLength: number;
   replyWindow: string;
   sending: boolean;
   onSend: (text: string) => void;
 }) {
-  const [draft, setDraft] = useState("");
+  const { copy } = useI18n();
+  const [draft, setDraft] = useState(() => readDraft(props.threadId));
   const quickId = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const ime = useImeSafeInput<HTMLTextAreaElement>(draft, (event) => setDraft(event.target.value));
   const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches, []);
   const text = draft.trim();
   const canSend = text.length > 0 && !props.sending;
+
+  useEffect(() => keepDraft(props.threadId, draft), [props.threadId, draft]);
 
   // Grow with the text up to the CSS max-height, then scroll inside.
   useLayoutEffect(() => {
@@ -405,6 +460,12 @@ function Composer(props: {
   return (
     <>
     <form className="connect-composer" onSubmit={submit}>
+      <div className="connect-composer-tools">
+        <button type="button" className="connect-crm-link" popoverTarget={quickId}>
+          {copy({ en: "Quick replies", vi: "Tin nhắn nhanh" })}
+        </button>
+        <FileHelp channelLabel={props.channelLabel} onInsert={insert} />
+      </div>
       <div className="connect-composer-box">
         <textarea
           ref={area}
@@ -415,22 +476,21 @@ function Composer(props: {
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={onKeyDown}
-          placeholder={`Reply on ${props.channelLabel}…`}
-          aria-label={`Reply on ${props.channelLabel}`}
+          placeholder={copy({ en: `Reply on ${props.channelLabel}…`, vi: `Trả lời trên ${props.channelLabel}…` })}
+          aria-label={copy({ en: `Reply on ${props.channelLabel}`, vi: `Trả lời trên ${props.channelLabel}` })}
         />
         <button type="submit" className="connect-send" disabled={!canSend}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M3.1 2.3a.75.75 0 0 0-1.02.9l1.95 6.05H11a.75.75 0 0 1 0 1.5H4.03l-1.95 6.05a.75.75 0 0 0 1.02.9l15-7a.75.75 0 0 0 0-1.36l-15-7Z" />
           </svg>
-          Send
+          {copy({ en: "Send", vi: "Gửi" })}
         </button>
       </div>
       <div className="connect-composer-hint">
-        <span>{touch ? props.replyWindow : `Enter to send · Shift+Enter for a new line · ${props.replyWindow}`}</span>
-        <button type="button" className="connect-file-help" popoverTarget={quickId}>
-          Quick replies
-        </button>
-        <FileHelp channelLabel={props.channelLabel} onInsert={insert} />
+        <span>
+          {touch ? "" : `${copy({ en: "Enter to send · Shift+Enter for a new line", vi: "Enter để gửi · Shift+Enter để xuống dòng" })} · `}
+          {props.replyWindow}
+        </span>
         {draft.length >= props.maxLength - COUNTER_LAST ? (
           <span className={draft.length >= props.maxLength ? "is-limit" : undefined}>
             {draft.length}/{props.maxLength}

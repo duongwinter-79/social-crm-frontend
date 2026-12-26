@@ -62,7 +62,6 @@ import type {
   UpsertRegionGroupPayload,
   VietnamProvinceOption,
   ThreadListResponse,
-  ThreadSummary,
   TrainingFinanceListResponse,
   TrainingFinanceRecord,
   TrainingFinanceCurrency,
@@ -112,15 +111,6 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
       "/webhook/zalo/enrich-names/trigger",
       {}
     );
-    return unwrapEnvelope(response.data);
-  }
-
-  // ── Zalo outbound send (admin) ──────────────────────────────────────
-  /** Send a text message from the OA to the Zalo user behind a CRM thread. Admin-only. */
-  async sendZaloMessage(input: { threadId: string; text: string }): Promise<{ ok: boolean; messageId: string; message: MessageRecord }> {
-    const response = await this.http.post<
-      ApiEnvelope<{ ok: boolean; messageId: string; message: MessageRecord }> | { ok: boolean; messageId: string; message: MessageRecord }
-    >("/webhook/zalo/send", input);
     return unwrapEnvelope(response.data);
   }
 
@@ -371,18 +361,8 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return { blob: response.data, filename };
   }
 
-  async listThreads(params: { offset: number; limit: number; channel?: string; leadId?: string; analyzeStatus?: string; search?: string }) {
-    const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/interactions/threads", { params });
-    return unwrapEnvelope(response.data);
-  }
-
   async listLeadThreads(leadId: string, params: { offset: number; limit: number; channel?: string; analyzeStatus?: string; search?: string }) {
     const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>(`/interactions/leads/${leadId}/threads`, { params });
-    return unwrapEnvelope(response.data);
-  }
-
-  async getThread(id: string) {
-    const response = await this.http.get<ApiEnvelope<ThreadSummary> | ThreadSummary>(`/interactions/threads/${id}`);
     return unwrapEnvelope(response.data);
   }
 

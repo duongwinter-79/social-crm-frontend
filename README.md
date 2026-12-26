@@ -54,7 +54,7 @@ Admin shell characteristics:
 - route-level lazy loading for heavy CRM workspaces
 - light operational surfaces, compact toolbars, dense panels, and backend-truth-first workflows
 
-The current visual direction follows the SAOMAI CRM V12.16 design handover (navy sidebar, brand blue, white cards on a pale canvas, bottom navigation on phones). The CRM and Sao Mai Connect share it, but the frontend only exposes flows that the current backend actually supports.
+The current visual direction follows the SAOMAI CRM V12.16 design handover (navy sidebar, brand blue, white cards on a pale canvas, bottom navigation on phones). The frontend only exposes flows that the current backend actually supports.
 
 Reuse rules applied in this repo:
 
@@ -112,7 +112,6 @@ npm run dev:admin
 The admin app reads:
 
 - `VITE_API_BASE_URL`
-- `VITE_CONNECT_APP_URL` (optional, CRM only): address of Sao Mai Connect, for the link in the notification bell
 
 Default example file:
 

@@ -3,6 +3,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { MessageRecord, ThreadListResponse } from "@social-crm/api/common";
 import { connectApi, type ConnectChannel, type ConnectReadEvent } from "@social-crm/api/connect";
 import { clearNotification } from "./notifications";
+import { threadListKeys } from "./queries";
 
 /** Follow and "seen" events come from the platform. There is nothing to read in them. */
 export const isCustomerMessage = (message: MessageRecord) => message.direction === "inbound" && message.type !== "event";
@@ -16,13 +17,14 @@ export const isBeingRead = (threadId: string) => open?.threadId === threadId && 
 /** Apply what this person has read, on this screen or another. */
 export function applyRead(queryClient: QueryClient, { channel, threadId, unreadCount }: ConnectReadEvent) {
   if (unreadCount === 0) clearNotification(threadId);
-  const threadsKey = ["connect-threads", channel];
-  if (queryClient.isFetching({ queryKey: threadsKey }) > 0) void queryClient.invalidateQueries({ queryKey: threadsKey });
-  queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) =>
-    page?.data.some((row) => row.id === threadId && row.unreadCount !== unreadCount)
-      ? { ...page, data: page.data.map((row) => (row.id === threadId ? { ...row, unreadCount } : row)) }
-      : page
-  );
+  for (const threadsKey of threadListKeys(channel)) {
+    if (queryClient.isFetching({ queryKey: threadsKey }) > 0) void queryClient.invalidateQueries({ queryKey: threadsKey });
+    queryClient.setQueriesData<ThreadListResponse>({ queryKey: threadsKey }, (page) =>
+      page?.data.some((row) => row.id === threadId && row.unreadCount !== unreadCount)
+        ? { ...page, data: page.data.map((row) => (row.id === threadId ? { ...row, unreadCount } : row)) }
+        : page
+    );
+  }
   void queryClient.invalidateQueries({ queryKey: ["connect-summary"] });
 }
 

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MessageRecord } from "@social-crm/api/common";
 import { connectApi } from "@social-crm/api/connect";
-import { attachmentParts, dayKey, messageTime } from "./format";
+import { useI18n } from "@/i18n";
+import { attachmentParts, dayKey, messageTime, type Copy } from "./format";
+import { quiet } from "./queries";
 import { useSeen } from "./use-seen";
 
 const EXTENSIONS: Record<string, string> = {
@@ -24,8 +26,8 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 /** The customer's own file name, or one like "Photo 2026-12-16.jpg". */
-function fileName(message: MessageRecord, blob: Blob) {
-  const { label, detail } = attachmentParts(message);
+function fileName(message: MessageRecord, blob: Blob, copy: Copy) {
+  const { label, detail } = attachmentParts(message, copy);
   const name = detail.split(" · ")[0]!;
   if (/\.\w{1,8}$/.test(name)) return name;
   const extension = EXTENSIONS[blob.type];
@@ -33,11 +35,11 @@ function fileName(message: MessageRecord, blob: Blob) {
   return `${[label, day].filter(Boolean).join(" ")}${extension ? `.${extension}` : ""}`;
 }
 
-function save(message: MessageRecord, blob: Blob) {
+function save(message: MessageRecord, blob: Blob, copy: Copy) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = fileName(message, blob);
+  link.download = fileName(message, blob, copy);
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
@@ -55,11 +57,11 @@ function problemOf(error: unknown): ProblemKind {
 
 function mediaQuery(messageId: string) {
   return {
+    ...quiet,
     queryKey: ["connect-media", messageId],
     queryFn: () => connectApi.getMedia(messageId),
     staleTime: Infinity,
-    retry: (failures: number, error: unknown) => failures < 1 && problemOf(error) === "failed",
-    refetchOnWindowFocus: false
+    retry: (failures: number, error: unknown) => failures < 1 && problemOf(error) === "failed"
   };
 }
 
@@ -80,47 +82,59 @@ function useObjectUrl(blob: Blob | undefined) {
 /** A photo, sticker, voice message, video, file or location inside a message bubble. */
 export function Attachment(props: { message: MessageRecord; channelLabel: string }) {
   const { message, channelLabel } = props;
-  const { label, detail } = attachmentParts(message);
+  const { copy } = useI18n();
+  const { kind, label, detail } = attachmentParts(message, copy);
   if (!message.mediaUrl) {
     return (
       <p className="connect-attachment">
         {[label, detail].filter(Boolean).join(" · ")}
-        {message.type === "location" ? null : <span> (open the chat on {channelLabel} to see it)</span>}
+        {message.type === "location" ? null : <span> {copy({ en: `(open the chat on ${channelLabel} to see it)`, vi: `(mở cuộc trò chuyện trên ${channelLabel} để xem)` })}</span>}
       </p>
     );
   }
-  if (message.type === "image") return <Photo message={message} label={label} caption={detail} channelLabel={channelLabel} />;
-  if (label === "Voice message" || label === "Video") {
-    return <Player message={message} label={label} caption={detail} channelLabel={channelLabel} />;
+  if (message.type === "image") return <Photo message={message} sticker={kind === "sticker"} label={label} caption={detail} channelLabel={channelLabel} />;
+  if (kind === "audio" || kind === "video") {
+    return <Player message={message} video={kind === "video"} label={label} caption={detail} channelLabel={channelLabel} />;
   }
   return <FileRow message={message} label={label} detail={detail} channelLabel={channelLabel} />;
 }
 
 function Problem(props: { label: string; kind: ProblemKind; channelLabel: string; onRetry: () => void }) {
+  const { copy } = useI18n();
   if (props.kind === "too-large") {
     return (
       <p className="connect-attachment connect-media-note" role="status">
-        <strong>{props.label}</strong> is larger than {MAX_FILE_MB} MB, so Connect can't keep it. Open it in the chat on{" "}
-        {props.channelLabel}, or ask the customer for a smaller file.
+        <strong>{props.label}</strong>{" "}
+        {copy({
+          en: `is larger than ${MAX_FILE_MB} MB, so it can't be kept here. Open it in the chat on ${props.channelLabel}, or ask the customer for a smaller file.`,
+          vi: `lớn hơn ${MAX_FILE_MB} MB nên hệ thống không lưu được. Bạn mở cuộc trò chuyện trên ${props.channelLabel} để xem, hoặc nhờ khách gửi file nhỏ hơn.`
+        })}
       </p>
     );
   }
   return props.kind === "gone" ? (
     <p className="connect-attachment" role="status">
-      {props.label} <span>is no longer available here. It may still be in the chat on {props.channelLabel}.</span>
+      {props.label}{" "}
+      <span>
+        {copy({
+          en: `is no longer available here. It may still be in the chat on ${props.channelLabel}.`,
+          vi: `không còn xem được ở đây. Có thể vẫn còn trong cuộc trò chuyện trên ${props.channelLabel}.`
+        })}
+      </span>
     </p>
   ) : (
     <p className="connect-attachment" role="status">
-      {props.label} <span>could not be loaded.</span>{" "}
+      {props.label} <span>{copy({ en: "could not be loaded.", vi: "chưa tải được." })}</span>{" "}
       <button type="button" className="connect-media-action" onClick={props.onRetry}>
-        Try again
+        {copy({ en: "Try again", vi: "Thử lại" })}
       </button>
     </p>
   );
 }
 
-function Photo(props: { message: MessageRecord; label: string; caption: string; channelLabel: string }) {
+function Photo(props: { message: MessageRecord; sticker: boolean; label: string; caption: string; channelLabel: string }) {
   const { message, label } = props;
+  const { copy } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDialogElement>(null);
   const [unreadable, setUnreadable] = useState(false);
@@ -137,20 +151,26 @@ function Photo(props: { message: MessageRecord; label: string; caption: string; 
           {label}{" "}
           <span>
             {photo.data.type === "image/heic"
-              ? "is in the iPhone format (HEIC), which this browser can't show. Save it to open it on your computer."
-              : "can't be shown in this browser. Save it to open it on your computer."}
+              ? copy({
+                  en: "is in the iPhone format (HEIC), which this browser can't show. Save it to open it on your computer.",
+                  vi: "có định dạng của iPhone (HEIC) nên trình duyệt này không hiển thị được. Bạn lưu về máy để mở."
+                })
+              : copy({
+                  en: "can't be shown in this browser. Save it to open it on your computer.",
+                  vi: "không hiển thị được trên trình duyệt này. Bạn lưu về máy để mở."
+                })}
           </span>{" "}
-          <button type="button" className="connect-media-action" onClick={() => save(message, photo.data)}>
-            Save
+          <button type="button" className="connect-media-action" onClick={() => save(message, photo.data, copy)}>
+            {copy({ en: "Save", vi: "Lưu về máy" })}
           </button>
         </p>
       ) : url && photo.data ? (
         <>
           <button
             type="button"
-            className={`connect-photo-open${label === "Sticker" ? " is-sticker" : ""}`}
+            className={`connect-photo-open${props.sticker ? " is-sticker" : ""}`}
             onClick={() => viewer.current?.showModal()}
-            aria-label={`Open ${label.toLowerCase()}`}
+            aria-label={copy({ en: `Open ${label.toLowerCase()}`, vi: `Mở ${label.toLowerCase()}` })}
           >
             <img src={url} alt={props.caption || label} onError={() => setUnreadable(true)} />
           </button>
@@ -164,18 +184,18 @@ function Photo(props: { message: MessageRecord; label: string; caption: string; 
             }}
           >
             <div className="connect-viewer-bar">
-              <button type="button" onClick={() => save(message, photo.data)}>
-                Save
+              <button type="button" onClick={() => save(message, photo.data, copy)}>
+                {copy({ en: "Save", vi: "Lưu về máy" })}
               </button>
               <button type="button" onClick={() => viewer.current?.close()}>
-                Close
+                {copy({ en: "Close", vi: "Đóng" })}
               </button>
             </div>
             <img src={url} alt={props.caption || label} />
           </dialog>
         </>
       ) : (
-        <span className="connect-skel connect-photo-loading" role="status" aria-label={`Loading ${label.toLowerCase()}`} />
+        <span className="connect-skel connect-photo-loading" role="status" aria-label={copy({ en: `Loading ${label.toLowerCase()}`, vi: `Đang tải ${label.toLowerCase()}` })} />
       )}
       {props.caption ? <p>{props.caption}</p> : null}
     </div>
@@ -183,13 +203,13 @@ function Photo(props: { message: MessageRecord; label: string; caption: string; 
 }
 
 /** Voice messages and videos load when someone presses play; they can be large. */
-function Player(props: { message: MessageRecord; label: string; caption: string; channelLabel: string }) {
-  const { message, label } = props;
+function Player(props: { message: MessageRecord; video: boolean; label: string; caption: string; channelLabel: string }) {
+  const { message, label, video } = props;
+  const { copy } = useI18n();
   const [open, setOpen] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
   const media = useQuery({ ...mediaQuery(message.id), enabled: open });
   const url = useObjectUrl(media.data);
-  const video = label === "Video";
 
   return (
     <div className="connect-player">
@@ -197,9 +217,15 @@ function Player(props: { message: MessageRecord; label: string; caption: string;
         <Problem label={label} kind={problemOf(media.error)} channelLabel={props.channelLabel} onRetry={() => void media.refetch()} />
       ) : unreadable && media.data ? (
         <p className="connect-attachment">
-          {label} <span>is in a format this browser can't play. Save it to play it on your computer.</span>{" "}
-          <button type="button" className="connect-media-action" onClick={() => save(message, media.data)}>
-            Save
+          {label}{" "}
+          <span>
+            {copy({
+              en: "is in a format this browser can't play. Save it to play it on your computer.",
+              vi: "có định dạng mà trình duyệt này không phát được. Bạn lưu về máy để nghe hoặc xem."
+            })}
+          </span>{" "}
+          <button type="button" className="connect-media-action" onClick={() => save(message, media.data, copy)}>
+            {copy({ en: "Save", vi: "Lưu về máy" })}
           </button>
         </p>
       ) : open && url ? (
@@ -215,7 +241,7 @@ function Player(props: { message: MessageRecord; label: string; caption: string;
           </svg>
           <span>
             <strong>{label}</strong>
-            <small>{open ? "Loading…" : "Play"}</small>
+            <small>{open ? copy({ en: "Loading…", vi: "Đang tải…" }) : copy({ en: "Play", vi: "Phát" })}</small>
           </span>
         </button>
       )}
@@ -226,6 +252,7 @@ function Player(props: { message: MessageRecord; label: string; caption: string;
 
 function FileRow(props: { message: MessageRecord; label: string; detail: string; channelLabel: string }) {
   const { message } = props;
+  const { copy } = useI18n();
   const queryClient = useQueryClient();
   const [state, setState] = useState<"idle" | "loading" | ProblemKind>("idle");
   const name = props.detail || props.label;
@@ -233,7 +260,7 @@ function FileRow(props: { message: MessageRecord; label: string; detail: string;
   async function download() {
     setState("loading");
     try {
-      save(message, await queryClient.fetchQuery(mediaQuery(message.id)));
+      save(message, await queryClient.fetchQuery(mediaQuery(message.id)), copy);
       setState("idle");
     } catch (error) {
       setState(problemOf(error));
@@ -250,7 +277,7 @@ function FileRow(props: { message: MessageRecord; label: string; detail: string;
       </svg>
       <span>
         <strong>{name}</strong>
-        <small>{state === "loading" ? "Getting the file…" : "Save"}</small>
+        <small>{state === "loading" ? copy({ en: "Getting the file…", vi: "Đang tải tệp…" }) : copy({ en: "Save", vi: "Lưu về máy" })}</small>
       </span>
     </button>
   );

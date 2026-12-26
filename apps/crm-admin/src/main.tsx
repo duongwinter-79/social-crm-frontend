@@ -15,6 +15,8 @@ import "./styles/index.css";
  *   meta: { successMessage: { en: 'Lead saved', vi: 'Đã lưu hồ sơ' } }
  * (or a plain string / function for cases that don't need translation).
  *
+ * A query or mutation with meta: { quiet: true } shows its own errors, so no toast.
+ *
  * The language is read from localStorage at toast time using the same key
  * as I18nProvider — no React context needed here.
  */
@@ -44,7 +46,8 @@ const queryClient = new QueryClient({
     }
   },
   queryCache: new QueryCache({
-    onError: (error) => {
+    onError: (error, query) => {
+      if (query.meta?.quiet) return;
       emitRequestNotification({
         message: getRequestErrorMessage(error, { en: "Unable to load data. Please refresh the page.", vi: "Không tải được dữ liệu. Vui lòng tải lại trang." })
       });
@@ -59,7 +62,8 @@ const queryClient = new QueryClient({
         emitRequestNotification({ message, tone: "success" });
       }
     },
-    onError: (error) => {
+    onError: (error, _variables, _context, mutation) => {
+      if (mutation.meta?.quiet) return;
       emitRequestNotification({
         message: getRequestErrorMessage(error, { en: "Unable to complete the request. Please try again.", vi: "Không thể thực hiện yêu cầu. Vui lòng thử lại." })
       });

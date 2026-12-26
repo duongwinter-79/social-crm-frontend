@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { MessageListResponse, MessageRecord } from "@social-crm/api/common";
 import { connectApi, type ConnectChannel, type OutboxItem } from "@social-crm/api/connect";
-import { messageTime, requestError } from "./format";
+import { messageTime, requestError, type Copy } from "./format";
+import { liveQuery } from "./queries";
 
 const POLL_MS = 5_000;
 const POLL_LIVE_MS = 60_000;
@@ -11,7 +12,7 @@ const outboxKey = (threadId: string) => ["connect-outbox", threadId];
 /** Replies this browser is sending that the server may not know about yet. */
 const localKey = (threadId: string) => ["connect-outbox-local", threadId];
 
-/** The Connect reply a stored message came from, if any. */
+/** The reply a stored message came from, if any. */
 function clientIdOf(message: MessageRecord) {
   return message.clientId ?? (message.rawPayload?.clientId as string | undefined);
 }
@@ -53,11 +54,13 @@ export function useOutbox(input: {
   channel: ConnectChannel;
   live: boolean;
   messages: MessageRecord[];
+  copy: Copy;
 }) {
-  const { threadId, channel, messages } = input;
+  const { threadId, channel, messages, copy } = input;
   const queryClient = useQueryClient();
 
   const server = useQuery({
+    ...liveQuery,
     queryKey: outboxKey(threadId),
     queryFn: () => connectApi.listOutbox(threadId),
     refetchInterval: (query) =>
@@ -99,7 +102,7 @@ export function useOutbox(input: {
     } catch (error) {
       const [known] = await Promise.all([
         queryClient
-          .fetchQuery({ queryKey: outboxKey(threadId), queryFn: () => connectApi.listOutbox(threadId), staleTime: 0, retry: false })
+          .fetchQuery({ queryKey: outboxKey(threadId), queryFn: () => connectApi.listOutbox(threadId), staleTime: 0, retry: false, meta: liveQuery.meta })
           .catch(() => null),
         queryClient.invalidateQueries({ queryKey: ["connect-messages", threadId] })
       ]);
@@ -107,7 +110,7 @@ export function useOutbox(input: {
         .getQueriesData<MessageListResponse>({ queryKey: ["connect-messages", threadId] })
         .some(([, page]) => page?.data.some((row) => clientIdOf(row) === clientId));
       const settled = stored || known?.some((row) => row.clientId === clientId);
-      setLocal(clientId, settled ? null : { ...item, status: "failed", error: requestError(error) });
+      setLocal(clientId, settled ? null : { ...item, status: "failed", error: requestError(error, copy) });
     }
     void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
   }

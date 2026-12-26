@@ -321,7 +321,7 @@ export interface MessageRecord {
   externalId?: string | null;
   /** When the platform says it was sent. Conversations sort by this. */
   sentAt?: string;
-  /** Live events only: the Connect reply this message came from. */
+  /** Live events only: the reply this message came from. */
   clientId?: string;
   aiScannedAt?: string | null;
   createdAt?: string;
@@ -385,12 +385,14 @@ export interface ThreadSummary extends Thread {
   lastMessage?: MessageRecord | null;
   messageCount: number;
   unscannedTextCount: number;
-  /** Connect replies that failed or were never confirmed. */
+  /** Replies that failed or were never confirmed. */
   unsentCount?: number;
-  /** Customer messages the signed-in person has not read. Only in Connect's lists. */
+  /** Customer messages the signed-in person has not read. Only from `/connect`. */
   unreadCount?: number;
-  /** Version of the contact's photo. Null when there is none. Only in Connect's lists. */
+  /** Version of the contact's photo. Null when there is none. Only from `/connect`. */
   avatar?: string | null;
+  /** This lead's conversations on every channel, this one included. Only from `/connect`. */
+  leadThreads?: Array<{ id: string; channel: string }>;
 }
 
 export interface ThreadListResponse {
@@ -667,7 +669,7 @@ export interface NotificationGroup {
 
 export interface NotificationSummary {
   groups: NotificationGroup[];
-  /** Null for someone who has never used Sao Mai Connect. */
+  /** Null for someone who has never opened the conversation screen. */
   unreadConversations: number | null;
 }
 

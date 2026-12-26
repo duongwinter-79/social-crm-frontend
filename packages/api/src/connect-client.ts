@@ -1,7 +1,7 @@
 import { AuthenticatedHttp, unwrapEnvelope } from "./http";
-import type { ApiEnvelope, MessageListResponse, MessageRecord, ThreadListResponse } from "./types";
+import type { ApiEnvelope, MessageListResponse, MessageRecord, ThreadListResponse, ThreadSummary } from "./types";
 
-/** Well above the server's own limit for a platform call. Connect then asks what happened. */
+/** Well above the server's own limit for a platform call. The screen then asks what happened. */
 const SEND_TIMEOUT_MS = 30_000;
 
 /** A large video over a slow line. The server itself may first have to fetch it. */
@@ -109,14 +109,20 @@ export interface ConnectStreamHandlers {
 }
 
 /**
- * HTTP client for the Sao Mai Connect app. It shares login and token refresh with the
- * CRM client, and it does not import CRM hooks.
+ * HTTP client for the conversation screen (`/connect` on the server). It shares login
+ * and token refresh with the CRM client.
  */
 export class ConnectApiClient extends AuthenticatedHttp {
-  async listThreads(params: { channel: ConnectChannel; offset: number; limit: number; search?: string; unread?: true }) {
+  /** Every channel, unless one is given. */
+  async listThreads(params: { channel?: ConnectChannel; offset: number; limit: number; search?: string; unread?: true }) {
     const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/connect/threads", {
       params
     });
+    return unwrapEnvelope(response.data);
+  }
+
+  async getThread(threadId: string) {
+    const response = await this.http.get<ApiEnvelope<ThreadSummary> | ThreadSummary>(`/connect/threads/${encodeURIComponent(threadId)}`);
     return unwrapEnvelope(response.data);
   }
 

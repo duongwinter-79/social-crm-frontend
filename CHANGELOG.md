@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-26
+
+### One app: Sao Mai Connect is now the CRM's "Hội thoại" screen
+
+Needs the backend from the same date. Deploy that first.
+
+- `apps/connect` is gone. Its inbox replaces the old Zalo-only conversation page, at the same address, `/conversations`
+- one list for Zalo and Facebook, with a channel filter and **Chưa đọc**. Search finds a name, phone number, candidate code or words in a message
+- buttons at the top of a chat switch between the same person's channels
+- **Mở hồ sơ** and **Về hội thoại** go between a chat and its lead, and return to the same chat, filters and unsent text
+- unread count on the menu item and in the tab title, and browser notifications on every CRM screen, for people who have opened the inbox before. Tabs away from the inbox share one live connection
+- the screen is in Vietnamese and English. Enter sends and Shift+Enter starts a new line, as in Connect
+- admins find the AI status, extracted data and raw webhook data under **⋯** in a chat, on a computer. The filter by AI status is gone
+- links to `/conversations?threadId=…` keep working
+- `VITE_CONNECT_APP_URL` and `VITE_CRM_APP_URL` are no longer used. The old Connect address needs to be closed or redirected
+
 ## 2026-12-25
 
 ### Archive a lead
