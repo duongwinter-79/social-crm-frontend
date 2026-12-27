@@ -135,7 +135,7 @@ export function FieldWithProvenance(props: FieldWithProvenanceProps) {
         {sug?.reason ? (
           <span className="text-rose-500" title={sug.reason}>
             {sug.reason.startsWith("merge_candidate:")
-              ? copy({ en: "Merge required", vi: "Cần gộp ứng viên" })
+              ? copy({ en: "Phone already in use", vi: "Trùng số điện thoại" })
               : sug.reason}
           </span>
         ) : null}

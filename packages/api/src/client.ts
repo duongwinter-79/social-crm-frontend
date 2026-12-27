@@ -57,6 +57,7 @@ import type {
   ImportRowDedupStatus,
   Lead,
   LeadArchiveReason,
+  LeadDuplicates,
   LeadHistoryEntry,
   LeadNote,
   CareQuery,
@@ -376,6 +377,16 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
 
   async unarchiveLead(id: string, payload: { note: string }) {
     const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/unarchive`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getLeadDuplicates(id: string) {
+    const response = await this.http.get<ApiEnvelope<LeadDuplicates> | LeadDuplicates>(`/leads/${id}/duplicates`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async mergeLead(id: string, payload: { duplicateId: string; note: string }) {
+    const response = await this.http.post<ApiEnvelope<LeadDuplicates> | LeadDuplicates>(`/leads/${id}/merge`, payload);
     return unwrapEnvelope(response.data);
   }
 

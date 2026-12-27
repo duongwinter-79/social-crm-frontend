@@ -44,6 +44,7 @@ import {
 } from "@/templates/lead-details-layout";
 import { DossierModal } from "./dossier-modal";
 import { LeadArchiveDialog, LeadArchivedNotice } from "./lead-archive";
+import { LeadDuplicatesNotice } from "./lead-duplicates";
 import { FormVersions } from "./form-versions";
 import { ReviewsPanel } from "../reviews/reviews-panel";
 import { LeadHistoryPanel } from "./lead-history-panel";
@@ -636,17 +637,19 @@ export function LeadWorkbenchPage() {
       {phoneMergeConflictId ? (
         <InfoStrip className="border-rose-300 bg-rose-50 text-rose-900">
           <div className="flex flex-wrap items-center gap-3">
-            <Badge tone="danger">{copy({ en: "Merge required", vi: "Cần gộp ứng viên" })}</Badge>
+            <Badge tone="danger">{copy({ en: "Phone already in use", vi: "Trùng số điện thoại" })}</Badge>
             <span>
               {copy({
                 en: "AI extracted a phone number that already belongs to another lead. The phone column was NOT auto-applied.",
                 vi: "AI đã trích xuất số điện thoại trùng với một ứng viên khác. Số điện thoại chưa được tự động áp dụng."
               })}
             </span>
-            <code className="rounded bg-rose-100 px-2 py-0.5 text-xs">{phoneMergeConflictId}</code>
+            <Link to={`/leads/${phoneMergeConflictId}`} className="font-semibold underline">{copy({ en: "Open that record", vi: "Mở hồ sơ đang dùng số này" })}</Link>
           </div>
         </InfoStrip>
       ) : null}
+
+      <LeadDuplicatesNotice key={leadId} lead={lead} />
 
       {lead.archivedAt ? <LeadArchivedNotice lead={lead} onRestore={() => setArchiveOpen(true)} /> : null}
 

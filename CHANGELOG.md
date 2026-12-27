@@ -2,6 +2,13 @@
 
 ## 2026-12-27
 
+### Comparing and merging duplicate records
+
+- An admin sees on a record when another one has the same phone, and can compare the two side by side: contact details, step, source and what each one holds.
+- "Gộp vào hồ sơ này" is offered when the name matches too and the other record is still empty. Otherwise the dialog says why both are kept.
+- The merged record moves to the archive and the main one links to it. "Hoàn tác gộp" there brings it back.
+- The warning that the AI found a phone already in use now links to that record instead of showing its id.
+
 ### Conversations wait until staff link them
 
 - Someone new who writes on Zalo or Facebook no longer gets a record at once. The conversation shows "Chưa liên kết hồ sơ", and a button in the list shows only those, with their number.

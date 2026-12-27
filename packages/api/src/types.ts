@@ -333,6 +333,31 @@ export interface MessageRecord {
 
 export type LeadArchiveReason = "mistake" | "inactive" | "duplicate";
 
+/** One of two records that may be the same person. */
+export interface DuplicateLead {
+  id: string;
+  fullName: string | null;
+  phone: string | null;
+  dateOfBirth: string | null;
+  leadSource: string | null;
+  status: string;
+  createdAt: string;
+  duplicatePhoneReason: string | null;
+  /** What it holds besides a name, a phone and a source. */
+  holds: Array<"form" | "conversation" | "application" | "document" | "money" | "care" | "work" | "merged">;
+}
+
+export interface LeadDuplicates {
+  main: DuplicateLead;
+  others: Array<DuplicateLead & {
+    /** Why it cannot be merged into the main record. */
+    blocked: "archived" | "phone" | "name" | "birth_date" | "departed" | "has_data" | null;
+    /** The main record could be merged into this one instead. */
+    canBeMain: boolean;
+  }>;
+  merged: Array<{ id: string; fullName: string | null; archivedAt: string }>;
+}
+
 export interface Lead {
   id: string;
   /** Channel identity name — primary header in UI (Zalo display_name or "Zalo:<id>" fallback). */

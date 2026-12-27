@@ -21,6 +21,8 @@ const ACTIONS: Record<string, Copy> = {
   "lead.restore": { en: "Restored after disqualification", vi: "Khôi phục ứng viên đã loại" },
   "lead.archive": { en: "Archived", vi: "Lưu trữ hồ sơ" },
   "lead.unarchive": { en: "Brought back from the archive", vi: "Khôi phục hồ sơ đã lưu trữ" },
+  "lead.merge": { en: "Another record merged into this one", vi: "Gộp một hồ sơ trùng vào hồ sơ này" },
+  "lead.unmerge": { en: "Merge undone", vi: "Hoàn tác gộp hồ sơ" },
   "lead.pause": { en: "Paused", vi: "Tạm dừng hồ sơ" },
   "lead.resume": { en: "Continued", vi: "Tiếp tục xử lý" },
   "lead.priority_set": { en: "Marked as priority", vi: "Ưu tiên xử lý riêng" },

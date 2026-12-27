@@ -794,6 +794,20 @@ export function useArchiveLeadMutation() {
   });
 }
 
+/** Admin only: records with the same phone, and those already merged into this one. */
+export function useLeadDuplicatesQuery(id: string, enabled: boolean) {
+  return useQuery({ queryKey: ["lead", id, "duplicates"], queryFn: () => apiClient.getLeadDuplicates(id), enabled: enabled && Boolean(id) });
+}
+
+export function useMergeLeadMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; duplicateId: string; note: string }) => apiClient.mergeLead(id, payload),
+    onSuccess: () => queryClient.invalidateQueries(),
+    meta: { successMessage: { en: "Records merged", vi: "Đã gộp hồ sơ" } }
+  });
+}
+
 export function useUnarchiveLeadMutation() {
   const queryClient = useQueryClient();
   return useMutation({
