@@ -1,7 +1,7 @@
 import type { OrderHistoryEntry } from "@social-crm/api";
 import { formatDay } from "../milestones/milestones";
 import { fieldSpec, ORDER_FIELDS, type OrderFormKey } from "./order-form";
-import { ORDER_STATES } from "./order-status";
+import { orderState } from "./order-status";
 
 type Copy = { en: string; vi: string };
 type Translate = (value: Copy) => string;
@@ -35,7 +35,7 @@ const OTHER_LABELS: Record<string, Copy> = {
 
 function show(field: string, value: unknown, copy: Translate): string {
   if (value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length)) return copy({ en: "empty", vi: "chưa có" });
-  if (field === "status") return copy(value === "stopped" ? { en: "Stopped", vi: "Dừng tuyển" } : ORDER_STATES[value as "open"].label);
+  if (field === "status") return copy(value === "stopped" ? { en: "Stopped", vi: "Dừng tuyển" } : orderState(String(value)).label);
   if (Array.isArray(value)) return value.join(", ");
   if (typeof value === "object") {
     const { min, max, currency } = value as { min?: number; max?: number; currency?: string };

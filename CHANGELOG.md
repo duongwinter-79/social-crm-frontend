@@ -2,6 +2,22 @@
 
 ## 2026-12-27
 
+### Fixes from the review of this release
+
+- Opening another person from a person's page no longer carries over what was typed. Every page now starts fresh when its address changes.
+- Trying again after the connection was lost no longer records the same receipt twice.
+- A receipt that still waits when an application ends can be confirmed or rejected. Before, it could only be read.
+- Dialogs stay open with the reason when saving fails, instead of closing. They keep the keyboard inside, close with Escape and return the focus. A click beside a dialog with fields no longer closes it.
+- When somebody else saved a check first, the dialog shows what they saved and keeps what you typed. In "Chăm sóc" it says that nothing was saved and to open the window again.
+- A document read into a new order keeps what was typed meanwhile. "Bỏ dữ liệu đã điền" takes only the document's values out.
+- When a Form names a phone that somebody already has, "Tạo ứng viên" names that person. Staff use that record, or write why two people share the phone. Everybody with the phone is listed.
+- A person at the contract step or later without a slot, from before slots existed, can be given one.
+- Ứng tuyển, contract, visa and flight are locked while a person is paused, as the server refuses them anyway.
+- The history of an order can be read to its beginning. Lists refresh after a person's details, an order or a Form file change.
+- A page that fails shows a message and "Tải lại trang" instead of a blank app. An order state or notification this version does not know no longer breaks a page.
+- "Không tìm thấy hồ sơ này" in "Chăm sóc" appears only when the record is really gone, not when loading fails.
+- **Deploy together with the backend from the same date.** That backend refuses to save an application step from the older web app. Staff reload open tabs after the update.
+
 ### Comparing and merging duplicate records
 
 - An admin sees on a record when another one has the same phone, and can compare the two side by side: contact details, step, source and what each one holds.

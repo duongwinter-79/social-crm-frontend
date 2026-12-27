@@ -13,6 +13,7 @@ import {
   type Receipt,
 } from "@social-crm/api";
 import { getRequestErrorMessage } from "@/app/request-notifications";
+import { useRequestIds } from "@/app/request-ids";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { isOpenApplication } from "../applications/application-logic";
@@ -62,7 +63,7 @@ export function CostsPanel({ leadId, application }: { leadId: string; applicatio
               ) : null}
               {!open ? (
                 <p className="text-sm text-slate-600">
-                  {copy({ en: "This application has ended, so its costs can only be read.", vi: "Lần ứng tuyển này đã kết thúc nên chi phí chỉ còn để xem." })}
+                  {copy({ en: "This application has ended. Its costs can no longer change, but a receipt that waits can still be confirmed or rejected.", vi: "Lần ứng tuyển này đã kết thúc. Bạn không thể thay đổi chi phí nữa, nhưng vẫn có thể xác nhận hoặc từ chối các khoản thu đang chờ." })}
                 </p>
               ) : null}
               {editable ? (
@@ -75,7 +76,7 @@ export function CostsPanel({ leadId, application }: { leadId: string; applicatio
               <section>
                 <h3 className="text-sm font-semibold text-slate-900">{copy({ en: "Receipts", vi: "Các khoản thu" })}</h3>
                 {current?.receipts?.length
-                  ? <Receipts leadId={leadId} record={current} editable={editable} />
+                  ? <Receipts leadId={leadId} record={current} decidable={canManageFinance} />
                   : <p className="mt-1 text-sm text-slate-500">{copy({ en: "None recorded yet.", vi: "Chưa ghi nhận khoản thu nào." })}</p>}
                 <p className="mt-2 text-[13px] text-slate-500">
                   {copy({ en: "Costs are only recorded. They do not decide any step, and the CRM records no refunds.", vi: "Chi phí chỉ dùng để theo dõi và không quyết định bước xử lý hồ sơ. CRM không ghi nhận việc hoàn tiền." })}
@@ -101,8 +102,7 @@ export function CostsPanel({ leadId, application }: { leadId: string; applicatio
                         pendingTotal(record) ? copy({ en: "still waiting ", vi: "còn chờ " }) + showMoney(pendingTotal(record), record.currency, lang) : null,
                       ].filter(Boolean).join(" · ")}
                     </p>
-                    {pendingTotal(record) ? <p className="mt-0.5 text-[13px] text-slate-500">{copy({ en: "What was still waiting is kept here. Accounting handles it outside the CRM.", vi: "Khoản còn chờ được giữ lại để kế toán xử lý ngoài hệ thống." })}</p> : null}
-                    <Receipts leadId={leadId} record={record} editable={false} />
+                    <Receipts leadId={leadId} record={record} decidable={canManageFinance} />
                     <RecordFooter leadId={leadId} record={record} />
                   </li>
                 ))}
@@ -119,11 +119,13 @@ function Agreement({ leadId, applicationId, record }: { leadId: string; applicat
   const { copy, lang } = useI18n();
   const save = useSaveAgreementMutation(leadId);
   const saved = { amount: record?.amountDue == null ? "" : showMoney(record.amountDue, record.currency, lang).replace(/ \S+$/, ""), currency: record?.currency ?? "VND", orderType: record?.orderType ?? "" };
-  const [form, setForm] = useState(saved);
+  const [typed, setForm] = useState(saved);
+  const received = record?.receipts?.some((receipt) => receipt.status !== "rejected") ?? false;
+  // A receipt recorded meanwhile fixes the currency, whatever was chosen here.
+  const form = received ? { ...typed, currency: saved.currency } : typed;
   const amount = form.amount.trim() ? readMoney(form.amount, form.currency) : null;
   const wrong = Boolean(form.amount.trim()) && amount === null;
   const changed = JSON.stringify(form) !== JSON.stringify(saved);
-  const received = record?.receipts?.some((receipt) => receipt.status !== "rejected") ?? false;
   return (
     <section className="space-y-3 border-t border-slate-200 pt-4">
       <h3 className="text-sm font-semibold text-slate-900">{copy({ en: "Agreement", vi: "Thỏa thuận" })}</h3>
@@ -162,6 +164,7 @@ function Agreement({ leadId, applicationId, record }: { leadId: string; applicat
 function AddReceipt({ leadId, applicationId, currency }: { leadId: string; applicationId: string; currency: CostCurrency }) {
   const { copy, lang } = useI18n();
   const add = useAddReceiptMutation(leadId);
+  const requests = useRequestIds();
   const [form, setForm] = useState({ amount: "", reference: "" });
   const amount = readMoney(form.amount, currency);
   const wrong = Boolean(form.amount.trim()) && !amount;
@@ -186,10 +189,16 @@ function AddReceipt({ leadId, applicationId, currency }: { leadId: string; appli
       {add.isError ? <p role="alert" className="text-sm text-rose-700">{getRequestErrorMessage(add.error, { en: "It could not be saved.", vi: "Không lưu được khoản thu." })}</p> : null}
       <Button
         disabled={!amount || add.isPending}
-        onClick={() => amount && add.mutate(
-          { applicationId, requestId: crypto.randomUUID(), amount, reference: form.reference.trim() || null },
-          { onSuccess: () => setForm({ amount: "", reference: "" }) },
-        )}
+        onClick={() => {
+          if (!amount) return;
+          const receipt = { applicationId, amount, reference: form.reference.trim() || null };
+          add.mutate({ ...receipt, requestId: requests.idFor(receipt) }, {
+            onSuccess: () => {
+              requests.done();
+              setForm({ amount: "", reference: "" });
+            },
+          });
+        }}
       >
         {add.isPending ? copy({ en: "Saving…", vi: "Đang lưu…" }) : copy({ en: "Save, waiting for approval", vi: "Lưu chờ xác nhận" })}
       </Button>
@@ -197,9 +206,10 @@ function AddReceipt({ leadId, applicationId, currency }: { leadId: string; appli
   );
 }
 
-function Receipts({ leadId, record, editable }: { leadId: string; record: CostRecord; editable: boolean }) {
+function Receipts({ leadId, record, decidable }: { leadId: string; record: CostRecord; decidable: boolean }) {
   const { copy, lang } = useI18n();
   const decide = useDecideReceiptMutation(leadId);
+  const requests = useRequestIds();
   const [asking, setAsking] = useState<{ receipt: Receipt; confirm: boolean } | null>(null);
   const [reason, setReason] = useState("");
   const ask = (receipt: Receipt, confirm: boolean) => {
@@ -231,7 +241,7 @@ function Receipts({ leadId, record, editable }: { leadId: string; record: CostRe
               </div>
               {receipt.rejectReason ? <div className="break-words text-[13px] text-slate-600">{copy({ en: "Reason: ", vi: "Lý do: " })}{receipt.rejectReason}</div> : null}
             </div>
-            {editable && receipt.status === "pending" ? (
+            {decidable && receipt.status === "pending" ? (
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => ask(receipt, true)}>{copy({ en: "Confirm", vi: "Xác nhận" })}</Button>
                 <Button size="sm" variant="secondary" onClick={() => ask(receipt, false)}>{copy({ en: "Reject", vi: "Từ chối" })}</Button>
@@ -250,7 +260,7 @@ function Receipts({ leadId, record, editable }: { leadId: string; record: CostRe
           { label: copy({ en: "Amount", vi: "Số tiền" }), value: money(asking.receipt) },
           { label: copy({ en: "Receipt number", vi: "Mã chứng từ" }), value: asking.receipt.reference ?? copy({ en: "None", vi: "Không có" }) },
         ] : []}
-        warning={decide.isError ? getRequestErrorMessage(decide.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
+        error={decide.isError ? getRequestErrorMessage(decide.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
         confirmLabel={asking?.confirm ? copy({ en: "Confirm receipt", vi: "Xác nhận khoản thu" }) : copy({ en: "Reject receipt", vi: "Từ chối khoản thu" })}
         cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
         pendingLabel={copy({ en: "Saving…", vi: "Đang lưu…" })}
@@ -258,10 +268,11 @@ function Receipts({ leadId, record, editable }: { leadId: string; record: CostRe
         confirmDisabled={!asking?.confirm && !reason.trim()}
         isPending={decide.isPending}
         onCancel={() => setAsking(null)}
-        onConfirm={() => asking && decide.mutate(
-          { id: asking.receipt.id, requestId: crypto.randomUUID(), ...(asking.confirm ? {} : { reason: reason.trim() }) },
-          { onSuccess: () => setAsking(null) },
-        )}
+        onConfirm={() => {
+          if (!asking) return;
+          const decision = { id: asking.receipt.id, ...(asking.confirm ? {} : { reason: reason.trim() }) };
+          decide.mutate({ ...decision, requestId: requests.idFor(decision) }, { onSuccess: () => setAsking(null) });
+        }}
       >
         {asking && !asking.confirm ? (
           <div className="mt-4 text-left">
@@ -291,7 +302,7 @@ function RecordFooter({ leadId, record }: { leadId: string; record: CostRecord }
         title={copy({ en: "Delete this cost record?", vi: "Xóa bản ghi chi phí này?" })}
         description={copy({ en: "Only for a record made by mistake. The agreed amount and the carried-over total are removed. The application stays.", vi: "Chỉ dùng khi ghi nhầm. Chi phí thỏa thuận và tổng số chuyển từ trước sẽ bị xóa. Lần ứng tuyển vẫn được giữ nguyên." })}
         details={[{ label: copy({ en: "Order", vi: "Đơn hàng" }), value: record.order?.name ?? "—" }]}
-        warning={remove.isError ? getRequestErrorMessage(remove.error, { en: "It could not be deleted.", vi: "Không xóa được bản ghi." }) : undefined}
+        error={remove.isError ? getRequestErrorMessage(remove.error, { en: "It could not be deleted.", vi: "Không xóa được bản ghi." }) : undefined}
         confirmLabel={copy({ en: "Delete record", vi: "Xóa bản ghi" })}
         cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
         pendingLabel={copy({ en: "Deleting…", vi: "Đang xóa…" })}

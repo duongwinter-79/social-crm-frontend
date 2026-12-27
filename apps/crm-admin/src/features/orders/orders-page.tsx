@@ -18,7 +18,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { matchReason } from "../applications/match-reason";
 import { EMPTY_ORDER_FILTER, filterOrders, orderRegions, type OrderFilter } from "./order-filter";
 import { OrderProgressSummary } from "./order-progress";
-import { deadlineText, ORDER_STATES, orderCode } from "./order-status";
+import { deadlineText, ORDER_STATES, orderCode, orderState } from "./order-status";
 import { POSITION_STATES } from "./positions";
 import { JourneyWorkbenchModal } from "@/features/journey/journey-workbench-modal";
 
@@ -214,7 +214,7 @@ function OrderRow(props: {
 }) {
   const { order, copy } = props;
   const [expanded, setExpanded] = useState(false);
-  const state = ORDER_STATES[order.state ?? order.status];
+  const state = orderState(order.state ?? order.status);
   const gender =
     order.genderRequired === "male"
       ? copy({ en: "Men", vi: "Nam" })

@@ -466,7 +466,8 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
   }
 
   async getNotifications() {
-    const response = await this.http.get<ApiEnvelope<NotificationSummary> | NotificationSummary>("/notifications");
+    // Without `kinds` the server sends only what older versions of this app can show.
+    const response = await this.http.get<ApiEnvelope<NotificationSummary> | NotificationSummary>("/notifications", { params: { kinds: "all" } });
     return unwrapEnvelope(response.data);
   }
 
@@ -500,9 +501,9 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async getOrderHistory(id: string, limit: number) {
+  async getOrderHistory(id: string, params: { offset: number; limit: number }) {
     type Page = { data: OrderHistoryEntry[]; total: number };
-    const response = await this.http.get<ApiEnvelope<Page> | Page>(`/orders/${id}/history`, { params: { limit } });
+    const response = await this.http.get<ApiEnvelope<Page> | Page>(`/orders/${id}/history`, { params });
     return unwrapEnvelope(response.data);
   }
 
@@ -567,7 +568,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async updateApplication(id: string, patch: Record<string, unknown>) {
+  async updateApplication(id: string, patch: { expectedRevision: number; status?: string; interviewDate?: string }) {
     const response = await this.http.patch<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}`, patch);
     return unwrapEnvelope(response.data);
   }

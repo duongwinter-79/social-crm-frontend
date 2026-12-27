@@ -17,7 +17,7 @@ import { CRITERIA } from "../applications/criteria";
 import { CriteriaGaps } from "../applications/criteria-gaps";
 import { matchReason } from "../applications/match-reason";
 import { PositionChoices } from "../applications/position-choices";
-import { ORDER_STATES, orderCode } from "../orders/order-status";
+import { orderCode, orderState } from "../orders/order-status";
 import { POSITION_STATES } from "../orders/positions";
 
 /** The factory chooses the position after the interview. */
@@ -80,7 +80,7 @@ export function NominatePanel(props: {
         {orders.map((item) => (
           <option key={item.id} value={item.id} disabled={!takesReserves(item)}>
             {orderCode(item)} · {item.name}
-            {isRecruiting(item) ? "" : ` (${copy(ORDER_STATES[item.state ?? item.status].label)})`}
+            {isRecruiting(item) ? "" : ` (${copy(orderState(item.state ?? item.status).label)})`}
             {requested.includes(item.id) ? copy({ en: " · exception requested", vi: " · có đề xuất ngoại lệ" }) : ""}
           </option>
         ))}

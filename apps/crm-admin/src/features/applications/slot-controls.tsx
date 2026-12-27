@@ -108,7 +108,7 @@ function SlotDialog(props: { action: SlotAction; item: SlotCase; orderId: string
           { label: copy({ en: "Slots given out", vi: "Đã phân suất" }), value: quantity ? `${used}/${quantity}` : copy({ en: `${used}, the order has no quantity yet`, vi: `${used}, đơn chưa có số lượng cần tuyển` }) },
         ] : []),
       ]}
-      warning={running.isError ? getRequestErrorMessage(running.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
+      error={running.isError ? getRequestErrorMessage(running.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       confirmLabel={copy(text.button)}
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       pendingLabel={copy({ en: "Saving…", vi: "Đang lưu…" })}

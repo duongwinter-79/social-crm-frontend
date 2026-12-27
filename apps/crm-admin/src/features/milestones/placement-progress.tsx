@@ -13,6 +13,7 @@ import {
   type VisaStatus
 } from "@social-crm/api";
 import { currentSlot } from "../applications/slots";
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { CostsPanel } from "../costs/costs-panel";
@@ -27,7 +28,7 @@ const VISA_STATUSES: { value: VisaStatus; en: string; vi: string }[] = [
 ];
 
 /** Contract and visa, flight and departure, and costs for those who may see them. */
-export function PlacementProgress({ leadId }: { leadId: string }) {
+export function PlacementProgress({ leadId, paused = false }: { leadId: string; paused?: boolean }) {
   const { copy } = useI18n();
   const { canViewFinance } = usePermissions();
   const applicationsQuery = useApplicationsQuery({ offset: 0, limit: 50, leadId }, { enabled: Boolean(leadId) });
@@ -36,11 +37,11 @@ export function PlacementProgress({ leadId }: { leadId: string }) {
   return (
     <div className="space-y-4">
       {placement ? (
-        <>
+        <fieldset disabled={paused} className="min-w-0 space-y-4">
           {/* A new revision means saved elsewhere or just now: start again from it. */}
           <ContractVisaPanel key={`contract-${placement.id}-${placement.revision}`} application={placement} />
           <FlightPanel key={`flight-${placement.id}-${placement.revision}`} application={placement} />
-        </>
+        </fieldset>
       ) : applicationsQuery.isSuccess ? (
         <Panel title={copy({ en: "Contract, visa and flight", vi: "Hợp đồng, visa và lịch bay" })}>
           <EmptyState
@@ -309,12 +310,13 @@ function ConfirmDepartureDialog({ application, onClose }: { application: Applica
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant="primary"
       confirmDisabled={!checked || !validDate}
+      error={confirm.isError ? getRequestErrorMessage(confirm.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={confirm.isPending}
       onCancel={onClose}
       onConfirm={() =>
         confirm.mutate(
           { id: application.id, requestId: crypto.randomUUID(), expectedRevision: application.revision, departedOn, note: note.trim() || undefined },
-          { onSettled: onClose }
+          { onSuccess: onClose }
         )
       }
     >

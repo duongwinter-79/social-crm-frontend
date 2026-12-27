@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Badge, Button, Input, Panel, Select } from "@social-crm/ui";
 import { usePermissions, useReviewsQuery, useReviewStaffQuery, useSaveReviewMutation, type LeadReview, type ReviewStatus } from "@social-crm/api";
+import { getRequestErrorMessage } from "@/app/request-notifications";
+import { errorStatus } from "@/app/request-ids";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { useWhen } from "../leads/lead-archive";
@@ -55,14 +57,18 @@ export function ReviewsPanel({ leadId, readOnly }: { leadId: string; readOnly: b
           );
         })}
       </ul>
-      {editing ? <ReviewDialog leadId={leadId} review={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <ReviewDialog leadId={leadId} opened={editing} latest={query.data?.find((review) => review.topic === editing.topic) ?? editing} onClose={() => setEditing(null)} /> : null}
     </Panel>
   );
 }
 
-function ReviewDialog({ leadId, review, onClose }: { leadId: string; review: LeadReview; onClose: () => void }) {
+function ReviewDialog({ leadId, opened, latest, onClose }: { leadId: string; opened: LeadReview; latest: LeadReview; onClose: () => void }) {
   const { copy } = useI18n();
   const save = useSaveReviewMutation(leadId);
+  // Somebody saved first. What was typed stays, and saving again replaces theirs after it was shown.
+  const [refused, setRefused] = useState(false);
+  const review = refused ? latest : opened;
+  const overtaken = refused && latest.revision !== opened.revision;
   const staff = useReviewStaffQuery(review.topic);
   const [form, setForm] = useState(() => reviewForm(review));
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
@@ -81,6 +87,8 @@ function ReviewDialog({ leadId, review, onClose }: { leadId: string; review: Lea
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant="primary"
       confirmDisabled={Boolean(problem)}
+      warning={overtaken ? `${copy({ en: "Somebody else has just saved this check: ", vi: "Người khác vừa lưu phần kiểm tra này: " })}${[copy(reviewStatus(latest.status)), latest.reason, latest.assignee, latest.updatedBy].filter(Boolean).join(" · ")}. ${copy({ en: "What you typed is still here. Save again to replace theirs.", vi: "Nội dung bạn đã nhập vẫn được giữ. Hãy bấm lưu lần nữa nếu bạn muốn thay thế kết quả đó." })}` : undefined}
+      error={save.isError && !overtaken ? getRequestErrorMessage(save.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={save.isPending}
       onCancel={onClose}
       onConfirm={() =>
@@ -93,7 +101,7 @@ function ReviewDialog({ leadId, review, onClose }: { leadId: string; review: Lea
             assigneeUserId: issue ? form.assigneeUserId : null,
             dueOn: (issue && form.dueOn) || null
           },
-          { onSuccess: onClose }
+          { onSuccess: onClose, onError: (error) => setRefused(errorStatus(error) === 409) }
         )
       }
     >

@@ -2,6 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Badge, Button, EmptyState, Input, Panel, SectionHeader, Select } from "@social-crm/ui";
 import { useAddCareNoteMutation, useCareQuery, useCareStaffQuery, useSaveCareMutation, type CareNote, type CareRecord, type CareStatus } from "@social-crm/api";
+import { errorStatus } from "@/app/request-ids";
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { useWhen } from "../leads/lead-archive";
@@ -24,7 +26,10 @@ export function CareDetailPage() {
     return (
       <div className="space-y-4">
         {back}
-        {query.isError ? (
+        {query.isPending ? <p className="text-sm text-slate-500">{copy({ en: "Loading…", vi: "Đang tải…" })}</p> : null}
+        {query.isError && errorStatus(query.error) !== 404 ? (
+          <p role="alert" className="text-sm text-rose-700">{getRequestErrorMessage(query.error, { en: "This record could not be loaded. Try again shortly.", vi: "Không tải được hồ sơ này. Bạn hãy thử lại sau ít phút." })}</p>
+        ) : query.isError ? (
           <EmptyState
             title={copy({ en: "This person is not in the list", vi: "Không tìm thấy hồ sơ này" })}
             description={copy({ en: "Their departure may have been undone, or the record archived.", vi: "Có thể việc xuất cảnh đã được đính chính hoặc hồ sơ đã được lưu trữ." })}
@@ -137,6 +142,11 @@ function EditDialog({ care, onClose }: { care: CareRecord; onClose: () => void }
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant="primary"
       confirmDisabled={!dirty || Boolean(problem)}
+      error={
+        errorStatus(save.error) === 409
+          ? copy({ en: "Somebody else has just changed this record, so nothing was saved. Copy what you still need, close this window and open it again.", vi: "Người khác vừa thay đổi hồ sơ này nên nội dung của bạn chưa được lưu. Bạn hãy sao chép phần cần giữ, đóng cửa sổ này rồi mở lại." })
+          : save.isError ? getRequestErrorMessage(save.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined
+      }
       isPending={save.isPending}
       onCancel={onClose}
       onConfirm={() =>
@@ -204,6 +214,7 @@ function NoteDialog({ care, onClose }: { care: CareRecord; onClose: () => void }
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant="primary"
       confirmDisabled={!text.trim() || (kind === "contact" && !validDay)}
+      error={add.isError ? getRequestErrorMessage(add.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={add.isPending}
       onCancel={onClose}
       onConfirm={() => {

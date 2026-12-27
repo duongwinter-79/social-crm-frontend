@@ -1,19 +1,15 @@
-import { useState } from "react";
 import { Button, Panel } from "@social-crm/ui";
 import { useOrderHistoryQuery } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { useWhen } from "../leads/lead-archive";
 import { orderHistoryLines, orderHistoryTitle } from "./order-history";
 
-const STEP = 20;
-
 /** Every change of the order, with the old and the new value. */
 export function OrderHistoryPanel({ orderId }: { orderId: string }) {
   const { copy } = useI18n();
   const when = useWhen();
-  const [limit, setLimit] = useState(STEP);
-  const query = useOrderHistoryQuery(orderId, limit);
-  const entries = query.data?.data ?? [];
+  const query = useOrderHistoryQuery(orderId);
+  const entries = query.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
     <Panel title={copy({ en: "Change history", vi: "Lịch sử thay đổi" })}>
@@ -30,8 +26,8 @@ export function OrderHistoryPanel({ orderId }: { orderId: string }) {
           </li>
         ))}
       </ol>
-      {query.data && query.data.total > entries.length ? (
-        <Button variant="secondary" size="sm" className="mt-3" disabled={query.isFetching} onClick={() => setLimit((value) => value + STEP)}>
+      {query.hasNextPage ? (
+        <Button variant="secondary" size="sm" className="mt-3" disabled={query.isFetching} onClick={() => void query.fetchNextPage()}>
           {copy({ en: "Show older", vi: "Xem các thay đổi cũ hơn" })}
         </Button>
       ) : null}

@@ -26,6 +26,15 @@ describe("slots", () => {
     expect(slotActions(passed, { assign: false, release: false })).toEqual([]);
   });
 
+  it("lets a later step from before slots existed get one", () => {
+    for (const status of ["signing", "ready_to_depart"]) {
+      expect(slotLabel({ ...passed, status })?.label.vi).toBe("Chưa phân suất");
+      expect(slotActions({ ...passed, status }, may)).toEqual(["assign"]);
+      expect(slotActions({ ...passed, status, positionPending: true }, may)).toEqual([]);
+    }
+    expect(slotActions({ ...passed, status: "withdrawn" }, may)).toEqual([]);
+  });
+
   it("gives no slot while the factory still has to choose the position", () => {
     const pending = { ...passed, positionPending: true };
     expect(slotLabel(pending)?.label.vi).toBe("Đạt, chờ xếp vị trí");

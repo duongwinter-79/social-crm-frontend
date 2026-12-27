@@ -48,7 +48,7 @@ export function OrderIntake(props: { onExtracted: (pendingId: string, fields: Or
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Badge tone="success">{read.filename}</Badge>
           <span className="text-[13px] text-indigo-800">{copy({ en: "The boxes below have been filled in. Check them before saving.", vi: "Các ô bên dưới đã được điền sẵn. Hãy kiểm tra trước khi lưu." })}</span>
-          <Button variant="secondary" size="sm" onClick={startOver} disabled={cancel.isPending}>{copy({ en: "Start over", vi: "Làm lại từ đầu" })}</Button>
+          <Button variant="secondary" size="sm" onClick={startOver} disabled={cancel.isPending}>{copy({ en: "Remove what was filled in", vi: "Bỏ dữ liệu đã điền" })}</Button>
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-3">

@@ -4,28 +4,13 @@ import { Link } from "react-router-dom";
 import { useNotificationsQuery, type NotificationGroup, type NotificationItem, type NotificationKind } from "@social-crm/api";
 import { useLiveInbox } from "@/features/conversations/live-inbox";
 import { useI18n } from "@/i18n";
+import { knownGroups, NOTIFICATION_TITLES } from "./notification-kinds";
 import "./notification-bell.css";
 
 /** Rows shown before "Show more". */
 const FIRST_ROWS = 3;
 
 type Copy = (value: { en: string; vi: string }) => string;
-
-const titles: Record<NotificationKind, { en: string; vi: string }> = {
-  departure_due: { en: "Confirm departure", vi: "Cần xác nhận đã xuất cảnh" },
-  departure_soon: { en: "Departing in the next 7 days", vi: "Xuất cảnh trong 7 ngày tới" },
-  departure_correction: { en: "Departure corrections to decide", vi: "Đính chính xuất cảnh chờ duyệt" },
-  issue_due: { en: "Issues due today or earlier", vi: "Vướng mắc đến hạn xử lý" },
-  care_due: { en: "People abroad to contact", vi: "Đến hẹn liên hệ sau xuất cảnh" },
-  interview_result: { en: "Interview result missing", vi: "Chưa có kết quả phỏng vấn" },
-  criteria_changed: { en: "Criteria changed, check again", vi: "Tiêu chí đã thay đổi, cần đối chiếu lại" },
-  exception_response: { en: "Exceptions waiting for the factory's answer", vi: "Ngoại lệ chờ phản hồi của nhà máy" },
-  exception_decision: { en: "Exceptions to decide", vi: "Ngoại lệ chờ duyệt" },
-  exception_answered: { en: "Exceptions answered", vi: "Ngoại lệ đã có kết quả" },
-  receipt_pending: { en: "Receipts to confirm", vi: "Khoản thu chờ xác nhận" },
-  slot_waiting: { en: "Passed the interview, waiting for a slot", vi: "Đạt phỏng vấn, chờ phân suất" },
-  documents_expiring: { en: "Documents expired or expiring in 7 days", vi: "Giấy tờ đã hoặc sắp hết hạn trong 7 ngày" }
-};
 
 /** 2026-12-25 → 25/12/2026 */
 const showDate = (date: string) => date.split("-").reverse().join("/");
@@ -62,7 +47,7 @@ export function NotificationBell() {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const query = useNotificationsQuery();
-  const groups = query.data?.groups ?? [];
+  const groups = knownGroups(query.data?.groups ?? []);
   const { unread } = useLiveInbox();
   const total = groups.reduce((sum, group) => sum + group.total, 0);
   const close = () => panel.current?.hidePopover();
@@ -117,7 +102,7 @@ function Group(props: { group: NotificationGroup; copy: Copy; onOpen: () => void
   return (
     <section data-kind={group.kind}>
       <h3>
-        {copy(titles[group.kind])} <span>{group.total}</span>
+        {copy(NOTIFICATION_TITLES[group.kind])} <span>{group.total}</span>
       </h3>
       <ul>
         {rows.map((item) => (

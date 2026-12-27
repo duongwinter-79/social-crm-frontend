@@ -8,6 +8,7 @@ import {
   type ApplicationRecord,
   type DepartureCorrection
 } from "@social-crm/api";
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { useWhen } from "../leads/lead-archive";
@@ -119,6 +120,7 @@ function RequestDialog({ application, onClose }: { application: ApplicationRecor
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant="primary"
       confirmDisabled={!form.reason.trim() || !form.evidence.trim() || (form.kind === "date" && !validDate)}
+      error={ask.isError ? getRequestErrorMessage(ask.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={ask.isPending}
       onCancel={onClose}
       onConfirm={() =>
@@ -186,12 +188,13 @@ function DecisionDialog({ application, correction, approve, onClose }: { applica
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant={approve ? "primary" : "danger"}
       confirmDisabled={!note.trim()}
+      error={decide.isError ? getRequestErrorMessage(decide.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={decide.isPending}
       onCancel={onClose}
       onConfirm={() =>
         decide.mutate(
           { id: application.id, correctionId: correction.id, requestId: crypto.randomUUID(), expectedRevision: application.revision, approve, note: note.trim() },
-          { onSettled: onClose }
+          { onSuccess: onClose }
         )
       }
     >

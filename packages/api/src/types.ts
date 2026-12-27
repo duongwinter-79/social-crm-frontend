@@ -1489,7 +1489,6 @@ export interface FormStandardExtractedFields {
   desiredSalary: string | number | null;
 }
 
-/** Suggestion bundle: at most one phone match (unique index) + 0..N name matches. */
 export interface FormStandardSuggestions {
   phoneMatch: FormStandardLeadSuggestion | null;
   nameMatches: FormStandardLeadSuggestion[];
@@ -1539,7 +1538,8 @@ export interface VerifyPendingResult {
   current: FormStandardExtractedFields | null;
   /** Soft form fields currently in the dossier (CandidateProfile.softFields). */
   currentSoft: Record<string, unknown> | null;
-  phoneMatch: FormStandardLeadSuggestion | null;
+  /** Everybody with the phone in the file: two people may share one. */
+  phoneMatches: FormStandardLeadSuggestion[];
   nameMatches: FormStandardLeadSuggestion[];
   /**
    * How the "from file" values were read. 'restored' = a FORM CHUẨN the CRM
@@ -1557,6 +1557,8 @@ export interface CreateNewLeadOnCommit {
   phone?: string;
   source: "zalo" | "facebook";
   leadSource?: LeadAcquisitionSource;
+  /** Why this person shares a phone with somebody the CRM already has. */
+  duplicatePhoneReason?: string;
 }
 
 /**

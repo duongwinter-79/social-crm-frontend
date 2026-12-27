@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Button, EmptyState, Panel, SectionHeader } from "@social-crm/ui";
 import {
@@ -27,7 +27,8 @@ import {
   orderToForm,
   OVERVIEW_SECTIONS,
   sameFactoryOrders,
-  withExtracted,
+  extractedEdits,
+  withoutExtracted,
   type OrderFormKey,
   type OrderFormState,
 } from "./order-form";
@@ -37,7 +38,7 @@ import { OrderApplicants, OrderInterviews } from "./order-people-tabs";
 import { OrderProgressSummary } from "./order-progress";
 import { OrderPositionsPanel } from "./order-positions-panel";
 import { hasPositions } from "./positions";
-import { deadlineText, ORDER_STATES, orderCode } from "./order-status";
+import { deadlineText, orderCode, orderState } from "./order-status";
 
 const TABS = [
   ["overview", { en: "Overview", vi: "Tổng quan" }],
@@ -50,9 +51,12 @@ const TABS = [
 /** Typed values on top of the saved ones, so a refresh from the server never wipes what is being typed. */
 function useOrderForm(saved: OrderFormState) {
   const [edits, setEdits] = useState<Partial<OrderFormState>>({});
+  const latest = useRef(edits);
+  latest.current = edits;
   const form = useMemo(() => ({ ...saved, ...edits }), [saved, edits]);
   return {
     form,
+    edits: latest,
     dirty: ORDER_FORM_KEYS.some((key) => form[key].trim() !== saved[key].trim()),
     change: (key: OrderFormKey, value: string) => setEdits((current) => ({ ...current, [key]: value })),
     setEdits,
@@ -95,8 +99,10 @@ function NewOrder({ previous }: { previous: Order | null }) {
   const navigate = useNavigate();
   const orders = useOrdersQuery().data ?? [];
   const start = useMemo(() => (previous ? newRoundForm(previous) : EMPTY_ORDER_FORM), [previous]);
-  const { form, change, setEdits } = useOrderForm(start);
+  const { form, edits, change, setEdits } = useOrderForm(start);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  // The fields a document filled in, as they were before it.
+  const [before, setBefore] = useState<Partial<OrderFormState>>({});
   const [linkedId, setLinkedId] = useState(previous?.id ?? "");
   const create = useCreateOrderMutation();
   const commit = useCommitOrderIntakePendingMutation();
@@ -137,11 +143,15 @@ function NewOrder({ previous }: { previous: Order | null }) {
       <OrderIntake
         onExtracted={(id, fields) => {
           setPendingId(id);
-          setEdits(withExtracted(form, fields));
+          const found = extractedEdits(fields);
+          setBefore(Object.fromEntries(Object.keys(found).map((key) => [key, edits.current[key as OrderFormKey]])));
+          // Reading takes a while: keep what was typed meanwhile.
+          setEdits((current) => ({ ...current, ...found }));
         }}
         onCancelled={() => {
           setPendingId(null);
-          setEdits({});
+          setEdits((current) => withoutExtracted(current, before));
+          setBefore({});
         }}
       />
       {choices.length ? (
@@ -191,7 +201,7 @@ function ExistingOrder({ order }: { order: Order }) {
   const mine = progress.data?.find((row) => row.orderId === order.id);
   const previous = orders.find((item) => item.id === order.previousOrderId);
   const later = orders.filter((item) => item.previousOrderId === order.id);
-  const state = ORDER_STATES[order.state ?? order.status];
+  const state = orderState(order.state ?? order.status);
   const notSet = copy({ en: "Not set", vi: "Chưa đặt" });
   const divided = hasPositions(order);
   const overview = divided ? OVERVIEW_SECTIONS.map((section) => ({ ...section, keys: section.keys.filter((key) => key !== "quantity") })) : OVERVIEW_SECTIONS;

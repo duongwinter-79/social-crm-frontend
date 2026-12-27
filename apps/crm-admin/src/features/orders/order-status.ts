@@ -12,6 +12,9 @@ export const ORDER_STATES: Record<OrderState, { label: Copy; tone: "neutral" | "
   closed: { label: { en: "Closed", vi: "Đã đóng" }, tone: "neutral" },
 };
 
+/** A state this version does not know yet is shown by its name. */
+export const orderState = (value: string) => ORDER_STATES[value as OrderState] ?? { label: { en: value, vi: value }, tone: "neutral" as const };
+
 export const orderCode = (order: Pick<Order, "orderNumber">) => `DH-${String(order.orderNumber).padStart(2, "0")}`;
 
 /** "31/12/2026 (còn 4 ngày)" while the order is open. The deadline day itself still counts. */

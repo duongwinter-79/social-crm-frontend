@@ -82,7 +82,7 @@ export function OrderPositionsPanel({ order, blocked, unsaved }: { order: Order;
           ? copy({ en: "Only a position nobody was ever nominated to can be deleted.", vi: "Bạn chỉ có thể xóa vị trí chưa từng có ứng viên được tiến cử." })
           : copy({ en: "Nobody new can be nominated to it. People already on it keep their step, and the other positions go on.", vi: "Vị trí này sẽ không nhận thêm người mới. Ứng viên đang theo vị trí vẫn giữ nguyên bước xử lý, và các vị trí khác vẫn tuyển bình thường." })}
         details={asking ? [{ label: copy({ en: "Position", vi: "Vị trí" }), value: asking.position.name }] : []}
-        warning={change.isError ? getRequestErrorMessage(change.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
+        error={change.isError ? getRequestErrorMessage(change.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
         confirmLabel={asking?.action === "remove" ? copy({ en: "Delete position", vi: "Xóa vị trí" }) : copy({ en: "Stop recruiting", vi: "Dừng tuyển" })}
         cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
         pendingLabel={copy({ en: "Saving…", vi: "Đang lưu…" })}

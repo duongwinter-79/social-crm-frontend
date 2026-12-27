@@ -13,6 +13,7 @@ import {
   type InterviewSituation,
 } from "@social-crm/api";
 import { useI18n } from "@/i18n";
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import {
   applicationStatusOptions,
@@ -159,7 +160,7 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
           <div className="flex flex-wrap items-center gap-2">
             <Button
               disabled={!dirty || missingInterviewDate || updateApplication.isPending}
-              onClick={() => updateApplication.mutate({ id: application.id, patch: { status: draft.status, interviewDate: draft.interviewDate || undefined } })}
+              onClick={() => updateApplication.mutate({ id: application.id, expectedRevision: application.revision, status: draft.status, interviewDate: draft.interviewDate || undefined })}
             >
               {updateApplication.isPending ? copy({ en: "Saving…", vi: "Đang lưu…" }) : copy({ en: "Save", vi: "Lưu" })}
             </Button>
@@ -194,9 +195,10 @@ function CurrentApplication({ application }: { application: ApplicationRecord })
         confirmLabel={copy({ en: "Delete record", vi: "Xóa bản ghi" })}
         pendingLabel={copy({ en: "Deleting…", vi: "Đang xóa…" })}
         cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
+        error={deleteApplication.isError ? getRequestErrorMessage(deleteApplication.error, { en: "It could not be deleted.", vi: "Không xóa được bản ghi." }) : undefined}
         isPending={deleteApplication.isPending}
         onCancel={() => setDialog(null)}
-        onConfirm={() => deleteApplication.mutate({ id: application.id, leadId: application.lead_id }, { onSettled: () => setDialog(null) })}
+        onConfirm={() => deleteApplication.mutate({ id: application.id, leadId: application.lead_id }, { onSuccess: () => setDialog(null) })}
       />
     </div>
   );
@@ -219,12 +221,13 @@ function SituationDialog(props: { application: ApplicationRecord; situation: Int
       cancelLabel={copy({ en: "Cancel", vi: "Hủy" })}
       confirmVariant="primary"
       confirmDisabled={!note.trim()}
+      error={record.isError ? getRequestErrorMessage(record.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={record.isPending}
       onCancel={props.onClose}
       onConfirm={() =>
         record.mutate(
           { id: props.application.id, requestId: crypto.randomUUID(), expectedRevision: props.application.revision, situation: props.situation, note: note.trim() },
-          { onSettled: props.onClose },
+          { onSuccess: props.onClose },
         )
       }
     >

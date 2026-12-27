@@ -4,7 +4,7 @@ import { useLeadOrderSuggestionsQuery, useOrdersQuery, usePermissions, useReserv
 import { useI18n } from "@/i18n";
 import { matchReason } from "../applications/match-reason";
 import { formatDay, vietnamToday } from "../milestones/milestones";
-import { ORDER_STATES } from "../orders/order-status";
+import { orderState } from "../orders/order-status";
 
 /** Orders this person is interested in, and the ones that fit best. Neither nominates anyone. */
 export function LeadOrdersPanel({ leadId }: { leadId: string }) {
@@ -39,7 +39,7 @@ export function LeadOrdersPanel({ leadId }: { leadId: string }) {
           return <li key={row.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span className="flex flex-wrap items-center gap-2">
               <Link to={`/orders/${row.order_id}`} className="font-semibold text-indigo-700 hover:underline">{row.order?.name}</Link>
-              {state && state !== "open" ? <Badge tone={ORDER_STATES[state].tone}>{copy(ORDER_STATES[state].label)}</Badge> : null}
+              {state && state !== "open" ? <Badge tone={orderState(state).tone}>{copy(orderState(state).label)}</Badge> : null}
             </span>
             {toggle(row.order_id)}
           </li>;

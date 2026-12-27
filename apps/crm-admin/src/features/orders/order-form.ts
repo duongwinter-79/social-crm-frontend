@@ -111,9 +111,14 @@ export function newRoundForm(previous: Order): OrderFormState {
 }
 
 /** Only what the document really states replaces what is in the form. */
-export function withExtracted(form: OrderFormState, fields: OrderDocExtractedFields): OrderFormState {
+export function extractedEdits(fields: OrderDocExtractedFields): Partial<OrderFormState> {
   const found = Object.entries(fields).filter(([key, value]) => key in ORDER_FIELDS && value !== undefined);
-  return { ...form, ...Object.fromEntries(found.map(([key, value]) => [key, toText(value)])) };
+  return Object.fromEntries(found.map(([key, value]) => [key, toText(value)]));
+}
+
+/** The edits with what the document filled in taken out again. `before` is how those fields were. */
+export function withoutExtracted(edits: Partial<OrderFormState>, before: Partial<OrderFormState>): Partial<OrderFormState> {
+  return Object.fromEntries(Object.entries({ ...edits, ...before }).filter(([, value]) => value !== undefined));
 }
 
 function toValue(key: OrderFormKey, typed: string): unknown {

@@ -42,6 +42,9 @@ export const slotOfPerson = (person: OrderPerson): SlotCase => ({
   positionPending: person.positionPending,
 });
 
+/** Also the later steps: a record from before slots existed may be there without one. */
+const TAKES_A_SLOT = ["interview_passed", "signing", "ready_to_depart"];
+
 /** Null before the interview is passed, and for an ended application without a slot. */
 export function slotLabel(item: SlotCase): { label: Copy; tone: "success" | "warning" | "danger" } | null {
   if (item.slot) {
@@ -49,7 +52,8 @@ export function slotLabel(item: SlotCase): { label: Copy; tone: "success" | "war
       ? { label: { en: "Has a slot", vi: "Đã phân suất" }, tone: "success" }
       : { label: { en: "Slot not released", vi: "Suất chưa nhả" }, tone: "danger" };
   }
-  if (item.status !== "interview_passed") return null;
+  if (!TAKES_A_SLOT.includes(item.status)) return null;
+  if (item.status !== "interview_passed") return { label: { en: "No slot yet", vi: "Chưa phân suất" }, tone: "warning" };
   if (item.positionPending) return { label: { en: "Passed, waiting for a position", vi: "Đạt, chờ xếp vị trí" }, tone: "warning" };
   return item.waitReason
     ? { label: { en: "On the waiting list", vi: "Trong danh sách chờ suất" }, tone: "warning" }
@@ -64,7 +68,8 @@ export function slotActions(item: SlotCase, may: { assign: boolean; release: boo
     const free = !isOpenApplication(item) || (item.status === "interview_passed" && !item.hasMilestone);
     return may.release && free ? ["release"] : [];
   }
-  if (item.status !== "interview_passed" || !may.assign) return [];
+  if (!TAKES_A_SLOT.includes(item.status) || !may.assign) return [];
+  if (item.status !== "interview_passed") return item.positionPending ? [] : ["assign"];
   const list = item.waitReason ? "wait_end" : "wait";
   return item.positionPending ? [list] : ["assign", list];
 }

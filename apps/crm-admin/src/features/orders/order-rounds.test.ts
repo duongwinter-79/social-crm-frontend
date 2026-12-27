@@ -1,6 +1,6 @@
 import type { Order, OrderPerson } from "@social-crm/api";
 import { describe, expect, it } from "vitest";
-import { EMPTY_ORDER_FORM, halfAgeRange, newRoundForm, ORDER_FORM_KEYS, orderPayload, orderToForm, OVERVIEW_SECTIONS, CRITERIA_SECTIONS, sameFactoryOrders, withExtracted } from "./order-form";
+import { EMPTY_ORDER_FORM, halfAgeRange, newRoundForm, ORDER_FORM_KEYS, orderPayload, orderToForm, OVERVIEW_SECTIONS, CRITERIA_SECTIONS, extractedEdits, sameFactoryOrders, withoutExtracted } from "./order-form";
 import { orderHistoryLines, orderHistoryTitle } from "./order-history";
 import { interviewRows } from "./order-people";
 import { deadlineText, orderCode } from "./order-status";
@@ -34,8 +34,15 @@ describe("order rounds", () => {
   });
 
   it("puts a changed Word file over the copied round", () => {
-    const form = withExtracted(newRoundForm(old), { quantity: 6, ageMin: 18, existingVnWorkers: true });
+    const form = { ...newRoundForm(old), ...extractedEdits({ quantity: 6, ageMin: 18, existingVnWorkers: true }) };
     expect([form.quantity, form.ageMin, form.ageMax, form.existingVnWorkers, form.region]).toEqual(["6", "18", "35", "true", "Đài Trung"]);
+  });
+
+  it("takes only the document out again, not what was typed beside it", () => {
+    // Typed before: the name and the number. Then the document filled in two fields, and the region was typed.
+    const before = { quantity: "3", ageMin: undefined };
+    const edits = { name: "Đơn A", quantity: "6", ageMin: "18", region: "Đài Bắc" };
+    expect(withoutExtracted(edits, before)).toEqual({ name: "Đơn A", quantity: "3", region: "Đài Bắc" });
   });
 
   it("finds the earlier orders of a factory, newest first", () => {

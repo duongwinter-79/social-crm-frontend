@@ -406,7 +406,7 @@ export function JourneyWorkbench(props: {
           {/* §4 Contract, visa, flight and costs */}
           <PhaseSection phase={byKey("training")} index={3} activeKey={activeKey} onSelect={setActiveOverride} copy={copy}>
             {lead ? (
-              <PlacementProgress leadId={leadId} />
+              <PlacementProgress leadId={leadId} paused={Boolean(lead.pausedAt)} />
             ) : (
               createFirstNote
             )}

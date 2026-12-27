@@ -9,19 +9,20 @@ export function FormVersions({ documentId }: { documentId: string }) {
   const { copy } = useI18n();
   const when = useWhen();
   const query = useDocumentVersionsQuery(documentId);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<"blocked" | "failed" | null>(null);
 
   const open = async (versionId: string) => {
     // Opened before the request, or the browser blocks it as a pop-up.
     const tab = window.open("", "_blank");
-    setFailed(false);
+    setProblem(tab ? null : "blocked");
+    if (!tab) return;
     try {
       const { url, isObjectUrl } = await apiClient.getDocumentVersionUrl(documentId, versionId);
-      if (tab) tab.location.href = url;
+      tab.location.href = url;
       if (isObjectUrl) window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
     } catch {
-      tab?.close();
-      setFailed(true);
+      tab.close();
+      setProblem("failed");
     }
   };
 
@@ -41,7 +42,13 @@ export function FormVersions({ documentId }: { documentId: string }) {
           </li>
         ))}
       </ul>
-      {failed ? <p className="text-sm text-rose-700">{copy({ en: "The file could not be opened.", vi: "Không mở được file." })}</p> : null}
+      {problem ? (
+        <p role="alert" className="text-sm text-rose-700">
+          {problem === "blocked"
+            ? copy({ en: "The browser blocked the new tab. Allow pop-ups for this site, then try again.", vi: "Trình duyệt đã chặn thẻ mới. Bạn hãy cho phép trang này mở cửa sổ bật lên rồi thử lại." })
+            : copy({ en: "The file could not be opened.", vi: "Không mở được file." })}
+        </p>
+      ) : null}
     </div>
   );
 }

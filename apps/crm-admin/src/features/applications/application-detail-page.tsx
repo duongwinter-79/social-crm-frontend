@@ -34,6 +34,7 @@ import type {
 } from "@social-crm/api";
 import { LeadPicker } from "@/components/lead-picker";
 import { DOSSIER_FIELD_ROWS } from "@/features/leads/dossier-fields.generated";
+import { phoneOwner } from "../conversations/format";
 import { ApplicationContextNav } from "./application-context-nav";
 
 /**
@@ -330,6 +331,12 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
   const [newLeadFullName, setNewLeadFullName] = useState(restoredSession?.newLeadFullName ?? "");
   const [newLeadDisplayName, setNewLeadDisplayName] = useState(restoredSession?.newLeadDisplayName ?? "");
   const [newLeadPhone, setNewLeadPhone] = useState(restoredSession?.newLeadPhone ?? "");
+  // The record that has this phone already, once the server refused because of it.
+  const [sharedPhone, setSharedPhone] = useState<{ phone: string; owner: NonNullable<ReturnType<typeof phoneOwner>> } | null>(null);
+  const [duplicatePhoneReason, setDuplicatePhoneReason] = useState("");
+  // A form left open since before an update has no list yet.
+  const phoneMatches = verifyResult?.phoneMatches ?? [];
+  const phoneTaken = sharedPhone?.phone === newLeadPhone.trim() ? sharedPhone.owner : null;
   const [newLeadAcquisitionSource, setNewLeadAcquisitionSource] = useState<LeadAcquisitionSource>(restoredSession?.newLeadAcquisitionSource ?? "zalo");
 
   const { canManageDocuments } = usePermissions();
@@ -483,6 +490,8 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
     setNewLeadFullName("");
     setNewLeadDisplayName("");
     setNewLeadPhone("");
+    setSharedPhone(null);
+    setDuplicatePhoneReason("");
     setNewLeadAcquisitionSource("zalo");
   }
 
@@ -674,6 +683,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
             phone: newLeadPhone.trim() || undefined,
             source: channelSource,
             leadSource: newLeadAcquisitionSource,
+            duplicatePhoneReason: phoneTaken ? duplicatePhoneReason.trim() : undefined,
           },
           dossierFields,
         },
@@ -690,6 +700,8 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
         },
         onError: (err: unknown) => {
           if (handleStaleSessionError(err)) return;
+          const owner = phoneOwner(err);
+          if (owner) return setSharedPhone({ phone: newLeadPhone.trim(), owner });
           setStageError(
             apiErrorMessage(err)
             ?? copy({ en: "Could not create the lead and link the form.", vi: "Không thể tạo ứng viên và gắn hồ sơ." }),
@@ -1216,17 +1228,19 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
               <Panel
                 title={<UiText id="appdetail.phone-match.title" />}
                 subtitle={
-                  verifyResult.phoneMatch
+                  phoneMatches.length
                     ? <UiText id="appdetail.phone-match.subtitle.found" />
                     : <UiText id="appdetail.phone-match.subtitle.none" />
                 }
               >
-                {verifyResult.phoneMatch ? (
-                  <LeadSuggestionRow
-                    lead={verifyResult.phoneMatch}
-                    onPick={() => handleConfirmWithExistingLead(verifyResult.phoneMatch!.id)}
-                    disabled={isCommitting}
-                  />
+                {phoneMatches.length ? (
+                  <ul className="space-y-2">
+                    {phoneMatches.map((lead) => (
+                      <li key={lead.id}>
+                        <LeadSuggestionRow lead={lead} onPick={() => handleConfirmWithExistingLead(lead.id)} disabled={isCommitting} />
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </Panel>
 
@@ -1275,7 +1289,27 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
                       ))}
                     </select>
                   </label>
-                  <Button onClick={handleConfirmCreateNew} disabled={isCommitting} className="w-full">
+                  {phoneTaken ? (
+                    <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-6 text-amber-900">
+                      <p>
+                        {copy({
+                          en: `This phone already belongs to ${phoneTaken.name ?? "another record"}${phoneTaken.archived ? ", which is archived" : ""}.`,
+                          vi: `Số điện thoại này đã có trong ${phoneTaken.archived ? "hồ sơ đã lưu trữ" : "hồ sơ"} của ${phoneTaken.name ?? "một người khác"}.`,
+                        })}
+                      </p>
+                      {phoneTaken.archived ? null : (
+                        <Button variant="secondary" size="sm" disabled={isCommitting} onClick={() => handleConfirmWithExistingLead(phoneTaken.id)}>
+                          {copy({ en: "It is the same person: use that record", vi: "Đây là cùng một người, dùng hồ sơ đó" })}
+                        </Button>
+                      )}
+                      <FieldInput
+                        label={copy({ en: "If it is somebody else, why they share the phone", vi: "Nếu là người khác, bạn hãy ghi lý do dùng chung số" })}
+                        value={duplicatePhoneReason}
+                        onChange={setDuplicatePhoneReason}
+                      />
+                    </div>
+                  ) : null}
+                  <Button onClick={handleConfirmCreateNew} disabled={isCommitting || Boolean(phoneTaken && !duplicatePhoneReason.trim())} className="w-full">
                     {isCommitting
                       ? copy({ en: "Creating…", vi: "Đang tạo…" })
                       : copy({ en: "Create lead & link form", vi: "Tạo ứng viên & gắn hồ sơ" })}

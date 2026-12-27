@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { PageErrorBoundary } from "@/components/page-error";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, Link } from "react-router-dom";
 import { ShellFrame, type ShellMenuControl } from "@social-crm/ui";
 import { apiClient, hasPermission, startSessionLifecycle, useHealthQuery, useSessionStore, type Permission, type UserRole } from "@social-crm/api";
@@ -475,7 +476,13 @@ function RouteFallback() {
 }
 
 function LazyRoute(props: { children: ReactNode }) {
-  return <Suspense fallback={<RouteFallback />}>{props.children}</Suspense>;
+  // Another address is another page: what was typed for one person must not stay when the next one opens.
+  const { pathname } = useLocation();
+  return (
+    <PageErrorBoundary key={pathname}>
+      <Suspense fallback={<RouteFallback />}>{props.children}</Suspense>
+    </PageErrorBoundary>
+  );
 }
 
 export function AppRouter() {

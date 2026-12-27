@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Input } from "@social-crm/ui";
 import { useCloseApplicationMutation, usePermissions, type ApplicationRecord, type ClosedAs } from "@social-crm/api";
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { useI18n } from "@/i18n";
 import { CLOSING_LABELS, closingsFor } from "../applications/application-logic";
@@ -47,13 +48,14 @@ export function CloseApplicationDialog({ application, onClose }: { application: 
       pendingLabel={copy({ en: "Closing…", vi: "Đang đóng…" })}
       cancelLabel={copy({ en: "Go back", vi: "Quay lại" })}
       confirmDisabled={!as || !reason.trim() || !checked}
+      error={close.isError ? getRequestErrorMessage(close.error, { en: "It could not be saved.", vi: "Không lưu được thay đổi." }) : undefined}
       isPending={close.isPending}
       onCancel={onClose}
       onConfirm={() =>
         as &&
         close.mutate(
           { id: application.id, requestId: crypto.randomUUID(), expectedRevision: application.revision, as, reason: reason.trim() },
-          { onSettled: onClose }
+          { onSuccess: onClose }
         )
       }
     >

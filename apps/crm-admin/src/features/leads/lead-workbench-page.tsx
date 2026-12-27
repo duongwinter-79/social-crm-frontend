@@ -430,14 +430,17 @@ export function LeadWorkbenchPage() {
         title={<UiText id="lead.workbench.application.title" />}
         subtitle={<UiText id="lead.workbench.application.subtitle" />}
       >
-        <ApplicationPhasePanel
-          leadId={leadId}
-          leadStatus={lead.status}
-          candidate={candidate ?? null}
-        />
+        {/* The server refuses all of this until the person is continued. */}
+        <fieldset disabled={Boolean(lead.pausedAt)} className="min-w-0">
+          <ApplicationPhasePanel
+            leadId={leadId}
+            leadStatus={lead.status}
+            candidate={candidate ?? null}
+          />
+        </fieldset>
       </Panel>
     ),
-    trainingFinance: <PlacementProgress leadId={leadId} />,
+    trainingFinance: <PlacementProgress leadId={leadId} paused={Boolean(lead.pausedAt)} />,
     reviews: <ReviewsPanel leadId={leadId} readOnly={lead.status === "departed" || Boolean(lead.archivedAt)} />,
     orderInterest: <LeadOrdersPanel leadId={leadId} />,
     consultingNotes: <LeadNotesPanel leadId={leadId} />,
