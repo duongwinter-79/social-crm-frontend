@@ -49,9 +49,9 @@ const ROLE_PERMISSIONS: Record<Role, ReadonlyArray<Permission>> = {
   recruiter: ["view_leads", "view_lead_pii", "edit_leads", "manage_documents", "manage_recruitment", "transition_lead_status"],
   // Document staff own the paperwork workflow (manage_documents + verify_documents)
   // but no longer hold edit_leads. Finance staff own money records only.
-  // Contract and visa belong to document staff, the flight and the departure to finance.
-  document_staff: ["view_leads", "manage_documents", "verify_documents", "record_contract_visa", "approve_departure_correction"],
-  finance_staff: ["view_leads", "view_finance", "manage_finance", "confirm_departure"],
+  // Both record contract, visa, flight and departure. Amounts stay with finance.
+  document_staff: ["view_leads", "manage_documents", "verify_documents", "record_contract_visa", "confirm_departure", "approve_departure_correction"],
+  finance_staff: ["view_leads", "view_finance", "manage_finance", "record_contract_visa", "confirm_departure"],
   user: ["view_leads"],
 };
 

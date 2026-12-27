@@ -2,6 +2,11 @@
 
 ## 2026-12-27
 
+### Document staff and finance staff share contract, visa and departure
+
+- Both can fill in "Hợp đồng và visa" and "Lịch bay", and confirm a departure. "Chi phí" stays with finance staff and admins.
+- The next step after the visa is shown as document staff's. Their dashboard also links to people without a flight and to departures to confirm.
+
 ### Exceptions to single criteria
 
 - Checking someone against an order now lists every criterion they miss, with what is asked for and what is on file. Nominating stays locked until each one has an approved exception.

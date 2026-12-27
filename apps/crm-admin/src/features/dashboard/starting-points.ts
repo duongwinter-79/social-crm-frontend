@@ -14,7 +14,7 @@ const VISAS: Point = { to: "/leads?status=visa_processing", title: { en: "Visa s
 
 const BY_ROLE: Record<string, Point[]> = {
   recruiter: [CHATS, FORMS, ORDERS, INTERVIEWS],
-  document_staff: [CONTRACTS, VISAS, ISSUES],
+  document_staff: [CONTRACTS, VISAS, NO_FLIGHT, DEPARTURES],
   finance_staff: [DEPARTURES, NO_FLIGHT],
   ops_manager: [ORDERS, INTERVIEWS, CARE],
   admin: [CHATS, FORMS, ISSUES, DEPARTURES]

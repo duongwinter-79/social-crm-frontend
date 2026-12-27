@@ -35,8 +35,7 @@ describe("who does the next step", () => {
   it("follows the visa", () => {
     expect(nextStepTeam("new")?.en).toBe("Recruitment");
     expect(nextStepTeam("contract_signed")?.en).toBe("Documents");
-    expect(nextStepTeam("visa_processing", { status: "ready_to_depart", visaStatus: "in_progress" })?.en).toBe("Documents");
-    expect(nextStepTeam("visa_processing", { status: "ready_to_depart", visaStatus: "received" })?.en).toBe("Finance");
+    expect(nextStepTeam("visa_processing", { status: "ready_to_depart" })?.en).toBe("Documents");
     expect(nextStepTeam("interview_passed", { status: "interview_passed", slots: [] })?.en).toBe("Admin (slots)");
     expect(nextStepTeam("interview_passed", { status: "interview_passed", slots: [], positionPending: true })?.en).toBe("Recruitment");
     expect(nextStepTeam("departed")).toBeNull();
