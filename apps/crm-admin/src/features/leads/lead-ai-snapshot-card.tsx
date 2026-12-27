@@ -1,3 +1,6 @@
+import { Link } from "react-router-dom";
+import { vietnamToday } from "../milestones/milestones";
+import { ageOn, parseDay } from "./person-data";
 import { useMemo, useState } from "react";
 import { Badge, Button, EmptyState, InfoStrip, Panel } from "@social-crm/ui";
 import type { AiSuggestion, BackgroundExtractionStatus, Lead, LeadQualificationSnapshot } from "@social-crm/api";
@@ -165,11 +168,9 @@ function composeSnapshotSentences(lead: Lead, suggestionsByField: Map<string, Ai
 
     const name = get("fullName", "name");
     const gender = get("gender");
-    let age = get("age");
-    if (!age) {
-        const birthYear = get("birthYear");
-        if (typeof birthYear === "number") age = new Date().getFullYear() - birthYear;
-    }
+    const birthYear = get("birthYear");
+    const birthDate = get("dateOfBirth");
+    const age = ageOn(vietnamToday(), typeof birthDate === "string" ? parseDay(birthDate) : null, typeof birthYear === "number" ? birthYear : null) ?? get("age");
 
     const phone = get("phone");
     const heightCm = get("heightCm", "height");
@@ -649,7 +650,7 @@ function FieldRow({
                 {suggestion?.reason ? (
                     <div className="break-words text-rose-600" title={suggestion.reason}>
                         {suggestion.reason.startsWith("merge_candidate:")
-                            ? copy({ en: "Merge required", vi: "Cần gộp ứng viên" })
+                            ? copy({ en: "Phone already in use", vi: "Trùng số điện thoại" })
                             : suggestion.reason}
                     </div>
                 ) : null}
@@ -847,12 +848,12 @@ export function LeadAiSnapshotCard(props: Props) {
 
             {phoneMergeConflictId ? (
                 <div className="mt-4 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">
-                    <Badge tone="danger">{copy({ en: "Merge required", vi: "Cần gộp ứng viên" })}</Badge>{" "}
+                    <Badge tone="danger">{copy({ en: "Phone already in use", vi: "Trùng số điện thoại" })}</Badge>{" "}
                     {copy({
                         en: "AI extracted a phone number that already belongs to another lead.",
                         vi: "AI trích xuất số điện thoại trùng với ứng viên khác."
                     })}{" "}
-                    <code className="rounded bg-rose-100 px-1.5 text-xs">{phoneMergeConflictId}</code>
+                    <Link to={`/leads/${phoneMergeConflictId}`} className="font-semibold underline">{copy({ en: "Open that record", vi: "Mở hồ sơ đang dùng số này" })}</Link>
                 </div>
             ) : null}
 

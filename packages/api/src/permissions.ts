@@ -23,6 +23,14 @@ export type Permission =
   | "manage_documents"
   | "verify_documents"
   | "manage_finance"
+  | "view_finance"
+  | "record_contract_visa"
+  | "confirm_departure"
+  | "approve_departure_correction"
+  | "assign_slot"
+  | "release_slot"
+  | "approve_exception"
+  | "manage_care"
   | "manage_recruitment"
   | "transition_lead_status"
   | "export_data"
@@ -35,14 +43,15 @@ const ROLE_PERMISSIONS: Record<Role, ReadonlyArray<Permission>> = {
   admin: ["admin_all"],
   // Partial admin — operational subset, no user/integration/system config and no
   // destructive lead actions. Mirrors backend ROLE_PERMISSIONS (ops_manager).
-  ops_manager: ["view_leads", "view_lead_pii", "export_data", "manage_orders", "manage_region_groups", "view_audit"],
+  ops_manager: ["view_leads", "view_lead_pii", "export_data", "manage_orders", "manage_region_groups", "view_audit", "manage_care"],
   // Recruiters call/qualify candidates (view_lead_pii), edit lead fields, and
   // run the document intake (manage_documents). Mirrors backend ROLE_PERMISSIONS.
   recruiter: ["view_leads", "view_lead_pii", "edit_leads", "manage_documents", "manage_recruitment", "transition_lead_status"],
   // Document staff own the paperwork workflow (manage_documents + verify_documents)
   // but no longer hold edit_leads. Finance staff own money records only.
-  document_staff: ["view_leads", "manage_documents", "verify_documents"],
-  finance_staff: ["view_leads", "manage_finance"],
+  // Both record contract, visa, flight and departure. Amounts stay with finance.
+  document_staff: ["view_leads", "manage_documents", "verify_documents", "record_contract_visa", "confirm_departure", "approve_departure_correction"],
+  finance_staff: ["view_leads", "view_finance", "manage_finance", "record_contract_visa", "confirm_departure"],
   user: ["view_leads"],
 };
 
@@ -76,8 +85,8 @@ export function hasRole(
 /**
  * React hook returning the current operator's permission flags.
  *
- * Use these to gate mutation UI. Reads are always allowed (everyone has
- * `view_leads`) so no flag exists for read access.
+ * Use these to gate mutation UI. Reads are allowed to everyone (`view_leads`),
+ * except costs: skip those queries without `canViewFinance`.
  *
  * Example:
  *   const { canEditLeads, isAdmin } = usePermissions();
@@ -94,6 +103,14 @@ export function usePermissions() {
     canManageDocuments: hasPermission(user, "manage_documents"),
     canVerifyDocuments: hasPermission(user, "verify_documents"),
     canManageFinance: hasPermission(user, "manage_finance"),
+    canViewFinance: hasPermission(user, "view_finance"),
+    canRecordContractVisa: hasPermission(user, "record_contract_visa"),
+    canConfirmDeparture: hasPermission(user, "confirm_departure"),
+    canApproveCorrection: hasPermission(user, "approve_departure_correction"),
+    canAssignSlot: hasPermission(user, "assign_slot"),
+    canReleaseSlot: hasPermission(user, "release_slot"),
+    canApproveException: hasPermission(user, "approve_exception"),
+    canManageCare: hasPermission(user, "manage_care"),
     canManageRecruitment: hasPermission(user, "manage_recruitment"),
     canTransitionLeadStatus: hasPermission(user, "transition_lead_status"),
     canExportData: hasPermission(user, "export_data"),

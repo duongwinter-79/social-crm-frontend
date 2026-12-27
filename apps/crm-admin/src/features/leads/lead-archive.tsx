@@ -27,6 +27,8 @@ export function LeadArchiveDialog(props: { lead: Lead; onClose: () => void }) {
   const { lead, onClose } = props;
   const titleId = useId();
   const restoring = Boolean(lead.archivedAt);
+  /** Restoring a duplicate undoes its merge. */
+  const restoreLabel = lead.archivedDuplicateOfId ? copy({ en: "Undo merge", vi: "Hoàn tác gộp" }) : copy({ en: "Restore lead", vi: "Khôi phục hồ sơ" });
   const archive = useArchiveLeadMutation();
   const unarchive = useUnarchiveLeadMutation();
   const [reason, setReason] = useState<LeadArchiveReason | "">("");
@@ -59,7 +61,7 @@ export function LeadArchiveDialog(props: { lead: Lead; onClose: () => void }) {
       >
         <div>
           <h2 id={titleId} className="text-lg font-bold text-slate-900">
-            {restoring ? copy({ en: "Restore lead", vi: "Khôi phục hồ sơ" }) : copy({ en: "Archive lead", vi: "Lưu trữ hồ sơ" })}
+            {restoring ? restoreLabel : copy({ en: "Archive lead", vi: "Lưu trữ hồ sơ" })}
           </h2>
           <p className="mt-0.5 text-sm font-semibold text-slate-700">{getLeadDisplayName(lead)}</p>
         </div>
@@ -106,7 +108,7 @@ export function LeadArchiveDialog(props: { lead: Lead; onClose: () => void }) {
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{copy({ en: "Cancel", vi: "Hủy" })}</Button>
           <Button type="submit" disabled={!ready || pending}>
-            {restoring ? copy({ en: "Restore lead", vi: "Khôi phục hồ sơ" }) : copy({ en: "Archive", vi: "Xác nhận lưu trữ" })}
+            {restoring ? restoreLabel : copy({ en: "Archive", vi: "Xác nhận lưu trữ" })}
           </Button>
         </div>
       </form>
@@ -142,7 +144,7 @@ export function LeadArchivedNotice(props: { lead: Lead; onRestore: () => void })
           <div className="text-[13px] text-amber-800">{[lead.archivedByUsername, when(lead.archivedAt)].filter(Boolean).join(" · ")}</div>
         </div>
         {isAdmin ? (
-          <Button variant="secondary" size="sm" onClick={props.onRestore}>{copy({ en: "Restore lead", vi: "Khôi phục hồ sơ" })}</Button>
+          <Button variant="secondary" size="sm" onClick={props.onRestore}>{lead.archivedDuplicateOfId ? copy({ en: "Undo merge", vi: "Hoàn tác gộp" }) : copy({ en: "Restore lead", vi: "Khôi phục hồ sơ" })}</Button>
         ) : (
           <span className="text-[13px]">{copy({ en: "Only an admin can restore it", vi: "Chỉ quản trị viên có thể khôi phục" })}</span>
         )}

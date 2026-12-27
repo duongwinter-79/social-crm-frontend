@@ -226,6 +226,14 @@ export function RequestNotificationsProvider(props: PropsWithChildren) {
     };
   }, [notify]);
 
+  // Each new notice comes to the front again, above a dialog opened meanwhile.
+  const stack = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!notices.length || !stack.current?.showPopover) return;
+    stack.current.hidePopover();
+    stack.current.showPopover();
+  }, [notices]);
+
   const value = useMemo<NotificationContextValue>(
     () => ({
       notify,
@@ -240,7 +248,7 @@ export function RequestNotificationsProvider(props: PropsWithChildren) {
   return (
     <NotificationContext.Provider value={value}>
       {props.children}
-      <div className="request-notice-stack" aria-live="polite" aria-atomic="true">
+      <div ref={stack} popover="manual" className="request-notice-stack" aria-live="polite" aria-atomic="true">
         {notices.map((notice) => (
           <div key={notice.id} className={`request-notice request-notice--${notice.tone}`} role="status">
             <div className="request-notice__title">{notice.title ?? bi(TONE_DEFAULT_TITLES[notice.tone])}</div>

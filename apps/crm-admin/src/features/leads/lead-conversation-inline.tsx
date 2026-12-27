@@ -79,8 +79,8 @@ export function LeadConversationInline(props: { thread: ThreadLike | undefined }
             <EmptyState
                 title={copy({ en: "No thread on this lead", vi: "Ứng viên này chưa có hội thoại" })}
                 description={copy({
-                    en: "An inbound Zalo message will create a thread automatically.",
-                    vi: "Tin nhắn Zalo đến đầu tiên sẽ tự động tạo thread."
+                    en: "When this person writes on Zalo or Facebook, link that conversation to this record in Conversations.",
+                    vi: "Khi người này nhắn tin qua Zalo hoặc Facebook, bạn hãy vào Hội thoại và gắn hội thoại đó với hồ sơ này."
                 })}
             />
         );

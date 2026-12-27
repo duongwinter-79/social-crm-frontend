@@ -1,4 +1,4 @@
-import type { ApplicationRecord, CandidateRef, FormStandardRegisterRow } from "@social-crm/api";
+import type { ApplicationRecord, CandidateRef, ClosedAs, Order } from "@social-crm/api";
 
 /**
  * Application state-machine + draft helpers.
@@ -27,20 +27,45 @@ export type ApplicationStatusValue = Exclude<(typeof APPLICATION_STATUSES)[numbe
 export type ApplicationDraft = {
   status: string;
   interviewDate: string;
-  rejectReason: string;
 };
 
-export const APPLICATION_STATUS_TRANSITIONS: Record<ApplicationStatusValue, ApplicationStatusValue[]> = {
-  matching: ["referred", "rejected", "withdrawn"],
-  referred: ["interview_scheduled", "rejected", "withdrawn"],
-  interview_scheduled: ["interview_passed", "interview_failed", "rejected", "withdrawn"],
-  interview_passed: ["signing", "rejected", "withdrawn"],
-  signing: ["ready_to_depart", "rejected", "withdrawn"],
-  interview_failed: [],
-  ready_to_depart: [],
-  rejected: [],
-  withdrawn: [],
+/** Steps forward only. An application ends through the close dialog. */
+export const APPLICATION_STATUS_TRANSITIONS: Partial<Record<ApplicationStatusValue, ApplicationStatusValue[]>> = {
+  matching: ["referred"],
+  referred: ["interview_scheduled"],
+  interview_scheduled: ["interview_passed"],
+  interview_passed: ["signing"],
+  signing: ["ready_to_depart"],
 };
+
+const CLOSED = ["interview_failed", "rejected", "withdrawn"];
+export const isOpenApplication = (application: Pick<ApplicationRecord, "status">) => !CLOSED.includes(application.status);
+
+export const CLOSING_LABELS: Record<ClosedAs, { en: string; vi: string }> = {
+  failed: { en: "Failed the interview", vi: "Không đạt phỏng vấn" },
+  rejected: { en: "Turned down", vi: "Bị từ chối" },
+  withdrawn: { en: "The candidate withdrew", vi: "Ứng viên rút ứng tuyển" },
+  cancelled: { en: "Application cancelled", vi: "Hủy lần ứng tuyển" },
+  transferred: { en: "Moving to another order", vi: "Chuyển sang đơn khác" },
+};
+
+/** The ways this one can end. Mirrors the server: cancelling and moving are for admins. */
+export function closingsFor(status: string, isAdmin: boolean): ClosedAs[] {
+  const kinds: ClosedAs[] = status === "interview_scheduled" ? ["failed", "rejected", "withdrawn"] : ["rejected", "withdrawn"];
+  return isAdmin ? [...kinds, "cancelled", "transferred"] : kinds;
+}
+
+/** The criteria changed after this person was checked. Mirrors the server: later than the interview it no longer counts. */
+export function needsRecheck(application: Pick<ApplicationRecord, "status" | "positionPending" | "criteriaVersion" | "position" | "order">) {
+  const current = (application.position ?? application.order)?.criteriaVersion;
+  return ["matching", "referred", "interview_scheduled"].includes(application.status) && !application.positionPending && current != null && application.criteriaVersion !== current;
+}
+
+/** A full order takes people for the reserve list, an order that recruits takes both. */
+export const takesReserves = (order: Pick<Order, "state">) => order.state === "open" || order.state === "full";
+
+/** Only for orders from the order list or the order itself: `state` is missing on an order inside another record. */
+export const isRecruiting = (order: Pick<Order, "state">) => order.state === "open";
 
 export function isApplicationStatus(value: string): value is ApplicationStatusValue {
   return value !== "" && APPLICATION_STATUSES.includes(value as (typeof APPLICATION_STATUSES)[number]);
@@ -50,13 +75,13 @@ export function applicationStatusOptions(currentStatus: string) {
   const options = new Set<string>();
   if (currentStatus) options.add(currentStatus);
   if (isApplicationStatus(currentStatus)) {
-    APPLICATION_STATUS_TRANSITIONS[currentStatus].forEach((status) => options.add(status));
+    APPLICATION_STATUS_TRANSITIONS[currentStatus]?.forEach((status) => options.add(status));
   }
   return Array.from(options);
 }
 
 export function hasApplicationNextStatus(currentStatus: string) {
-  return isApplicationStatus(currentStatus) && APPLICATION_STATUS_TRANSITIONS[currentStatus].length > 0;
+  return isApplicationStatus(currentStatus) && Boolean(APPLICATION_STATUS_TRANSITIONS[currentStatus]?.length);
 }
 
 export function toneForApplicationStatus(status: string) {
@@ -68,10 +93,6 @@ export function toneForApplicationStatus(status: string) {
 
 export function requiresInterviewDate(status: string) {
   return status === "interview_scheduled";
-}
-
-export function requiresRejectReason(status: string) {
-  return ["interview_failed", "rejected", "withdrawn"].includes(status);
 }
 
 // Mirrors the backend application creation gate: any non-terminal lead status
@@ -98,10 +119,6 @@ export function readCandidateLeadId(candidate?: CandidateRef | null) {
   return candidate?.lead_id ?? candidate?.lead?.id ?? "";
 }
 
-export function hasVerifiedForm(row?: FormStandardRegisterRow | null) {
-  return Boolean(row?.hasFile && row.documentStatus === "verified");
-}
-
 export function toDateInputValue(value?: string | null) {
   if (!value) return "";
   return value.slice(0, 10);
@@ -111,7 +128,6 @@ export function applicationToDraft(application: ApplicationRecord): ApplicationD
   return {
     status: application.status,
     interviewDate: toDateInputValue(application.interviewDate),
-    rejectReason: application.rejectReason ?? "",
   };
 }
 
@@ -119,7 +135,6 @@ export function isDraftDirty(application: ApplicationRecord, draft: ApplicationD
   const saved = applicationToDraft(application);
   return (
     draft.status !== saved.status ||
-    draft.interviewDate !== saved.interviewDate ||
-    draft.rejectReason.trim() !== saved.rejectReason.trim()
+    draft.interviewDate !== saved.interviewDate
   );
 }

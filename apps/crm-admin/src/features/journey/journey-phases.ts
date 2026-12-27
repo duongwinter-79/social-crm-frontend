@@ -1,11 +1,12 @@
 import type { PipelineRow } from "@social-crm/api";
+import { formatDay } from "../milestones/milestones";
 
 /**
  * Journey phase model.
  *
  * The backend `/pipeline` endpoint already aggregates every downstream signal
  * per lead (stage, candidate linkage, application status, document blockers,
- * training-finance milestones). This module collapses that flat row into the
+ * contract, visa and flight). Costs are never part of it. This module collapses that flat row into the
  * five-phase timeline the Journey UI renders — one horizontal track per
  * candidate. Keeping the derivation pure (PipelineRow → JourneyPhase[]) makes
  * the visual layer dumb and the rules unit-testable in isolation.
@@ -150,114 +151,49 @@ function applicationPhase(row: PipelineRow, dossierDone: boolean): JourneyPhase 
   };
 }
 
-// VND renders as whole numbers; TWD/USD carry 2 decimals — mirrors the
-// training-finance form so the rail summary and the editor agree.
-function formatAmount(value: number, currency: string): string {
-  const decimals = currency === "VND" ? 0 : 2;
-  return value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-}
+function visaPhase(row: PipelineRow, applicationDone: boolean): JourneyPhase {
+  const base = { key: "training" as const, labelEn: PHASE_LABELS.training.en, labelVi: PHASE_LABELS.training.vi };
+  const { contractDate, visaDate } = row.milestones ?? {};
 
-// Friendly deposit-status labels for the rail (journey-phases is i18n-free, so
-// each language is built inline). Mirrors the training-finance form labels.
-const DEPOSIT_LABELS_EN: Record<string, string> = {
-  none: "No deposit",
-  partial: "Partial deposit",
-  full: "Paid in full",
-  refunded: "Refunded",
-};
-const DEPOSIT_LABELS_VI: Record<string, string> = {
-  none: "Chưa đặt cọc",
-  partial: "Đặt cọc một phần",
-  full: "Đã đặt cọc đủ",
-  refunded: "Đã hoàn cọc",
-};
-
-// Deposit summary line for the rail, e.g. "Partial deposit · 10,000,000 /
-// 25,000,000 VND". Shows paid/due when both are known, paid alone otherwise, and
-// falls back to a default label when no amount is recorded.
-function depositDetail(tf: PipelineRow["trainingFinance"], labels: Record<string, string>, fallback: string): string {
-  const status = tf?.depositStatus ?? undefined;
-  const label = (status && labels[status]) || fallback;
-  if (tf?.amountPaid == null) return label;
-  const currency = tf.currency ?? "VND";
-  const paid = formatAmount(tf.amountPaid, currency);
-  if (tf.amountDue != null) {
-    return `${label} · ${paid} / ${formatAmount(tf.amountDue, currency)} ${currency}`;
+  if (visaDate) {
+    return { ...base, state: "complete", progress: 1, detailEn: `Visa ${formatDay(visaDate)}`, detailVi: `Visa ngày ${formatDay(visaDate)}` };
   }
-  return `${label} · ${paid} ${currency}`;
-}
-
-function trainingPhase(row: PipelineRow, applicationDone: boolean): JourneyPhase {
-  const tf = row.trainingFinance;
-  const base = {
-    key: "training" as const,
-    labelEn: "Training & Finance",
-    labelVi: "Đào tạo & tài chính",
-  };
-
-  const hasDeposit = Boolean(tf?.depositStatus || tf?.amountPaid);
-  const hasVisa = Boolean(tf?.visaDate);
-  const steps = [hasDeposit, hasVisa].filter(Boolean).length;
-
-  if (steps === 0) {
-    return {
-      ...base,
-      state: applicationDone ? "active" : "pending",
-      progress: 0,
-      detailEn: applicationDone ? "Not started" : DASH,
-      detailVi: applicationDone ? "Chưa bắt đầu" : DASH,
-    };
+  if (contractDate) {
+    return { ...base, state: "active", progress: 0.5, detailEn: "Contract signed, visa pending", detailVi: "Đã ký hợp đồng, chờ visa" };
   }
-
-  const detailEn = hasVisa
-    ? `Visa · ${tf?.visaDate}`
-    : depositDetail(tf, DEPOSIT_LABELS_EN, "Deposit tracked");
-  const detailVi = hasVisa
-    ? `Visa · ${tf?.visaDate}`
-    : depositDetail(tf, DEPOSIT_LABELS_VI, "Đã theo dõi cọc");
-
   return {
     ...base,
-    state: hasVisa ? "complete" : "active",
-    progress: steps / 2,
-    detailEn,
-    detailVi,
+    state: applicationDone ? "active" : "pending",
+    progress: 0,
+    detailEn: applicationDone ? "Not started" : DASH,
+    detailVi: applicationDone ? "Chưa bắt đầu" : DASH,
   };
 }
 
+/** Complete only once the departure is confirmed. A planned flight, even a past one, is not enough. */
 function departurePhase(row: PipelineRow): JourneyPhase {
-  const tf = row.trainingFinance;
-  const base = {
-    key: "departure" as const,
-    labelEn: "Departure",
-    labelVi: "Xuất cảnh",
-  };
+  const base = { key: "departure" as const, labelEn: PHASE_LABELS.departure.en, labelVi: PHASE_LABELS.departure.vi };
+  const { visaDate, flightDate, departedOn } = row.milestones ?? {};
 
-  if (tf?.departureDate || row.currentStage === "departed") {
+  if (departedOn || row.currentStage === "departed") {
     return {
       ...base,
       state: "complete",
       progress: 1,
-      detailEn: tf?.departureDate ? `Departed ${tf.departureDate}` : "Departed",
-      detailVi: tf?.departureDate ? `Xuất cảnh ${tf.departureDate}` : "Đã xuất cảnh",
+      detailEn: departedOn ? `Departed ${formatDay(departedOn)}` : "Departed",
+      detailVi: departedOn ? `Xuất cảnh ngày ${formatDay(departedOn)}` : "Đã xuất cảnh",
     };
   }
-  if (tf?.visaDate) {
+  if (visaDate) {
     return {
       ...base,
       state: "active",
       progress: 0.5,
-      detailEn: "Awaiting departure",
-      detailVi: "Chờ xuất cảnh",
+      detailEn: flightDate ? `Flight planned for ${formatDay(flightDate)}` : "Awaiting a flight",
+      detailVi: flightDate ? `Dự kiến bay ngày ${formatDay(flightDate)}` : "Chờ lịch bay",
     };
   }
-  return {
-    ...base,
-    state: "pending",
-    progress: 0,
-    detailEn: DASH,
-    detailVi: DASH,
-  };
+  return { ...base, state: "pending", progress: 0, detailEn: DASH, detailVi: DASH };
 }
 
 /**
@@ -269,7 +205,7 @@ export function derivePhases(row: PipelineRow): JourneyPhase[] {
   const intake = intakePhase(row);
   const dossier = dossierPhase(row, intake.state === "complete");
   const application = applicationPhase(row, dossier.state === "complete");
-  const training = trainingPhase(row, application.state === "complete");
+  const training = visaPhase(row, application.state === "complete");
   const departure = departurePhase(row);
 
   const phases = [intake, dossier, application, training, departure];
@@ -298,6 +234,6 @@ export const PHASE_LABELS: Record<PhaseKey, { en: string; vi: string }> = {
   intake: { en: "Form", vi: "Form" },
   dossier: { en: "Dossier", vi: "Hồ sơ" },
   application: { en: "Application", vi: "Ứng tuyển" },
-  training: { en: "Training & Finance", vi: "Đào tạo & tài chính" },
+  training: { en: "Contract & visa", vi: "Hợp đồng & visa" },
   departure: { en: "Departure", vi: "Xuất cảnh" },
 };

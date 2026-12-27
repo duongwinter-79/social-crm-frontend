@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Badge, EmptyState, Panel, SectionHeader } from "@social-crm/ui";
+import { Badge, EmptyState, Panel } from "@social-crm/ui";
 import { useDashboardStatsQuery, usePipelineQuery } from "@social-crm/api";
 import type { PipelineRow } from "@social-crm/api";
 import { useI18n } from "@/i18n";
 import { StageTag, stageTone } from "@/components/lead-visuals";
 import { UiText } from "@/ui-text/ui-text";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { DashboardIntakeSection, StartingPoints } from "./dashboard-intake";
 import "./dashboard-page.css";
 
 const ACTIVE_APPLICATION_STATUSES = ["matching", "referred", "interview_scheduled", "interview_passed", "signing"];
@@ -47,43 +48,9 @@ function maxCount(bucket: Record<string, number>) {
   return Math.max(1, ...Object.values(bucket));
 }
 
-function rowHasDocumentWork(row: PipelineRow) {
-  return row.documents.missingRequired.length > 0 || row.documents.expired.length > 0;
-}
-
-function rowHasFinanceWork(row: PipelineRow) {
-  const action = row.nextAction.toLowerCase();
-  return Boolean(
-    action.includes("training") ||
-    action.includes("finance") ||
-    action.includes("visa") ||
-    action.includes("departure") ||
-    (row.trainingFinance && (!row.trainingFinance.visaDate || !row.trainingFinance.departureDate))
-  );
-}
-
-function rowHasRecruitmentWork(row: PipelineRow) {
-  const status = normalizeStatus(row.applicationStatus);
-  return !row.candidateId || !row.applicationStatus || ["matching", "referred", "interview_scheduled", "interview_passed", "signing"].includes(status);
-}
-
 function linkForRow(row: PipelineRow) {
   // Every operational next-step now lives in the lead workbench.
   return `/leads/${row.leadId}`;
-}
-
-function translateNextAction(action: string, copy: (value: { en: string; vi: string }) => string) {
-  const actions: Record<string, { en: string; vi: string }> = {
-    "Promote lead to candidate": { en: "Promote lead to candidate", vi: "Tạo hồ sơ ứng viên" },
-    "Create application": { en: "Create application", vi: "Tạo ứng tuyển" },
-    "Complete required documents": { en: "Complete required documents", vi: "Hoàn tất hồ sơ bắt buộc" },
-    "Create training-finance record": { en: "Create training-finance record", vi: "Tạo bản ghi đào tạo/tài chính" },
-    "Advance visa readiness": { en: "Advance visa readiness", vi: "Cập nhật trạng thái sẵn sàng visa" },
-    "Schedule departure": { en: "Schedule departure", vi: "Lên lịch xuất cảnh" },
-    "Monitor departure completion": { en: "Monitor departure completion", vi: "Theo dõi xuất cảnh" },
-    "Continue qualification": { en: "Continue qualification", vi: "Tiếp tục đánh giá" },
-  };
-  return actions[action] ? copy(actions[action]) : action;
 }
 
 function translateBlocker(
@@ -111,7 +78,7 @@ function translateBlocker(
 }
 
 export function DashboardPage() {
-  const { copy, formatLeadStatus, formatApplicationStatus, formatDocumentStatus, formatDocumentType, formatPipelineStage, formatChannel } = useI18n();
+  const { copy, formatLeadStatus, formatApplicationStatus, formatDocumentStatus, formatDocumentType, formatPipelineStage, formatPipelineNextAction, formatChannel } = useI18n();
   const stats = useDashboardStatsQuery();
   const pipeline = usePipelineQuery({ offset: 0, limit: 12 });
 
@@ -166,27 +133,9 @@ export function DashboardPage() {
     {
       label: copy({ en: "Departure pending", vi: "Chờ xuất cảnh" }),
       value: departurePending,
-      caption: copy({ en: "Visa in flight without departure", vi: "Đã đóng visa, chưa có ngày xuất cảnh" }),
+      caption: copy({ en: "Visa received, no flight yet", vi: "Đã có visa, chưa có lịch bay" }),
       href: "/leads?status=visa_processing",
       tone: "violet",
-    },
-  ];
-
-  const roleQueues = [
-    {
-      label: copy({ en: "Recruitment", vi: "Tuyển dụng" }),
-      value: pipelineRows.filter(rowHasRecruitmentWork).length,
-      caption: copy({ en: "Candidate, order, or interview action", vi: "Ứng viên, đơn hàng hoặc phỏng vấn" }),
-    },
-    {
-      label: copy({ en: "Documents", vi: "Hồ sơ" }),
-      value: pipelineRows.filter(rowHasDocumentWork).length,
-      caption: copy({ en: "Missing or expired paperwork", vi: "Thiếu hoặc hết hạn giấy tờ" }),
-    },
-    {
-      label: copy({ en: "Training & finance", vi: "Đào tạo & tài chính" }),
-      value: pipelineRows.filter(rowHasFinanceWork).length,
-      caption: copy({ en: "Training, visa, or departure milestone", vi: "Đào tạo, visa hoặc xuất cảnh" }),
     },
   ];
 
@@ -201,7 +150,7 @@ export function DashboardPage() {
 
   const actionRows = useMemo(() => {
     return [...pipelineRows]
-      .filter((row) => row.blockers.length > 0 || row.nextAction !== "Monitor departure completion")
+      .filter((row) => row.blockers.length > 0 || row.nextAction !== "Departure confirmed")
       .sort((a, b) => {
         const bScore = b.blockers.length * 10 + (b.nextAction ? 1 : 0);
         const aScore = a.blockers.length * 10 + (a.nextAction ? 1 : 0);
@@ -212,9 +161,9 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page">
-      <SectionHeader
-        title={<UiText id="dashboard.work-queue.title" />}
-      />
+      <DashboardIntakeSection />
+
+      <h2 className="dashboard-heading">{copy({ en: "To work on, in the whole system", vi: "Việc cần xử lý trên toàn hệ thống" })}</h2>
 
       <div className="dashboard-attention-grid">
         {workflowCards.map((card) => (
@@ -238,24 +187,7 @@ export function DashboardPage() {
       </section>
 
       <div className="dashboard-grid">
-        <Panel
-          className="dashboard-module"
-          title={<UiText id="dashboard.role-queues.title" />}
-          subtitle={copy({ en: "Based on the visible pipeline rows and their blockers.", vi: "Dựa trên các hồ sơ pipeline đang hiển thị và điểm nghẽn của chúng." })}
-        >
-          <div className="dashboard-role-list">
-            {roleQueues.map((queue) => (
-              <div key={queue.label} className="dashboard-role-item">
-                <div>
-                  <div className="dashboard-role-label">{queue.label}</div>
-                  <div className="dashboard-role-caption">{queue.caption}</div>
-                </div>
-                <strong>{queue.value}</strong>
-              </div>
-            ))}
-          </div>
-        </Panel>
-
+        <StartingPoints />
         <Panel
           className="dashboard-module"
           title={<UiText id="dashboard.application-health.title" />}
@@ -370,7 +302,7 @@ export function DashboardPage() {
                     </td>
                     <td>
                       <Link className="dashboard-row-action" to={linkForRow(row)}>
-                        {row.nextAction ? translateNextAction(row.nextAction, copy) : copy({ en: "Open workspace", vi: "Mở màn hình xử lý" })}
+                        {row.nextAction ? formatPipelineNextAction(row.nextAction) : copy({ en: "Open workspace", vi: "Mở màn hình xử lý" })}
                       </Link>
                     </td>
                   </tr>

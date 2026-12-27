@@ -64,7 +64,7 @@ Target these instead of Tailwind class names, which change between releases.
 
 | Hook | Values |
 |---|---|
-| `body[data-crm-page]` | `login`, `dashboard`, `leads`, `lead-workbench`, `candidate-dossier`, `conversations`, `orders`, `order-detail`, `training-finance-detail`, `import`, `extract`, `admin`, `ui-text-overrides`, `ui-templates`, `region-groups`, `audit`, `other` |
+| `body[data-crm-page]` | `login`, `dashboard`, `leads`, `lead-workbench`, `candidate-dossier`, `conversations`, `orders`, `order-detail`, `import`, `extract`, `admin`, `ui-text-overrides`, `ui-templates`, `region-groups`, `audit`, `other` |
 | `body[data-crm-template]` | slug of the active template name, or `default` |
 | `body[data-crm-safe-mode]` | present while safe mode is on |
 | `[data-crm-shell]` | `frame`, `sidebar`, `brand`, `nav`, `header`, `content`, `mobile-bar` (the bottom navigation on phones) |

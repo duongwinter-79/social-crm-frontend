@@ -23,8 +23,11 @@ function isPlaceholderName(name: string) {
   return /^(Zalo|Facebook):\d+$/.test(name);
 }
 
+/** Nobody has said yet who this is. */
+export const NOT_LINKED: Text = { en: "Not linked to a record", vi: "Chưa liên kết hồ sơ" };
+
 export function threadTitle(thread: ThreadSummary, copy: Copy) {
-  const display = thread.lead?.displayName;
+  const display = thread.lead ? thread.lead.displayName : thread.displayName;
   if (display && !isPlaceholderName(display)) return display;
   return thread.lead?.fullName || display || copy({ en: `${channelOf(thread).label} contact`, vi: `Người dùng ${channelOf(thread).label}` });
 }
@@ -34,11 +37,24 @@ export function threadSubtitle(thread: ThreadSummary, copy: Copy) {
   const fullName = thread.lead?.fullName;
   return [
     channelOf(thread).name,
-    thread.lead?.phone || copy({ en: "No phone number yet", vi: "Chưa có số điện thoại" }),
+    !thread.lead ? copy(NOT_LINKED) : thread.lead.phone || copy({ en: "No phone number yet", vi: "Chưa có số điện thoại" }),
     fullName && fullName !== title ? fullName : null
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** One conversation next to the person's others. The name tells two on one channel apart. */
+export function threadLabel(thread: { id: string; channel: string; displayName?: string | null }, all: Array<{ channel: string }>) {
+  const { name } = channelOf(thread);
+  if (all.filter((other) => other.channel === thread.channel).length < 2) return name;
+  return `${name} · ${thread.displayName || thread.id.slice(0, 4)}`;
+}
+
+/** The person who already has the phone, when that is why the server refused. */
+export function phoneOwner(error: unknown): { id: string; name: string | null; archived: boolean } | null {
+  const reason = (error as { response?: { data?: { message?: { code?: string; lead?: { id: string; name: string | null; archived: boolean } } } } })?.response?.data?.message;
+  return reason?.code === "phone_in_use" ? reason.lead ?? null : null;
 }
 
 export function initials(name: string) {

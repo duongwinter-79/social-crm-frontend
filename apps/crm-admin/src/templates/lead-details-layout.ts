@@ -63,8 +63,28 @@ export const LEAD_DETAILS_BLOCKS = {
   },
   trainingFinance: {
     tab: "application",
-    label: { en: "Training & finance", vi: "Đào tạo & tài chính" },
-    description: { en: "Deposit, payments, visa and departure dates.", vi: "Đặt cọc, thanh toán, ngày visa và xuất cảnh." }
+    label: { en: "Contract, visa, flight & costs", vi: "Hợp đồng, visa, lịch bay & chi phí" },
+    description: { en: "Contract and visa dates, the flight, the departure, and costs for those who may see them.", vi: "Ngày hợp đồng và visa, lịch bay, xác nhận xuất cảnh, và chi phí cho người được xem." }
+  },
+  reviews: {
+    tab: "application",
+    label: { en: "Issues", vi: "Vướng mắc" },
+    description: { en: "Order, documents and cost: not checked, ok, or an issue to solve.", vi: "Đơn hàng, giấy tờ và chi phí: chưa kiểm tra, đạt, hoặc có vướng mắc cần xử lý." }
+  },
+  orderInterest: {
+    tab: "application",
+    label: { en: "Orders of interest", vi: "Đơn quan tâm và đơn gợi ý" },
+    description: { en: "Orders saved for this person and the ones that fit best.", vi: "Các đơn đã lưu cho ứng viên và các đơn phù hợp nhất." }
+  },
+  consultingNotes: {
+    tab: "history",
+    label: { en: "Consulting notes", vi: "Ghi chú tư vấn" },
+    description: { en: "What staff wrote about talking with this person.", vi: "Nội dung nhân viên ghi lại khi tư vấn cho ứng viên." }
+  },
+  workHistory: {
+    tab: "history",
+    label: { en: "History", vi: "Lịch sử xử lý" },
+    description: { en: "Every action on this person, by whom and when.", vi: "Mọi thao tác trên hồ sơ, người thực hiện và thời gian." }
   },
   summary: {
     tab: "history",

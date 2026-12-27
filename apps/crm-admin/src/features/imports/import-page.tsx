@@ -37,9 +37,6 @@ function dedupTone(d: ImportRowDedupStatus) {
 }
 
 function importRowStatusLabel(row: ImportBatchRow, copy: (value: { en: string; vi: string }) => string) {
-  if (row.dedupStatus === "new" && row.mappedFields._importAction === "enrich_existing_lead") {
-    return copy({ en: "Update existing", vi: "Cập nhật ứng viên" });
-  }
   if (row.dedupStatus === "new") return copy({ en: "New", vi: "Tạo mới" });
   if (row.dedupStatus === "duplicate") return copy({ en: "Duplicate", vi: "Trùng" });
   return copy({ en: "Error", vi: "Lỗi" });
@@ -442,11 +439,9 @@ export function ImportPage() {
                           <td className="py-3 pr-3 font-medium text-slate-800">
                             {row.mappedFields.fullName || "—"}
                           </td>
-                          <td className="py-3 pr-3 text-slate-700">{row.mappedFields.phone || "—"}</td>
+                          <td className="py-3 pr-3 text-slate-700">{row.mappedFields.phone || row.mappedFields.unusablePhone || "—"}</td>
                           <td className="py-3 pr-3 text-slate-700">
-                            {row.mappedFields.source
-                              ? formatChannel(row.mappedFields.source)
-                              : row.mappedFields.rawSourceLabel || "—"}
+                            {row.mappedFields.rawSourceLabel || (row.mappedFields.leadSource ? formatChannel(row.mappedFields.leadSource) : "—")}
                           </td>
                           <td className="py-3 pr-3 text-slate-700">
                             {row.mappedFields.gender ? formatEnum(row.mappedFields.gender) : "—"}

@@ -297,11 +297,14 @@ export interface HealthStatus {
 
 export interface Thread {
   id: string;
-  lead_id: string;
+  /** Null until staff say who it is ("Chưa liên kết hồ sơ"). */
+  lead_id: string | null;
   channel: string;
   status: string;
   analyzeStatus: string;
   externalId?: string | null;
+  /** The person's name on the platform. */
+  displayName?: string | null;
   lastMessageAt?: string | null;
   lastAiExtractedAt?: string | null;
   metadata?: Record<string, unknown> | null;
@@ -330,6 +333,31 @@ export interface MessageRecord {
 
 export type LeadArchiveReason = "mistake" | "inactive" | "duplicate";
 
+/** One of two records that may be the same person. */
+export interface DuplicateLead {
+  id: string;
+  fullName: string | null;
+  phone: string | null;
+  dateOfBirth: string | null;
+  leadSource: string | null;
+  status: string;
+  createdAt: string;
+  duplicatePhoneReason: string | null;
+  /** What it holds besides a name, a phone and a source. */
+  holds: Array<"form" | "conversation" | "application" | "document" | "money" | "care" | "work" | "merged">;
+}
+
+export interface LeadDuplicates {
+  main: DuplicateLead;
+  others: Array<DuplicateLead & {
+    /** Why it cannot be merged into the main record. */
+    blocked: "archived" | "phone" | "name" | "birth_date" | "departed" | "has_data" | null;
+    /** The main record could be merged into this one instead. */
+    canBeMain: boolean;
+  }>;
+  merged: Array<{ id: string; fullName: string | null; archivedAt: string }>;
+}
+
 export interface Lead {
   id: string;
   /** Channel identity name — primary header in UI (Zalo display_name or "Zalo:<id>" fallback). */
@@ -338,6 +366,12 @@ export interface Lead {
   fullName?: string | null;
   phone?: string | null;
   source: string;
+  /** Where the person came from. Empty means the chat channel in `source`. */
+  leadSource?: LeadAcquisitionSource | "excel" | null;
+  /** The Excel row the person was created from. */
+  importDetails?: { address?: string; work?: Record<string, string> } | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
   sourceUserId?: string | null;
   region?: string | null;
   tags?: string[] | null;
@@ -350,6 +384,8 @@ export interface Lead {
   // already stores these; some are also resolvable from verifiedProfileData
   // / aiExtractedData when the typed column is null.
   birthYear?: number | null;
+  /** YYYY-MM-DD, as saved in the form. */
+  dateOfBirth?: string | null;
   gender?: "male" | "female" | null;
   experienceLevel?: "excellent" | "good" | "basic" | "none" | "undisclosed" | null;
   experienceYears?: number | null;
@@ -370,6 +406,14 @@ export interface Lead {
   archivedNote?: string | null;
   /** The main lead, when this one is archived as a duplicate. */
   archivedDuplicateOfId?: string | null;
+  // Paused: the step stays, but nothing about the person can move until resumed.
+  pausedAt?: string | null;
+  pausedBy?: string | null;
+  pausedReason?: string | null;
+  // Priority handling. Never part of the lead score.
+  priorityAt?: string | null;
+  priorityBy?: string | null;
+  priorityReason?: string | null;
   verifiedKeys?: string[] | null;
   /** Last FORM CHUẨN export (ISO). */
   formExportedAt?: string | null;
@@ -378,6 +422,229 @@ export interface Lead {
   createdAt?: string;
   updatedAt?: string;
   threads?: Thread[];
+}
+
+/** Work conditions the candidate list can be narrowed to. */
+export type LeadCondition = "awaiting_interview" | "no_flight" | "departure_due" | "issue" | "paused" | "priority";
+export type LeadLevel = "HOT" | "WARM" | "COLD" | "NONE";
+export type LeadSort = "newest" | "oldest" | "score";
+
+export interface LeadWorkFilter {
+  level?: LeadLevel;
+  condition?: LeadCondition;
+  sort?: LeadSort;
+}
+
+export interface LeadHistoryEntry {
+  id: string;
+  at: string;
+  actor: string;
+  /** Done by the CRM itself. */
+  system: boolean;
+  action: string;
+  reason?: string;
+  from?: string;
+  to?: string;
+  /** Names of the changed fields, never their values. */
+  fields?: string[];
+  docType?: string;
+  /** The side of the file that was checked. */
+  topic?: string;
+  orderId?: string;
+  orderName?: string;
+  closedAs?: string;
+  situation?: string;
+  /** The positions the person and the factory chose, by name. */
+  positions?: { worker: string | null; factory: string | null };
+  /** The criterion an exception is about, and the factory's answer. */
+  criterion?: Criterion;
+  response?: FactoryResponse;
+  dates?: Record<string, string | null>;
+  excel?: { sheet: string; row: number; sourceLabel?: string };
+}
+
+/** Column number by field name. */
+export type ExcelMapping = Record<string, number>;
+
+export interface ExcelSheetPreview {
+  name: string;
+  width: number;
+  totalRows: number;
+  headerRow: number;
+  /** The first rows with content. `mapping` is the guess if that row holds the headings. */
+  rows: Array<{ number: number; cells: Record<string, string>; mapping: ExcelMapping }>;
+}
+
+export interface ExcelImport {
+  id: string;
+  filename: string;
+  sheet: string;
+  status: "preview" | "applied";
+  totalRows: number;
+  readyRows: number;
+  createdRows: number;
+  expiresAt: string;
+}
+
+export interface ExcelImportRow {
+  row: number;
+  ready: boolean;
+  /** The person created, or the one who already has this phone. */
+  lead_id: string | null;
+  person: {
+    fullName: string;
+    phone: string;
+    leadSource: string;
+    sourceLabel?: string;
+    birthDate?: string;
+    birthYear?: number;
+    gender?: "male" | "female";
+    heightCm?: number;
+    weightKg?: number;
+    problems: Array<{ field: string; code: string }>;
+    notes: Array<{ field: string; code: string }>;
+  };
+}
+
+export interface DashboardIntake {
+  from: string;
+  to: string;
+  received: number;
+  hot: number;
+  awaitingInterview: number;
+  perDay: Array<{ day: string; count: number }>;
+  bySource: Array<{ source: string; count: number }>;
+}
+
+export interface LeadNote {
+  id: string;
+  text: string;
+  authorUsername: string;
+  createdAt: string;
+}
+
+export interface DepartureCorrection {
+  id: string;
+  /** `undo`: confirmed by mistake, the person has not left. */
+  kind: "date" | "undo";
+  previousDate: string | null;
+  correctDate: string | null;
+  reason: string;
+  evidence: string;
+  applicationRevision: number;
+  status: "pending" | "approved" | "rejected";
+  requestedBy: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+}
+
+export type ReviewTopic = "order" | "documents" | "cost";
+export type ReviewStatus = "unchecked" | "ok" | "issue";
+
+/** One side of a file: not checked yet, ok, or an issue somebody has to solve. */
+export interface LeadReview {
+  topic: ReviewTopic;
+  status: ReviewStatus;
+  /** It was ok, but what that was based on has changed. */
+  outdated: boolean;
+  /** Whether "ok" can be saved now. */
+  evidence: boolean;
+  reason: string | null;
+  assigneeUserId: string | null;
+  assignee: string | null;
+  dueOn: string | null;
+  /** Send it back as `expectedRevision`. 0: nothing saved yet. */
+  revision: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export type CareStatus = "new" | "contacted" | "working" | "resolved";
+
+/** A person who has left, in the care list. */
+export interface CareRow {
+  leadId: string;
+  name: string;
+  code: string | null;
+  applicationId: string | null;
+  orderName: string | null;
+  departedOn: string | null;
+  status: CareStatus;
+  ownerUserId: string | null;
+  owner: string | null;
+  lastContactOn: string | null;
+  nextContactOn: string | null;
+  issue: string | null;
+  due: boolean;
+}
+
+export interface CareNote {
+  id: string;
+  /** `update` is written by the CRM when the details change. */
+  kind: "contact" | "note" | "update";
+  contactedOn: string | null;
+  text: string | null;
+  changes: string[] | null;
+  authorUsername: string;
+  createdAt: string;
+}
+
+export interface CareRecord extends CareRow {
+  /** The number in the recruitment record. `phone` is how to reach the person now. */
+  leadPhone: string | null;
+  phone: string | null;
+  channel: string | null;
+  contactDetail: string | null;
+  /** Send it back as `expectedRevision`. 0: nothing saved yet. */
+  revision: number;
+  notes: CareNote[];
+}
+
+export interface CareQuery {
+  offset: number;
+  limit: number;
+  search?: string;
+  /** YYYY-MM */
+  month?: string;
+  /** A user id, or `none`. */
+  owner?: string;
+  status?: CareStatus;
+  due?: boolean;
+}
+
+export interface SavedOrder {
+  order_id: string;
+  createdAt: string;
+  order?: Order;
+}
+
+/** Which position of an order the person would like, and which one the factory chose. */
+export interface PositionChoice {
+  order_id: string;
+  worker_position_id: string | null;
+  factory_position_id: string | null;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+/** Not a nomination: it keeps no slot. */
+export interface ReserveRegistration {
+  id: string;
+  order_id: string;
+  registeredAt: string;
+  registeredBy: string;
+  order?: Order;
+}
+
+export interface DocumentVersion {
+  id: string;
+  versionNumber: number;
+  status: string;
+  uploadedBy: string | null;
+  createdAt: string;
+  current: boolean;
 }
 
 export interface ThreadSummary extends Thread {
@@ -391,8 +658,8 @@ export interface ThreadSummary extends Thread {
   unreadCount?: number;
   /** Version of the contact's photo. Null when there is none. Only from `/connect`. */
   avatar?: string | null;
-  /** This lead's conversations on every channel, this one included. Only from `/connect`. */
-  leadThreads?: Array<{ id: string; channel: string }>;
+  /** This lead's conversations, this one included. There can be several on one channel. Only from `/connect`. */
+  leadThreads?: Array<{ id: string; channel: string; displayName?: string | null }>;
 }
 
 export interface ThreadListResponse {
@@ -450,10 +717,10 @@ export interface ImportBatchRow {
   batch_id: string;
   sourceRow: number;
   mappedFields: {
-    _importAction?: "create_lead" | "enrich_existing_lead";
     fullName?: string;
     phone?: string;
-    source?: string;
+    unusablePhone?: string;
+    leadSource?: string;
     rawSourceLabel?: string;
     gender?: "male" | "female";
     birthYear?: number;
@@ -610,6 +877,8 @@ export interface LeadOrderSuggestion {
   flags: string[];
   rejectReason?: string;
   requiresManagerApproval: boolean;
+  /** The position that fits best, on an order that has several. */
+  position: { id: string; name: string } | null;
 }
 
 /**
@@ -634,9 +903,104 @@ export interface OrderSuggestedCandidate {
   flags: string[];
   rejectReason?: string;
   requiresManagerApproval: boolean;
+  /** The position that fits best, on an order that has several. */
+  position?: { id: string; name: string } | null;
 }
 
-export type OrderRecruitmentStatus = "recruiting" | "recruitment_complete" | "cancelled";
+/** What staff choose. */
+export type OrderStatus = "draft" | "open" | "paused" | "closed";
+/** What people see: an open order can also be past its deadline or full. */
+export type OrderState = OrderStatus | "expired" | "full";
+
+/** One kind of work on an order, with its own criteria and number of people. */
+export interface OrderPosition {
+  id: string;
+  name: string;
+  quantity: number;
+  status: "open" | "stopped";
+  /** `full`: every slot of the position is given out. */
+  state: "open" | "stopped" | "full";
+  slots: number;
+  genderRequired: string;
+  ageRange: { min: number; max: number };
+  heightMin: number | null;
+  weightMin: number | null;
+  educationLevel: string | null;
+  maritalStatusRequired: string | null;
+  experienceRequired: boolean;
+  acceptsReturnees: boolean | null;
+  excludedCandidateRegions: string[] | null;
+  requirements: string | null;
+  criteriaVersion: number;
+}
+
+export type OrderPositionPayload = Partial<Pick<OrderMutationPayload, "genderRequired" | "ageRange" | "heightMin" | "weightMin" | "educationLevel" | "maritalStatusRequired" | "experienceRequired" | "acceptsReturnees" | "excludedCandidateRegions" | "requirements">> & {
+  name?: string;
+  quantity?: number;
+  status?: "open" | "stopped";
+};
+
+/** Someone on the reserve list of an order. */
+export interface OrderReserve {
+  id: string;
+  leadId: string;
+  name: string | null;
+  code: string | null;
+  leadStatus: string;
+  registeredAt: string;
+  registeredBy: string;
+  /** Has an open application by now, so cannot be nominated here. */
+  onOtherOrder: boolean;
+}
+
+/** Someone nominated to the order, now or before. */
+export interface OrderPerson {
+  applicationId: string;
+  leadId: string;
+  name: string | null;
+  code: string | null;
+  status: string;
+  leadStatus: string;
+  interviewDate: string | null;
+  interviewResult: string | null;
+  situation: InterviewSituation | null;
+  situationNote: string | null;
+  closedAs: ClosedAs | null;
+  closedAt: string | null;
+  rejectReason: string | null;
+  departedOn: string | null;
+  createdAt: string;
+  revision: number;
+  /** The slot that still counts. */
+  slotId: string | null;
+  slotAssignedAt: string | null;
+  slotCarriedOver: boolean | null;
+  slotNote: string | null;
+  slotWaitReason: string | null;
+  /** A contract, visa or flight is recorded. */
+  hasMilestone: boolean;
+  positionId: string | null;
+  positionName: string | null;
+  /** The factory still has to choose the position. */
+  positionPending: boolean;
+  factoryPositionId: string | null;
+  /** The criteria changed after this person was checked. */
+  needsRecheck: boolean;
+}
+
+export interface OrderHistoryEntry {
+  id: string;
+  at: string;
+  actor: string;
+  action: string;
+  reason?: string;
+  /** The document the order was read from. */
+  filename?: string;
+  /** The position that was changed. */
+  position?: string;
+  /** Missing for changes made before the values were kept. */
+  changes?: Array<{ field: string; from: unknown; to: unknown }>;
+}
 
 /** Candidates still on an order. Rejected, withdrawn and failed ones are not counted. */
 export interface OrderProgress {
@@ -644,18 +1008,20 @@ export interface OrderProgress {
   active: number;
   /** Interview arranged or held, no result yet. */
   interviewing: number;
-  /** Passed the interview, whatever came after. */
-  passed: number;
+  /** Passed the interview, no slot yet. */
+  waiting: number;
+  /** Given out and not released, also when the application has ended. */
+  slots: number;
 }
 
-export type NotificationKind = "departure_due" | "departure_soon" | "interview_result" | "documents_expiring";
+export type NotificationKind = "departure_due" | "departure_soon" | "departure_correction" | "interview_result" | "criteria_changed" | "slot_waiting" | "documents_expiring" | "care_due" | "issue_due" | "receipt_pending" | "exception_response" | "exception_decision" | "exception_answered";
 
 export interface NotificationItem {
   leadId: string;
   leadName: string;
   /** YYYY-MM-DD */
   date: string;
-  /** The order for an interview, the document type for a document. */
+  /** The order for an interview, the document type for a document, who asked for a correction, what a person abroad needs. */
   detail: string | null;
   count: number;
 }
@@ -692,7 +1058,19 @@ export interface OrderDetailFields {
   maritalStatusRequired?: OrderMaritalStatusRequired | null;
   selectionMethod?: string | null;
   expectedDeparture?: string | null;
+  contractLength?: string | null;
+  allowances?: string | null;
+  deductions?: string | null;
+  /** What the worker is expected to pay, and what it covers. */
+  expectedCost?: string | null;
+  feeItems?: string | null;
+  /** Who to contact about this order. */
+  liaison?: string | null;
   excludedCandidateRegions?: string[] | null;
+  /** The last day people can be nominated, YYYY-MM-DD. */
+  deadline?: string | null;
+  /** The planned interview day of this round. */
+  interviewDate?: string | null;
 }
 
 /**
@@ -723,6 +1101,17 @@ export interface VietnamProvinceOption {
 
 export interface Order extends OrderDetailFields {
   id: string;
+  /** Shown as DH-01. */
+  orderNumber: number;
+  status: OrderStatus;
+  /** Set by the order list and the order itself, not on an order inside another record. */
+  state?: OrderState;
+  /** Goes up when the criteria on the order change. */
+  criteriaVersion?: number;
+  /** Set together with `state`. Empty when the order is one kind of work. */
+  positions?: OrderPosition[];
+  /** The order this one is a new round of. */
+  previousOrderId?: string | null;
   name: string;
   description?: string | null;
   region?: string | null;
@@ -735,7 +1124,8 @@ export interface Order extends OrderDetailFields {
   heightMin?: number | null;
   acceptsReturnees?: boolean | null;
   experienceRequired: boolean;
-  recruitmentStatus?: OrderRecruitmentStatus | null;
+  /** What was chosen before `status` existed. Read only. */
+  recruitmentStatus?: "recruiting" | "recruitment_complete" | "cancelled" | null;
 }
 
 export interface OrderMutationPayload extends OrderDetailFields {
@@ -751,7 +1141,11 @@ export interface OrderMutationPayload extends OrderDetailFields {
   heightMin?: number | null;
   acceptsReturnees?: boolean | null;
   experienceRequired?: boolean;
-  recruitmentStatus?: OrderRecruitmentStatus | null;
+  status?: OrderStatus;
+  /** Only when creating. */
+  previousOrderId?: string | null;
+  /** Why. Needed to reopen a closed order. */
+  reason?: string;
 }
 
 /** Best-effort fields deterministically parsed from an uploaded per-order spec document. */
@@ -835,12 +1229,57 @@ export interface LeadTriageEvaluation {
   matching: MatchingResult;
 }
 
-export interface CandidateFormalEvaluation {
-  mode: "candidate_formal";
-  candidateId: string;
-  orderId: string;
-  matching: MatchingResult;
+export type Criterion = "age" | "height" | "gender" | "region" | "returnee" | "tattoo" | "health" | "history";
+/** review: the requirement or the person's value has changed since it was requested. */
+export type ExceptionState = "not_requested" | "pending" | "approved" | "rejected" | "review";
+export type FactoryResponse = "accepted" | "conditional" | "declined" | "more";
+
+export interface CriteriaException {
+  id: string;
+  revision: number;
+  /** As they were when it was requested. */
+  required: string | null;
+  actual: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  requestedBy: string;
+  requestedAt: string;
+  response: FactoryResponse | null;
+  responseSource: string | null;
+  respondedBy: string | null;
+  respondedAt: string | null;
+  conditions: Array<{ text: string; evidence: string | null; verifiedBy: string | null; verifiedAt: string | null }>;
+  decisionNote: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
 }
+
+/** One criterion the person does not meet now. */
+export interface CriterionGap {
+  criterion: Criterion;
+  required: string | null;
+  /** Null when nobody recorded it. */
+  actual: string | null;
+  negotiable: boolean;
+  state: ExceptionState;
+  exception: CriteriaException | null;
+}
+
+/** A person measured against an order, or against one position of it. */
+export interface Assessment {
+  position: { id: string; name: string; state: OrderPosition["state"] } | null;
+  matching: MatchingResult;
+  gaps: CriterionGap[];
+  /** Why the person cannot be nominated as far as the criteria go, or null. */
+  problem: string | null;
+}
+
+/** What happens next to one exception. */
+export type ExceptionStep =
+  | { step: "response"; response: FactoryResponse; source: string; conditions?: string[] }
+  | { step: "verify"; condition: number; evidence: string }
+  | { step: "approve"; note: string; mandatoryChecked: true }
+  | { step: "reject"; note: string };
 
 export interface CandidateSuggestion extends Order {
   matchScore: number;
@@ -856,6 +1295,22 @@ export interface CandidateRef {
   profile?: Record<string, unknown> | null;
 }
 
+export type ClosedAs = "failed" | "rejected" | "withdrawn" | "cancelled" | "transferred";
+export type InterviewSituation = "no_show" | "postponed";
+
+/** One place on an order. It counts until it is released. */
+export interface OrderSlot {
+  id: string;
+  /** Given by the upgrade to someone who was already signing or later. */
+  carriedOver: boolean;
+  assignedAt: string;
+  assignedBy: string | null;
+  note: string | null;
+  releasedAt: string | null;
+  releasedBy: string | null;
+  releaseReason: string | null;
+}
+
 export interface ApplicationRecord {
   id: string;
   lead_id: string;
@@ -865,12 +1320,59 @@ export interface ApplicationRecord {
   status: string;
   interviewDate?: string | null;
   interviewResult?: string | null;
+  /** Why it ended, when it is closed. */
   rejectReason?: string | null;
+  closedAs?: ClosedAs | null;
+  closedAt?: string | null;
+  closedBy?: string | null;
+  /** A missed or postponed interview. The application stays open. */
+  situation?: InterviewSituation | null;
+  situationNote?: string | null;
+  position_id?: string | null;
+  position?: { id: string; name: string; criteriaVersion: number } | null;
+  /** The factory still has to choose the position. There is no slot before that. */
+  positionPending?: boolean;
+  /** The version of the criteria `matchResult` was measured with. */
+  criteriaVersion?: number | null;
+  /** How the person matched when nominated, or at the last check. */
+  matchResult?: { eligible: boolean; conclusion: string; score: number; rejectReason: string | null; flags: string[]; gaps?: Criterion[]; exceptions?: Criterion[]; checkedAt: string } | null;
+  slots?: OrderSlot[];
+  /** On the list of people waiting for a slot, and why. */
+  slotWaitReason?: string | null;
+  contractDate?: string | null;
+  visaStatus?: VisaStatus | null;
+  visaDate?: string | null;
+  /** The planned flight. It does not mean that the person has left. */
+  flightDate?: string | null;
+  /** HH:MM */
+  flightTime?: string | null;
+  flightNumber?: string | null;
+  /** The confirmed day the person left. */
+  departedOn?: string | null;
+  departureNote?: string | null;
+  departureConfirmedBy?: string | null;
+  /** Send it back as `expectedRevision`, so an outdated screen cannot overwrite. */
+  revision: number;
   createdAt?: string;
   updatedAt?: string;
   lead?: Lead;
   order?: Order;
   candidate?: CandidateRef | null;
+}
+
+/** `requestId` is new for each save, so a repeated request is applied once. */
+export interface ApplicationCommand {
+  requestId: string;
+  expectedRevision: number;
+}
+
+export type DepartureBlocker =
+  | { code: "lead_status" | "application_status" | "contract" | "visa" }
+  | { code: "form" | "documents" | "issues"; details: string[] };
+
+export interface DepartureCheck {
+  ready: boolean;
+  blockers: DepartureBlocker[];
 }
 
 export interface ApplicationListResponse {
@@ -987,7 +1489,6 @@ export interface FormStandardExtractedFields {
   desiredSalary: string | number | null;
 }
 
-/** Suggestion bundle: at most one phone match (unique index) + 0..N name matches. */
 export interface FormStandardSuggestions {
   phoneMatch: FormStandardLeadSuggestion | null;
   nameMatches: FormStandardLeadSuggestion[];
@@ -1037,7 +1538,8 @@ export interface VerifyPendingResult {
   current: FormStandardExtractedFields | null;
   /** Soft form fields currently in the dossier (CandidateProfile.softFields). */
   currentSoft: Record<string, unknown> | null;
-  phoneMatch: FormStandardLeadSuggestion | null;
+  /** Everybody with the phone in the file: two people may share one. */
+  phoneMatches: FormStandardLeadSuggestion[];
   nameMatches: FormStandardLeadSuggestion[];
   /**
    * How the "from file" values were read. 'restored' = a FORM CHUẨN the CRM
@@ -1055,6 +1557,8 @@ export interface CreateNewLeadOnCommit {
   phone?: string;
   source: "zalo" | "facebook";
   leadSource?: LeadAcquisitionSource;
+  /** Why this person shares a phone with somebody the CRM already has. */
+  duplicatePhoneReason?: string;
 }
 
 /**
@@ -1076,7 +1580,7 @@ export interface CommitPendingFormPayload {
 }
 
 /** Allowed acquisition sources. Mirrors Lead.leadSource and CreateLeadDto.leadSource. */
-export type LeadAcquisitionSource = "facebook" | "zalo" | "tiktok" | "website" | "gioi_thieu";
+export type LeadAcquisitionSource = "facebook" | "zalo" | "tiktok" | "website" | "gioi_thieu" | "direct";
 
 /** Body for POST /leads — required source is the messaging channel (zalo/facebook). */
 export interface CreateLeadPayload {
@@ -1111,40 +1615,43 @@ export interface DocumentChecklistSummary {
   candidateId?: string;
 }
 
-/** Supported currencies for training-finance amounts. VND-first; TWD/USD foreign. */
-export type TrainingFinanceCurrency = "VND" | "TWD" | "USD";
+export type CostCurrency = "VND" | "TWD" | "USD";
 
-/** Canonical training-finance enum codes (manifest VISA/DEPOSIT/ORDER values). */
+/** Canonical codes (manifest VISA_STATUS_VALUES). */
 export type VisaStatus = "none" | "in_progress" | "received" | "rejected";
 
-/** How depositStatus is determined: derived from amounts, or operator-set. */
-export type DepositStatusMode = "auto" | "manual";
-
-export interface TrainingFinanceRecord {
+/** Money received. Only a confirmed one counts. */
+export interface Receipt {
   id: string;
-  lead_id: string;
-  order_id?: string | null;
-  application_id?: string | null;
-  orderType?: string | null;
-  depositStatusMode?: DepositStatusMode | null;
-  depositStatus?: string | null;
-  depositRefunded?: boolean | null;
-  amountPaid?: number | null;
-  amountDue?: number | null;
-  currency?: TrainingFinanceCurrency | null;
-  visaStatus?: VisaStatus | null;
-  visaDate?: string | null;
-  departureDate?: string | null;
-  createdAt?: string;
-  updatedAt?: string;
-  lead?: Lead;
-  order?: Order | null;
-  application?: ApplicationRecord | null;
+  amount: number;
+  reference: string | null;
+  status: "pending" | "confirmed" | "rejected";
+  /** The one total from before receipts were recorded one by one. */
+  carriedOver: boolean;
+  enteredBy: string | null;
+  enteredAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectReason: string | null;
 }
 
-export interface TrainingFinanceListResponse {
-  data: TrainingFinanceRecord[];
-  total: number;
+/** What was agreed and received for one application. */
+export interface CostRecord {
+  id: string;
+  lead_id: string;
+  application_id: string | null;
+  orderType: string | null;
+  /** Set by hand before there were receipts. Read only. */
+  depositStatusMode: "auto" | "manual";
+  depositStatus: string | null;
+  depositRefunded: boolean;
+  /** The confirmed receipts added up. */
+  amountPaid: number | null;
+  amountDue: number | null;
+  currency: CostCurrency;
+  agreementRevision: number;
+  receipts?: Receipt[];
+  order?: Order | null;
 }
 
 export interface PipelineRow {
@@ -1166,14 +1673,7 @@ export interface PipelineRow {
     expired: string[];
     total: number;
   };
-  trainingFinance?: {
-    depositStatus?: string | null;
-    amountPaid?: number | null;
-    amountDue?: number | null;
-    currency?: TrainingFinanceCurrency | null;
-    visaDate?: string | null;
-    departureDate?: string | null;
-  } | null;
+  milestones?: Pick<ApplicationRecord, "contractDate" | "visaStatus" | "visaDate" | "flightDate" | "departedOn"> | null;
   blockers: string[];
   nextAction: string;
   updatedAt?: string;

@@ -1,5 +1,10 @@
 import { AuthenticatedHttp, unwrapEnvelope } from "./http";
 import type {
+  ApplicationCommand,
+  ClosedAs,
+  InterviewSituation,
+  DepartureCheck,
+  VisaStatus,
   AiExtractionWorkerStatus,
   ZaloNameEnrichmentWorkerStatus,
   AiQueryResult,
@@ -22,11 +27,18 @@ import type {
   ApplicationListResponse,
   ApplicationRecord,
   ApiEnvelope,
-  CandidateFormalEvaluation,
+  Assessment,
+  Criterion,
+  ExceptionStep,
   CandidateListResponse,
   CandidateRef,
   CandidateSuggestion,
+  DashboardIntake,
   DashboardStats,
+  ExcelImport,
+  ExcelImportRow,
+  ExcelMapping,
+  ExcelSheetPreview,
   DocumentChecklistSummary,
   FormStandardRegisterResponse,
   FormStandardStageResult,
@@ -45,6 +57,24 @@ import type {
   ImportRowDedupStatus,
   Lead,
   LeadArchiveReason,
+  LeadDuplicates,
+  LeadHistoryEntry,
+  LeadNote,
+  CareQuery,
+  CareRecord,
+  CareRow,
+  LeadReview,
+  ReviewTopic,
+  DepartureCorrection,
+  LeadWorkFilter,
+  OrderPositionPayload,
+  OrderReserve,
+  PositionChoice,
+  ReserveRegistration,
+  CostCurrency,
+  CostRecord,
+  SavedOrder,
+  DocumentVersion,
   LeadQualificationSnapshot,
   LeadTriageEvaluation,
   LeadListResponse,
@@ -52,6 +82,8 @@ import type {
   MessageListResponse,
   Order,
   OrderMutationPayload,
+  OrderHistoryEntry,
+  OrderPerson,
   OrderProgress,
   NotificationSummary,
   OrderDocExtractionResult,
@@ -61,10 +93,6 @@ import type {
   UpsertRegionGroupPayload,
   VietnamProvinceOption,
   ThreadListResponse,
-  TrainingFinanceListResponse,
-  TrainingFinanceRecord,
-  TrainingFinanceCurrency,
-  DepositStatusMode,
   UiTemplatePayload,
   UiTemplateRuntime,
   UiTextRuntimeOverride,
@@ -94,6 +122,46 @@ function parseFilenameFromContentDisposition(header: string | undefined | null):
 export class SocialCrmApiClient extends AuthenticatedHttp {
   async getDashboardStats() {
     const response = await this.http.get<ApiEnvelope<DashboardStats> | DashboardStats>("/dashboard/stats");
+    return unwrapEnvelope(response.data);
+  }
+
+  async getDashboardIntake(days: number) {
+    const response = await this.http.get<ApiEnvelope<DashboardIntake> | DashboardIntake>("/dashboard/intake", { params: { days } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async openExcelFile(file: File) {
+    type Result = { sheets: ExcelSheetPreview[] };
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await this.http.post<ApiEnvelope<Result> | Result>("/imports/excel/open", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async previewExcelImport({ file, sheet, headerRow, mapping }: { file: File; sheet: string; headerRow: number; mapping: ExcelMapping }) {
+    const formData = new FormData();
+    formData.append("sheet", sheet);
+    formData.append("headerRow", String(headerRow));
+    formData.append("mapping", JSON.stringify(mapping));
+    formData.append("file", file);
+    const response = await this.http.post<ApiEnvelope<ExcelImport> | ExcelImport>("/imports/excel/preview", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async getExcelImport(id: string) {
+    const response = await this.http.get<ApiEnvelope<ExcelImport> | ExcelImport>(`/imports/excel/${id}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getExcelImportRows(id: string, params: { offset: number; limit: number; only?: "ready" | "problem" }) {
+    type Result = { data: ExcelImportRow[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Result> | Result>(`/imports/excel/${id}/rows`, { params });
+    return unwrapEnvelope(response.data);
+  }
+
+  async applyExcelImport(id: string) {
+    type Result = ExcelImport & { changed: number };
+    const response = await this.http.post<ApiEnvelope<Result> | Result>(`/imports/excel/${id}/apply`);
     return unwrapEnvelope(response.data);
   }
 
@@ -234,7 +302,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     awaitingSignature?: boolean;
     archived?: boolean;
     archivedReason?: string;
-  }) {
+  } & LeadWorkFilter) {
     const response = await this.http.get<ApiEnvelope<LeadListResponse> | LeadListResponse>("/leads", { params });
     return unwrapEnvelope(response.data);
   }
@@ -244,7 +312,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
    * the server-suggested filename (from Content-Disposition) so the caller
    * can trigger a browser download.
    */
-  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; hidePlaceholderNames?: boolean; awaitingSignature?: boolean; lang?: "vi" | "en" } = {}) {
+  async exportLeadsCsv(params: { source?: string; status?: string; search?: string; dateFrom?: string; dateTo?: string; hidePlaceholderNames?: boolean; awaitingSignature?: boolean; lang?: "vi" | "en" } & LeadWorkFilter = {}) {
     const response = await this.http.get<Blob>("/leads/export.csv", {
       params: { lang: params.lang ?? "vi", ...params },
       responseType: "blob"
@@ -309,6 +377,16 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
 
   async unarchiveLead(id: string, payload: { note: string }) {
     const response = await this.http.post<ApiEnvelope<Lead> | Lead>(`/leads/${id}/unarchive`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getLeadDuplicates(id: string) {
+    const response = await this.http.get<ApiEnvelope<LeadDuplicates> | LeadDuplicates>(`/leads/${id}/duplicates`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async mergeLead(id: string, payload: { duplicateId: string; note: string }) {
+    const response = await this.http.post<ApiEnvelope<LeadDuplicates> | LeadDuplicates>(`/leads/${id}/merge`, payload);
     return unwrapEnvelope(response.data);
   }
 
@@ -388,12 +466,44 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
   }
 
   async getNotifications() {
-    const response = await this.http.get<ApiEnvelope<NotificationSummary> | NotificationSummary>("/notifications");
+    // Without `kinds` the server sends only what older versions of this app can show.
+    const response = await this.http.get<ApiEnvelope<NotificationSummary> | NotificationSummary>("/notifications", { params: { kinds: "all" } });
     return unwrapEnvelope(response.data);
   }
 
   async getOrder(id: string) {
     const response = await this.http.get<ApiEnvelope<Order> | Order>(`/orders/${id}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async addOrderPosition(orderId: string, payload: OrderPositionPayload) {
+    const response = await this.http.post<ApiEnvelope<Order> | Order>(`/orders/${orderId}/positions`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async updateOrderPosition(orderId: string, positionId: string, payload: OrderPositionPayload) {
+    const response = await this.http.patch<ApiEnvelope<Order> | Order>(`/orders/${orderId}/positions/${positionId}`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async removeOrderPosition(orderId: string, positionId: string) {
+    const response = await this.http.delete<ApiEnvelope<Order> | Order>(`/orders/${orderId}/positions/${positionId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listOrderReserves(id: string) {
+    const response = await this.http.get<ApiEnvelope<OrderReserve[]> | OrderReserve[]>(`/orders/${id}/reserves`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listOrderPeople(id: string) {
+    const response = await this.http.get<ApiEnvelope<OrderPerson[]> | OrderPerson[]>(`/orders/${id}/people`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getOrderHistory(id: string, params: { offset: number; limit: number }) {
+    type Page = { data: OrderHistoryEntry[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Page> | Page>(`/orders/${id}/history`, { params });
     return unwrapEnvelope(response.data);
   }
 
@@ -458,7 +568,7 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async updateApplication(id: string, patch: Record<string, unknown>) {
+  async updateApplication(id: string, patch: { expectedRevision: number; status?: string; interviewDate?: string }) {
     const response = await this.http.patch<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}`, patch);
     return unwrapEnvelope(response.data);
   }
@@ -468,14 +578,113 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async createApplication(payload: { candidateId: string; orderId: string; status?: string; interviewDate?: string; interviewResult?: string; rejectReason?: string }) {
+  /** Without a position, on an order that has several, the factory chooses later. */
+  async createApplication(payload: { candidateId: string; orderId: string; positionId?: string }) {
     const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>("/applications", payload);
     return unwrapEnvelope(response.data);
   }
 
-  async withdrawApplicationForRematch(id: string, reason: string) {
-    const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/withdraw-for-rematch`, { reason });
+  async getDepartureCheck(id: string) {
+    const response = await this.http.get<ApiEnvelope<DepartureCheck> | DepartureCheck>(`/applications/${id}/departure-check`);
     return unwrapEnvelope(response.data);
+  }
+
+  async saveContractVisa(id: string, payload: ApplicationCommand & { contractDate: string | null; visaStatus: VisaStatus | null; visaDate: string | null; reason?: string }) {
+    const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/contract-visa`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveFlight(id: string, payload: ApplicationCommand & { flightDate: string | null; flightTime?: string | null; flightNumber?: string | null }) {
+    const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/flight`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async confirmDeparture(id: string, payload: ApplicationCommand & { departedOn: string; note?: string }) {
+    const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/confirm-departure`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listDepartureCorrections(id: string) {
+    const response = await this.http.get<ApiEnvelope<DepartureCorrection[]> | DepartureCorrection[]>(`/applications/${id}/departure-corrections`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async requestDepartureCorrection(id: string, payload: ApplicationCommand & Pick<DepartureCorrection, "kind" | "correctDate" | "reason" | "evidence">) {
+    await this.http.post(`/applications/${id}/departure-corrections`, payload);
+  }
+
+  async decideDepartureCorrection(id: string, correctionId: string, payload: ApplicationCommand & { approve: boolean; note: string }) {
+    await this.http.post(`/applications/${id}/departure-corrections/${correctionId}/decision`, payload);
+  }
+
+  async listReviews(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<LeadReview[]> | LeadReview[]>(`/reviews/${leadId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listReviewStaff(topic: ReviewTopic) {
+    type Staff = Array<{ id: string; username: string }>;
+    const response = await this.http.get<ApiEnvelope<Staff> | Staff>("/reviews/staff", { params: { topic } });
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveReview(leadId: string, topic: ReviewTopic, payload: { expectedRevision: number } & Pick<LeadReview, "status" | "reason" | "assigneeUserId" | "dueOn">) {
+    await this.http.put(`/reviews/${leadId}/${topic}`, payload);
+  }
+
+  async listCare(params: CareQuery) {
+    type Page = { data: CareRow[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Page> | Page>("/care", { params });
+    return unwrapEnvelope(response.data);
+  }
+
+  async listCareStaff() {
+    type Staff = Array<{ id: string; username: string }>;
+    const response = await this.http.get<ApiEnvelope<Staff> | Staff>("/care/staff");
+    return unwrapEnvelope(response.data);
+  }
+
+  async getCare(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<CareRecord> | CareRecord>(`/care/${leadId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async saveCare(leadId: string, payload: { expectedRevision: number } & Pick<CareRecord, "status" | "ownerUserId" | "nextContactOn" | "issue" | "phone" | "channel" | "contactDetail">) {
+    await this.http.put(`/care/${leadId}`, payload);
+  }
+
+  async addCareNote(leadId: string, payload: { requestId: string; kind: "contact" | "note"; contactedOn: string | null; text: string }) {
+    await this.http.post(`/care/${leadId}/notes`, payload);
+  }
+
+  async closeApplication(id: string, payload: ApplicationCommand & { as: ClosedAs; reason: string }) {
+    const response = await this.http.post<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/close`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async recordInterviewSituation(id: string, payload: ApplicationCommand & { situation: InterviewSituation; note: string }) {
+    const response = await this.http.put<ApiEnvelope<ApplicationRecord> | ApplicationRecord>(`/applications/${id}/situation`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async confirmPosition(id: string, payload: ApplicationCommand & { positionId: string }) {
+    await this.http.post(`/applications/${id}/position`, payload);
+  }
+
+  async recheckApplication(id: string, payload: ApplicationCommand) {
+    await this.http.post(`/applications/${id}/recheck`, payload);
+  }
+
+  async assignSlot(id: string, payload: ApplicationCommand & { note: string }) {
+    await this.http.post(`/applications/${id}/slot`, payload);
+  }
+
+  async waitForSlot(id: string, payload: ApplicationCommand & { waiting: boolean; reason: string }) {
+    await this.http.put(`/applications/${id}/slot-wait`, payload);
+  }
+
+  async releaseSlot(id: string, payload: ApplicationCommand & { slotId: string; reason: string }) {
+    await this.http.post(`/applications/${id}/slot/release`, payload);
   }
 
   async queryThread(threadId: string, prompt: string) {
@@ -522,12 +731,100 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return unwrapEnvelope(response.data);
   }
 
-  async evaluateCandidateMatch(candidateId: string, orderId: string) {
-    const response = await this.http.post<ApiEnvelope<CandidateFormalEvaluation> | CandidateFormalEvaluation>("/matching/evaluate-candidate", {
-      candidateId,
-      orderId
-    });
+  /** One row, or one for each position of the order. Empty while the person has no candidate profile. */
+  async assessCandidate(leadId: string, orderId: string) {
+    const response = await this.http.get<ApiEnvelope<Assessment[]> | Assessment[]>(`/criteria-exceptions/leads/${leadId}/orders/${orderId}`);
     return unwrapEnvelope(response.data);
+  }
+
+  /** Ids of the orders with exception requests for this person, the latest first. */
+  async listRequestedOrders(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<string[]> | string[]>(`/criteria-exceptions/leads/${leadId}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async requestExceptions(payload: { requestId: string; leadId: string; orderId: string; positionId?: string; items: Array<{ criterion: Criterion; reason: string }> }) {
+    await this.http.post("/criteria-exceptions", payload);
+  }
+
+  async stepException(id: string, { step, ...payload }: ExceptionStep & { requestId: string; expectedRevision: number }) {
+    await this.http.post(`/criteria-exceptions/${id}/${step}`, payload);
+  }
+
+  /** Adds a person with a name and a phone. A phone already in use returns that person. */
+  async quickAddLead(payload: { fullName: string; phone: string; leadSource: string }) {
+    type Result = { id: string; existed: boolean; archived: boolean };
+    const response = await this.http.post<ApiEnvelope<Result> | Result>("/leads/quick-add", payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async getLeadHistory(leadId: string, params: { offset: number; limit: number }) {
+    type Result = { data: LeadHistoryEntry[]; total: number };
+    const response = await this.http.get<ApiEnvelope<Result> | Result>(`/leads/${leadId}/history`, { params });
+    return unwrapEnvelope(response.data);
+  }
+
+  async pauseLead(leadId: string, action: "pause" | "resume", reason: string) {
+    await this.http.post(`/leads/${leadId}/${action}`, { reason });
+  }
+
+  /** `null` removes the priority mark. */
+  async prioritizeLead(leadId: string, reason: string | null) {
+    if (reason === null) await this.http.delete(`/leads/${leadId}/priority`);
+    else await this.http.put(`/leads/${leadId}/priority`, { reason });
+  }
+
+  async listLeadNotes(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<LeadNote[]> | LeadNote[]>(`/leads/${leadId}/notes`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async addLeadNote(leadId: string, payload: { requestId: string; text: string }) {
+    const response = await this.http.post<ApiEnvelope<LeadNote[]> | LeadNote[]>(`/leads/${leadId}/notes`, payload);
+    return unwrapEnvelope(response.data);
+  }
+
+  async listSavedOrders(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<SavedOrder[]> | SavedOrder[]>(`/leads/${leadId}/saved-orders`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async setSavedOrder(leadId: string, orderId: string, saved: boolean) {
+    const response = await this.http.request<ApiEnvelope<SavedOrder[]> | SavedOrder[]>({ method: saved ? "put" : "delete", url: `/leads/${leadId}/saved-orders/${orderId}` });
+    return unwrapEnvelope(response.data);
+  }
+
+  async listPositionChoices(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<PositionChoice[]> | PositionChoice[]>(`/leads/${leadId}/position-choices`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async savePositionChoice(leadId: string, orderId: string, payload: { workerPositionId?: string | null; factoryPositionId?: string | null }) {
+    await this.http.put(`/leads/${leadId}/position-choices/${orderId}`, payload);
+  }
+
+  async listReserves(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<ReserveRegistration[]> | ReserveRegistration[]>(`/leads/${leadId}/reserves`);
+    return unwrapEnvelope(response.data);
+  }
+
+  async setReserve(leadId: string, orderId: string, registered: boolean) {
+    await this.http.request({ method: registered ? "put" : "delete", url: `/leads/${leadId}/reserves/${orderId}` });
+  }
+
+  async listDocumentVersions(documentId: string) {
+    const response = await this.http.get<ApiEnvelope<DocumentVersion[]> | DocumentVersion[]>(`/documents/${documentId}/versions`);
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Like getDocumentUrl, for one saved version. */
+  async getDocumentVersionUrl(documentId: string, versionId: string): Promise<{ url: string; isObjectUrl: boolean }> {
+    const base = `/documents/${documentId}/versions/${versionId}`;
+    const result = await this.http.get<ApiEnvelope<{ url: string | null }> | { url: string | null }>(`${base}/download-url`);
+    const { url } = unwrapEnvelope(result.data);
+    if (url) return { url, isObjectUrl: false };
+    const response = await this.http.get<Blob>(`${base}/file`, { responseType: "blob" });
+    return { url: window.URL.createObjectURL(response.data), isObjectUrl: true };
   }
 
   async suggestOrders(candidateId: string) {
@@ -790,34 +1087,31 @@ export class SocialCrmApiClient extends AuthenticatedHttp {
     return { blob: response.data, filename };
   }
 
-  async listTrainingFinance(params: { offset: number; limit: number; leadId?: string; orderId?: string; applicationId?: string }) {
-    const response = await this.http.get<ApiEnvelope<TrainingFinanceListResponse> | TrainingFinanceListResponse>("/training-finance", { params });
+  /** The costs of every application of a person. The changes below answer with the same list. */
+  async listCosts(leadId: string) {
+    const response = await this.http.get<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/lead/${leadId}`);
     return unwrapEnvelope(response.data);
   }
 
-  async getTrainingFinance(id: string) {
-    const response = await this.http.get<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>(`/training-finance/${id}`);
+  /** `expectedRevision` is the record's `agreementRevision`, or 0 when there is none yet. */
+  async saveAgreement(applicationId: string, payload: { requestId: string; expectedRevision: number; amountDue: number | null; currency: CostCurrency; orderType: string | null }) {
+    const response = await this.http.put<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/applications/${applicationId}/agreement`, payload);
     return unwrapEnvelope(response.data);
   }
 
-  async getTrainingFinanceByLead(leadId: string) {
-    const response = await this.http.get<ApiEnvelope<TrainingFinanceRecord[]> | TrainingFinanceRecord[]>(`/training-finance/lead/${leadId}`);
+  async addReceipt(applicationId: string, payload: { requestId: string; amount: number; reference: string | null }) {
+    const response = await this.http.post<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/applications/${applicationId}/receipts`, payload);
     return unwrapEnvelope(response.data);
   }
 
-  async createTrainingFinance(payload: { leadId: string; orderId?: string; applicationId?: string; orderType?: string; depositStatusMode?: DepositStatusMode; depositStatus?: string; depositRefunded?: boolean; amountPaid?: number; amountDue?: number; currency?: TrainingFinanceCurrency; visaStatus?: string; visaDate?: string; departureDate?: string }) {
-    const response = await this.http.post<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>("/training-finance", payload);
+  /** With a reason the receipt is rejected, without one it is confirmed. */
+  async decideReceipt(id: string, payload: { requestId: string; reason?: string }) {
+    const response = await this.http.post<ApiEnvelope<CostRecord[]> | CostRecord[]>(`/training-finance/receipts/${id}/${payload.reason ? "reject" : "confirm"}`, payload);
     return unwrapEnvelope(response.data);
   }
 
-  async updateTrainingFinance(id: string, patch: Record<string, unknown>) {
-    const response = await this.http.patch<ApiEnvelope<TrainingFinanceRecord> | TrainingFinanceRecord>(`/training-finance/${id}`, patch);
-    return unwrapEnvelope(response.data);
-  }
-
-  async deleteTrainingFinance(id: string) {
-    const response = await this.http.delete<ApiEnvelope<{ deleted: boolean; id: string }> | { deleted: boolean; id: string }>(`/training-finance/${id}`);
-    return unwrapEnvelope(response.data);
+  async deleteCosts(id: string) {
+    await this.http.delete(`/training-finance/${id}`);
   }
 
   async listRegionGroups() {

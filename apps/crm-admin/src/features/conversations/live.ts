@@ -4,6 +4,7 @@ import type { ThreadListResponse } from "@social-crm/api";
 import {
   connectApi,
   type ConnectAvatarEvent,
+  type ConnectLinkedEvent,
   type ConnectMessageEvent,
   type ConnectOutboxEvent,
   type ConnectReadEvent
@@ -62,6 +63,7 @@ export function useLiveUpdates(mode: LiveMode, onCustomerMessage: (event: Connec
       onOutbox: (event) => applyOutbox(queryClient, event),
       onAvatar: (event) => applyAvatar(queryClient, event),
       onRead: (event) => applyRead(queryClient, event),
+      onLinked: (event) => applyLinked(queryClient, event),
       onDown: () => setLive(false)
     });
     if (mode === "direct") void connect();
@@ -93,6 +95,7 @@ async function keepConnected(
     onOutbox: (event: ConnectOutboxEvent) => void;
     onAvatar: (event: ConnectAvatarEvent) => void;
     onRead: (event: ConnectReadEvent) => void;
+    onLinked: (event: ConnectLinkedEvent) => void;
     onDown: () => void;
   }
 ) {
@@ -116,7 +119,8 @@ async function keepConnected(
         onMessage: on.onMessage,
         onOutbox: on.onOutbox,
         onAvatar: on.onAvatar,
-        onRead: on.onRead
+        onRead: on.onRead,
+        onLinked: on.onLinked
       });
     } catch {
       // Offline, refused or cut. Handled like a normal end: wait, then retry.
@@ -192,6 +196,11 @@ function applyOutbox(queryClient: QueryClient, { threadId, item }: ConnectOutbox
   applyOutboxItem(queryClient, threadId, item);
   // The list marks conversations with a reply that did not go through.
   if (item.status !== "sending") void queryClient.invalidateQueries({ queryKey: ["connect-threads"] });
+}
+
+/** The name, the phone and the other conversations all come with the person. */
+function applyLinked(queryClient: QueryClient, { threadId, leadId }: ConnectLinkedEvent) {
+  for (const queryKey of [["connect-threads"], ["connect-thread", threadId], ["connect-summary"], ["lead", leadId]]) void queryClient.invalidateQueries({ queryKey });
 }
 
 function applyAvatar(queryClient: QueryClient, { channel, threadId, avatar }: ConnectAvatarEvent) {

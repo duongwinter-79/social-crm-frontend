@@ -19,10 +19,10 @@ export function readStringOption<T extends readonly string[]>(
   params: URLSearchParams,
   key: string,
   options: T,
-  fallback = ""
-) {
+  fallback: T[number] | "" = ""
+): T[number] | "" {
   const value = params.get(key) ?? fallback;
-  return options.includes(value) ? value : fallback;
+  return options.includes(value) ? (value as T[number]) : fallback;
 }
 
 export function applySearchParamUpdates(

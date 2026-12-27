@@ -7,7 +7,7 @@ import { UiText } from "@/ui-text/ui-text";
 import { Avatar } from "./avatar";
 import { CHANNELS, channelOf } from "./channels";
 import type { ChannelFilter } from "./queries";
-import { listTime, messagePreview, requestError, threadTitle } from "./format";
+import { listTime, messagePreview, NOT_LINKED, requestError, threadTitle } from "./format";
 
 export function ThreadList(props: {
   channel: ChannelFilter;
@@ -23,6 +23,10 @@ export function ThreadList(props: {
   onSearch: (value: string) => void;
   unreadOnly: boolean;
   onUnreadOnly: (value: boolean) => void;
+  notLinkedOnly: boolean;
+  onNotLinkedOnly: (value: boolean) => void;
+  /** Conversations on the channels shown that nobody is linked to. */
+  notLinkedTotal: number;
   /** Unread conversations on the channels shown, whatever is typed in the search box. */
   unreadTotal: number;
   selectedId: string | null;
@@ -31,7 +35,7 @@ export function ThreadList(props: {
   loadingMore: boolean;
   onLoadMore: () => void;
 }) {
-  const { rows, search, channel, unreadOnly } = props;
+  const { rows, search, channel, unreadOnly, notLinkedOnly } = props;
   const { copy } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const ime = useImeSafeInput<HTMLInputElement>(search, (event) => props.onSearch(event.target.value));
@@ -39,7 +43,7 @@ export function ThreadList(props: {
   // Another selection starts from its first row.
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
-  }, [channel, unreadOnly]);
+  }, [channel, unreadOnly, notLinkedOnly]);
 
   return (
     <section className="connect-list" aria-label={copy({ en: "Conversation list", vi: "Danh sách hội thoại" })}>
@@ -82,6 +86,10 @@ export function ThreadList(props: {
           <button type="button" aria-pressed={unreadOnly} onClick={() => props.onUnreadOnly(!unreadOnly)}>
             {copy({ en: "Unread", vi: "Chưa đọc" })}
             {props.unreadTotal ? ` (${props.unreadTotal})` : ""}
+          </button>
+          <button type="button" aria-pressed={notLinkedOnly} onClick={() => props.onNotLinkedOnly(!notLinkedOnly)}>
+            {copy({ en: "Not linked", vi: "Chưa liên kết" })}
+            {props.notLinkedTotal ? ` (${props.notLinkedTotal})` : ""}
           </button>
         </div>
         <p className="connect-list-count" role="status">
@@ -130,7 +138,8 @@ export function ThreadList(props: {
                     </span>
                     <span className="connect-thread-channel">
                       {channelOf(thread).name}
-                      {channels > 1 ? copy({ en: ` · ${channels} channels`, vi: ` · ${channels} kênh` }) : ""}
+                      {channels > 1 ? copy({ en: ` · ${channels} conversations`, vi: ` · ${channels} hội thoại` }) : ""}
+                      {thread.lead_id ? null : <span className="connect-not-linked">{copy(NOT_LINKED)}</span>}
                     </span>
                   </span>
                 </button>
@@ -152,6 +161,11 @@ export function ThreadList(props: {
                         vi: `Không có hội thoại nào khớp với “${search.trim()}”. Bạn thử tìm theo tên, vài số cuối điện thoại hoặc một từ trong tin nhắn.`
                       })}
                 </span>
+              </>
+            ) : notLinkedOnly ? (
+              <>
+                <strong>{copy({ en: "Nothing waits here", vi: "Không còn hội thoại nào cần gắn" })}</strong>
+                <span>{copy({ en: "Every conversation here belongs to a record.", vi: "Mọi hội thoại ở đây đều đã được gắn với hồ sơ." })}</span>
               </>
             ) : unreadOnly ? (
               <>

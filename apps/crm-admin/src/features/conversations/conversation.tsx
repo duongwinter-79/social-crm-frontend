@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
-import type { ThreadSummary } from "@social-crm/api";
+import { usePermissions, type ThreadSummary } from "@social-crm/api";
 import { connectApi } from "@social-crm/api/connect";
 import { createReturnState, type NavigationReturnState } from "@/app/navigation-state";
 import { useI18n } from "@/i18n";
@@ -10,7 +10,8 @@ import { channelOf } from "./channels";
 import { ComparisonPanel } from "./comparison-panel";
 import { Composer } from "./composer";
 import { FileHelp } from "./file-help";
-import { requestError, threadSubtitle, threadTitle } from "./format";
+import { NOT_LINKED, requestError, threadLabel, threadSubtitle, threadTitle } from "./format";
+import { LinkDialog } from "./link-dialog";
 import { MessageRows, MessagesSkeleton, OutgoingRow } from "./message-rows";
 import { useOutbox } from "./outbox";
 import { liveQuery, POLL_CONVERSATION_MS, POLL_LIVE_MS } from "./queries";
@@ -131,7 +132,9 @@ export function Conversation(props: {
 
   const title = threadTitle(thread, copy);
   const leadId = thread.lead?.id;
-  const channels = thread.leadThreads ?? [];
+  const others = thread.leadThreads ?? [];
+  const [linking, setLinking] = useState(false);
+  const { canEditLeads } = usePermissions();
   const toLead = createReturnState(location, copy({ en: "Conversations", vi: "Hội thoại" }));
   // Opened from this very lead: go back to where they were on it.
   const cameFrom = location.state as NavigationReturnState | null;
@@ -166,11 +169,11 @@ export function Conversation(props: {
         ) : null}
         {props.isAdmin ? <TechnicalDetails thread={thread} messages={ordered} /> : null}
       </header>
-      {channels.length > 1 ? (
-        <div className="connect-switch" role="group" aria-label={copy({ en: "This person's channels", vi: "Các kênh của người này" })}>
-          {channels.map((other) => (
+      {others.length > 1 ? (
+        <div className="connect-switch" role="group" aria-label={copy({ en: "This person's conversations", vi: "Các hội thoại của người này" })}>
+          {others.map((other) => (
             <button key={other.id} type="button" aria-pressed={other.id === thread.id} onClick={() => other.id !== thread.id && props.onSwitch(other.id)}>
-              {channelOf(other).name}
+              {threadLabel(other, others)}
             </button>
           ))}
         </div>
@@ -234,6 +237,23 @@ export function Conversation(props: {
           </button>
         ) : null}
       </div>
+
+      {thread.lead_id ? null : (
+        <div className="connect-link-bar">
+          <span>
+            <strong>{copy(NOT_LINKED)}.</strong>{" "}
+            {canEditLeads
+              ? copy({ en: "Link this conversation to the right person before you go on.", vi: "Bạn hãy gắn hội thoại này với đúng người trước khi xử lý tiếp." })
+              : copy({ en: "A recruiter or an admin will link it to the right person.", vi: "Nhân viên tuyển dụng hoặc quản trị viên sẽ gắn hội thoại này với đúng người." })}
+          </span>
+          {canEditLeads ? (
+            <button type="button" className="connect-crm-link" onClick={() => setLinking(true)}>
+              {copy({ en: "Link to a record", vi: "Gắn hồ sơ" })}
+            </button>
+          ) : null}
+        </div>
+      )}
+      {linking ? <LinkDialog thread={thread} onClose={() => setLinking(false)} /> : null}
 
       {props.isAdmin ? (
         <Composer

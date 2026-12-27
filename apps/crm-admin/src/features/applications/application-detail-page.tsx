@@ -1,3 +1,4 @@
+import { parseMeasurement, showDay } from "../leads/person-data";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -33,6 +34,7 @@ import type {
 } from "@social-crm/api";
 import { LeadPicker } from "@/components/lead-picker";
 import { DOSSIER_FIELD_ROWS } from "@/features/leads/dossier-fields.generated";
+import { phoneOwner } from "../conversations/format";
 import { ApplicationContextNav } from "./application-context-nav";
 
 /**
@@ -54,6 +56,7 @@ const ACQUISITION_SOURCES: { value: LeadAcquisitionSource; en: string; vi: strin
   { value: "tiktok", en: "TikTok", vi: "TikTok" },
   { value: "website", en: "Website", vi: "Website" },
   { value: "gioi_thieu", en: "Referral", vi: "Giới thiệu" },
+  { value: "direct", en: "Direct (office or phone)", vi: "Trực tiếp (đến văn phòng hoặc gọi điện)" },
 ];
 
 /**
@@ -123,7 +126,7 @@ type VerifyFieldDef = {
   en: string;
   vi: string;
   /** UI input type for the Override column. "rows" (a record list) has no override. */
-  input: "text" | "number" | "date" | "select-gender" | "select-yes-no" | "select" | "rows";
+  input: "text" | "number" | "measurement" | "date" | "select-gender" | "select-yes-no" | "select" | "rows";
   /** Options for input "select". */
   options?: ReadonlyArray<{ value: string; vi: string; en: string }>;
 };
@@ -158,8 +161,8 @@ const TYPED_VERIFY_FIELDS: readonly VerifyFieldDef[] = [
   { key: "dateOfBirth",       group: "typed", section: "identity",   en: "Date of birth",      vi: "Ngày sinh",            input: "text" },
   { key: "birthYear",         group: "typed", section: "identity",   en: "Birth year",         vi: "Năm sinh",             input: "number" },
   { key: "gender",            group: "typed", section: "identity",   en: "Gender",             vi: "Giới tính",            input: "select-gender" },
-  { key: "heightCm",          group: "typed", section: "physical",   en: "Height (cm)",        vi: "Chiều cao (cm)",       input: "number" },
-  { key: "weightKg",          group: "typed", section: "physical",   en: "Weight (kg)",        vi: "Cân nặng (kg)",        input: "number" },
+  { key: "heightCm",          group: "typed", section: "physical",   en: "Height (cm)",        vi: "Chiều cao (cm)",       input: "measurement" },
+  { key: "weightKg",          group: "typed", section: "physical",   en: "Weight (kg)",        vi: "Cân nặng (kg)",        input: "measurement" },
   { key: "hometownProvince",  group: "typed", section: "background", en: "Hometown",           vi: "Hộ khẩu",              input: "text" },
   { key: "address",           group: "typed", section: "background", en: "Address",            vi: "Địa chỉ",              input: "text" },
   { key: "experienceField",   group: "typed", section: "work",       en: "Experience field",   vi: "Ngành kinh nghiệm",    input: "text" },
@@ -328,6 +331,12 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
   const [newLeadFullName, setNewLeadFullName] = useState(restoredSession?.newLeadFullName ?? "");
   const [newLeadDisplayName, setNewLeadDisplayName] = useState(restoredSession?.newLeadDisplayName ?? "");
   const [newLeadPhone, setNewLeadPhone] = useState(restoredSession?.newLeadPhone ?? "");
+  // The record that has this phone already, once the server refused because of it.
+  const [sharedPhone, setSharedPhone] = useState<{ phone: string; owner: NonNullable<ReturnType<typeof phoneOwner>> } | null>(null);
+  const [duplicatePhoneReason, setDuplicatePhoneReason] = useState("");
+  // A form left open since before an update has no list yet.
+  const phoneMatches = verifyResult?.phoneMatches ?? [];
+  const phoneTaken = sharedPhone?.phone === newLeadPhone.trim() ? sharedPhone.owner : null;
   const [newLeadAcquisitionSource, setNewLeadAcquisitionSource] = useState<LeadAcquisitionSource>(restoredSession?.newLeadAcquisitionSource ?? "zalo");
 
   const { canManageDocuments } = usePermissions();
@@ -481,6 +490,8 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
     setNewLeadFullName("");
     setNewLeadDisplayName("");
     setNewLeadPhone("");
+    setSharedPhone(null);
+    setDuplicatePhoneReason("");
     setNewLeadAcquisitionSource("zalo");
   }
 
@@ -672,6 +683,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
             phone: newLeadPhone.trim() || undefined,
             source: channelSource,
             leadSource: newLeadAcquisitionSource,
+            duplicatePhoneReason: phoneTaken ? duplicatePhoneReason.trim() : undefined,
           },
           dossierFields,
         },
@@ -688,6 +700,8 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
         },
         onError: (err: unknown) => {
           if (handleStaleSessionError(err)) return;
+          const owner = phoneOwner(err);
+          if (owner) return setSharedPhone({ phone: newLeadPhone.trim(), owner });
           setStageError(
             apiErrorMessage(err)
             ?? copy({ en: "Could not create the lead and link the form.", vi: "Không thể tạo ứng viên và gắn hồ sơ." }),
@@ -1194,7 +1208,7 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
                                 type={field.input === "number" ? "number" : field.input === "date" ? "date" : "text"}
                                 value={override}
                                 onChange={(value) => setOverride(field.key, value)}
-                                placeholder={String(displayValue(formVal))}
+                                placeholder={field.key === "dateOfBirth" ? "15/05/1998" : String(displayValue(formVal))}
                               />
                             )}
                           </div>
@@ -1214,17 +1228,19 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
               <Panel
                 title={<UiText id="appdetail.phone-match.title" />}
                 subtitle={
-                  verifyResult.phoneMatch
+                  phoneMatches.length
                     ? <UiText id="appdetail.phone-match.subtitle.found" />
                     : <UiText id="appdetail.phone-match.subtitle.none" />
                 }
               >
-                {verifyResult.phoneMatch ? (
-                  <LeadSuggestionRow
-                    lead={verifyResult.phoneMatch}
-                    onPick={() => handleConfirmWithExistingLead(verifyResult.phoneMatch!.id)}
-                    disabled={isCommitting}
-                  />
+                {phoneMatches.length ? (
+                  <ul className="space-y-2">
+                    {phoneMatches.map((lead) => (
+                      <li key={lead.id}>
+                        <LeadSuggestionRow lead={lead} onPick={() => handleConfirmWithExistingLead(lead.id)} disabled={isCommitting} />
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </Panel>
 
@@ -1273,7 +1289,27 @@ export function ApplicationDetailPage(props: { embeddedLeadId?: string; embedded
                       ))}
                     </select>
                   </label>
-                  <Button onClick={handleConfirmCreateNew} disabled={isCommitting} className="w-full">
+                  {phoneTaken ? (
+                    <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm leading-6 text-amber-900">
+                      <p>
+                        {copy({
+                          en: `This phone already belongs to ${phoneTaken.name ?? "another record"}${phoneTaken.archived ? ", which is archived" : ""}.`,
+                          vi: `Số điện thoại này đã có trong ${phoneTaken.archived ? "hồ sơ đã lưu trữ" : "hồ sơ"} của ${phoneTaken.name ?? "một người khác"}.`,
+                        })}
+                      </p>
+                      {phoneTaken.archived ? null : (
+                        <Button variant="secondary" size="sm" disabled={isCommitting} onClick={() => handleConfirmWithExistingLead(phoneTaken.id)}>
+                          {copy({ en: "It is the same person: use that record", vi: "Đây là cùng một người, dùng hồ sơ đó" })}
+                        </Button>
+                      )}
+                      <FieldInput
+                        label={copy({ en: "If it is somebody else, why they share the phone", vi: "Nếu là người khác, bạn hãy ghi lý do dùng chung số" })}
+                        value={duplicatePhoneReason}
+                        onChange={setDuplicatePhoneReason}
+                      />
+                    </div>
+                  ) : null}
+                  <Button onClick={handleConfirmCreateNew} disabled={isCommitting || Boolean(phoneTaken && !duplicatePhoneReason.trim())} className="w-full">
                     {isCommitting
                       ? copy({ en: "Creating…", vi: "Đang tạo…" })
                       : copy({ en: "Create lead & link form", vi: "Tạo ứng viên & gắn hồ sơ" })}
@@ -1526,6 +1562,10 @@ function buildDossierFields(
       if (field.input === "number") {
         const n = Number(raw);
         value = Number.isFinite(n) ? n : null;
+      } else if (field.input === "measurement") {
+        // Something that is not a measurement goes to the server as typed, which refuses it.
+        const n = parseMeasurement(raw);
+        value = n === undefined ? raw : n;
       } else if (field.input === "select-yes-no") {
         value = raw === "true" ? true : raw === "false" ? false : null;
       } else if (field.input === "rows") {
@@ -1564,7 +1604,7 @@ function displayValue(value: any): string {
     return parts.filter(Boolean).join("; ") || "—";
   }
   if (typeof value === "boolean") return value ? "Có" : "Không";
-  return String(value);
+  return showDay(String(value));
 }
 
 function LeadSuggestionRow(props: {

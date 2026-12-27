@@ -124,6 +124,8 @@ const enumLabels: Record<string, Copy> = {
   tiktok: { en: "TikTok", vi: "TikTok" },
   website: { en: "Website", vi: "Website" },
   gioi_thieu: { en: "Referral", vi: "Giới thiệu" },
+  direct: { en: "Direct", vi: "Trực tiếp" },
+  excel: { en: "Excel", vi: "Excel" },
   // AI confidence levels
   high: { en: "High", vi: "Cao" },
   medium: { en: "Medium", vi: "Trung bình" },
@@ -356,10 +358,15 @@ export function I18nProvider(props: PropsWithChildren) {
           "Promote lead to candidate": { en: "Promote lead to candidate", vi: "Chuyển thành hồ sơ ứng viên" },
           "Create application": { en: "Create application", vi: "Tạo ứng tuyển" },
           "Complete required documents": { en: "Complete required documents", vi: "Hoàn thiện giấy tờ bắt buộc" },
-          "Create training-finance record": { en: "Create training-finance record", vi: "Tạo bản ghi đào tạo & tài chính" },
-          "Advance visa readiness": { en: "Advance visa readiness", vi: "Đẩy tiến độ visa" },
-          "Schedule departure": { en: "Schedule departure", vi: "Lên lịch xuất cảnh" },
-          "Monitor departure completion": { en: "Monitor departure completion", vi: "Theo dõi hoàn tất xuất cảnh" },
+          "Continue application": { en: "Continue application", vi: "Tiếp tục ứng tuyển" },
+          "Confirm the position": { en: "Confirm the position", vi: "Xác nhận vị trí" },
+          "Check the criteria again": { en: "Check the criteria again", vi: "Đối chiếu lại tiêu chí" },
+          "Assign slot": { en: "Give a slot", vi: "Phân suất" },
+          "Record contract": { en: "Record contract", vi: "Nhập ngày ký hợp đồng" },
+          "Record visa": { en: "Record visa", vi: "Nhập ngày cấp visa" },
+          "Schedule flight": { en: "Schedule flight", vi: "Lên lịch bay" },
+          "Confirm departure": { en: "Confirm departure", vi: "Xác nhận đã xuất cảnh" },
+          "Departure confirmed": { en: "Departed", vi: "Đã xuất cảnh" },
         };
         return map[value] ? map[value][lang] : value;
       },

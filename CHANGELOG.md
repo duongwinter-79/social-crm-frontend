@@ -1,6 +1,160 @@
 # Changelog
 
+## 2026-12-27
+
+### Fixes from the review of this release
+
+- Opening another person from a person's page no longer carries over what was typed. Every page now starts fresh when its address changes.
+- Trying again after the connection was lost no longer records the same receipt twice.
+- A receipt that still waits when an application ends can be confirmed or rejected. Before, it could only be read.
+- Dialogs stay open with the reason when saving fails, instead of closing. They keep the keyboard inside, close with Escape and return the focus. A click beside a dialog with fields no longer closes it.
+- When somebody else saved a check first, the dialog shows what they saved and keeps what you typed. In "Chăm sóc" it says that nothing was saved and to open the window again.
+- A document read into a new order keeps what was typed meanwhile. "Bỏ dữ liệu đã điền" takes only the document's values out.
+- When a Form names a phone that somebody already has, "Tạo ứng viên" names that person. Staff use that record, or write why two people share the phone. Everybody with the phone is listed.
+- A person at the contract step or later without a slot, from before slots existed, can be given one.
+- Ứng tuyển, contract, visa and flight are locked while a person is paused, as the server refuses them anyway.
+- The history of an order can be read to its beginning. Lists refresh after a person's details, an order or a Form file change.
+- A page that fails shows a message and "Tải lại trang" instead of a blank app. An order state or notification this version does not know no longer breaks a page.
+- "Không tìm thấy hồ sơ này" in "Chăm sóc" appears only when the record is really gone, not when loading fails.
+- **Deploy together with the backend from the same date.** That backend refuses to save an application step from the older web app. Staff reload open tabs after the update.
+
+### Comparing and merging duplicate records
+
+- An admin sees on a record when another one has the same phone, and can compare the two side by side: contact details, step, source and what each one holds.
+- "Gộp vào hồ sơ này" is offered when the name matches too and the other record is still empty. Otherwise the dialog says why both are kept.
+- The merged record moves to the archive and the main one links to it. "Hoàn tác gộp" there brings it back.
+- The warning that the AI found a phone already in use now links to that record instead of showing its id.
+
+### Conversations wait until staff link them
+
+- Someone new who writes on Zalo or Facebook no longer gets a record at once. The conversation shows "Chưa liên kết hồ sơ", and a button in the list shows only those, with their number.
+- Recruiters and admins press "Gắn hồ sơ" to choose an existing record or create a new one. Other roles see the conversation but cannot link it. A link cannot be moved to another record.
+- When the phone already belongs to somebody, the dialog names that person. Staff link to that record, or write why two people share the phone.
+- A person can have several conversations, also on one channel. The inbox and the person's page let staff choose between them.
+- The history shows when a conversation was linked.
+- Needs the backend from the same date. Deploy that first.
+
+### Document staff and finance staff share contract, visa and departure
+
+- Both can fill in "Hợp đồng và visa" and "Lịch bay", and confirm a departure. "Chi phí" stays with finance staff and admins.
+- The next step after the visa is shown as document staff's. Their dashboard also links to people without a flight and to departures to confirm.
+
+### Exceptions to single criteria
+
+- Checking someone against an order now lists every criterion they miss, with what is asked for and what is on file. Nominating stays locked until each one has an approved exception.
+- Recruiters request exceptions for one or several criteria at once. Order managers record the factory's answer and its conditions. Admins verify the conditions and approve or refuse each one, but never their own request.
+- When the person's data or the criteria change, only the exception concerned has to be requested again.
+- Health, a false profile, being under 18 and missing data cannot be excused.
+- Confirming the factory's position works the same way. An application made with exceptions says so.
+- New bell groups for requests that wait for the factory, wait for a decision or have been answered.
+- Needs the backend from the same date. Deploy that first.
+
+### Receipts
+
+- "Chi phí" shows the agreed amount, what has been confirmed and what waits. Each amount received is recorded on its own, with an optional receipt number, and counts once finance staff or an admin confirm it. A rejected one stays in the list with the reason.
+- Costs of earlier applications stay visible below and cannot be changed. A deposit status set by hand earlier, such as "Đã hoàn cọc", is shown as history.
+- Amounts can be typed as 25.000.000 or 25,000,000. The amount is repeated under the field so that a missing zero is noticed.
+- The bell reminds finance staff and admins of receipts to confirm.
+- The separate page `/training-finance/:id` is gone. Its texts no longer appear in the text settings.
+- Needs the backend from the same date. Deploy that first.
+
+### Positions, new checks and reserves
+
+- An order can be divided into positions on the "Tiêu chí" tab. Each has its own criteria and number of people, and can be stopped, continued or deleted. Orders without positions look the same as before.
+- When nominating, each position is compared separately. "Để nhà máy xếp vị trí sau" leaves the choice to the factory. The worker's choice and the factory's choice are recorded side by side, then "Xác nhận vị trí" confirms it.
+- When the criteria change, people who have not passed the interview are marked "cần đối chiếu lại" on the order, on their own page and in the bell. "Đối chiếu lại" saves the new result and does not move anyone.
+- "Đăng ký dự bị" puts a person on an order's reserve list, also when the order is full. Reserves are listed apart from the nominated candidates.
+- Needs the backend from the same date. Deploy that first.
+
+### Slots
+
+- "Phân suất", "Đưa vào danh sách chờ suất" and "Nhả suất", each with a reason, on the order's candidate list and on the candidate's application. Only admins see the buttons for now.
+- Order progress counts the slots given out, not everyone who passed the interview. It also shows how many people passed and wait for a slot, and how far an order is above its quantity.
+- The next step and the contract dates stay closed until the person has a slot. The page says so.
+- An ended application whose slot was not released shows "Suất chưa nhả". Each application lists its slot history.
+- The bell reminds admins of people who passed the interview and have no slot.
+- Needs the backend from the same date. Deploy that first.
+
+### Order status, deadline and recruitment rounds
+
+- Orders show their code, one of six statuses and the deadline. The list filters by status and finds an order by its code.
+- An order has five tabs: overview, criteria, candidates (also the ended applications), interview schedule and change history.
+- Buttons open, pause, close and reopen an order. Only an admin sees the button to reopen.
+- "Tạo đợt tuyển mới" copies the factory, the job and the criteria. The number of people, dates, pay and cost are entered again, with the previous values shown as a hint.
+- After reading a Word file for a factory that already has orders, the new order can be linked as a new round.
+- Saving an order sends only the changed fields, so two people editing different fields no longer undo each other.
+- Needs the backend from the same date. Deploy that first.
+
+### Excel import, sources and dashboard
+
+Needs the backend from the same date. Deploy that first.
+
+- new button **Nhập Excel** on the candidate list, for recruiters and admins: choose a file, a sheet, the row with the headings and the columns, look at every row with its problems, then create the new people. People who are already in the CRM are never changed, and their row links to them
+- the birth date, address and work details from the file are offered on the form as "Chưa xác minh" until staff use and confirm them
+- new sources **Trực tiếp** and **Excel**. The list, the filter and the candidate page show where a person came from, not only the chat channel. "Mini App" is gone from the filter
+- the dashboard starts with the last 7 or 30 days: people received, hot, waiting for an interview, unread chats, a chart per day and **Nguồn tiếp nhận**, which always lists Zalo, Facebook, TikTok, Trực tiếp and Excel. Each number opens the matching list
+- **Bắt đầu từ đây** gives each role its first screens. It replaces the role queues, which only counted the first 12 records
+- the menu has two groups, "Công việc hằng ngày" and "Dữ liệu và hệ thống". "Ứng viên tiềm năng" is now "Hồ sơ ứng viên", and the admins' old import is "Nhập file cơ bản". A name changed in the text settings stays as it was set there
+- the old import no longer offers "Cập nhật ứng viên", because it no longer changes existing people
+
+### Exact ages, decimals, document validity and issues
+
+Needs the backend from the same date. Deploy that first.
+
+- **Ngày sinh** is typed as day/month/year and fills in the birth year. A day that does not exist, a future day or a birth year that does not match is not saved. Every screen shows the age on that day
+- height and weight take up to two decimals, with a comma or a dot. An unusual value gets a note but can be saved
+- judicial record no. 2 is valid for six months from its issue date. The expiry date is calculated, and the issue date is no longer filled in with today
+- editing a confirmed form asks for a new confirmation, with a button on the documents tab for staff who may confirm
+- a refused save on the documents list, the form and an order now shows the reason from the server instead of breaking the page
+- new section **Vướng mắc** on a candidate, for the order, the documents and the cost: "Chưa kiểm tra", "Đạt" or "Có vướng mắc", with a reason, a person responsible and a due date. The bell shows issues that are due, and the candidate list has the filter "Có vướng mắc". The section can be moved or hidden in a template, with the id `reviews`
+
+### Flight details, departure corrections and care after departure
+
+Needs the backend from the same date. Deploy that first.
+
+- a flight also has a time and a number, both optional
+- **Đính chính xuất cảnh**, under a confirmed departure: accountants and admins ask to change the date or to undo a mistaken confirmation, with a reason and evidence. Document staff or another admin decide. Nobody can approve their own request
+- new page **Chăm sóc sau xuất cảnh** for operations managers and admins: people who have left, filtered by month of departure, person responsible, status and who is due. Each person has contact details abroad, a next contact, work to handle and a care log. The form keeps its own phone number
+- the bell shows corrections to decide and people abroad who are due for a contact
+- template page ids `care` and `care-detail`
+- a confirmation dialog taller than the screen scrolls
+
+### Daily work on candidates and orders
+
+Needs the backend from the same date. Deploy that first.
+
+- **+ Thêm ứng viên** adds a person with a name, a phone and a source. If the phone is already in the CRM, it offers to open that record
+- the candidate list can be filtered by score level, "Chưa có lịch bay", "Đến hạn xác nhận xuất cảnh", "Ưu tiên xử lý riêng" and "Đang tạm dừng", and sorted by newest, oldest or score. The CSV export follows
+- on a candidate, **Tạm dừng hồ sơ**, **Tiếp tục xử lý** and **Ưu tiên xử lý riêng** ask for a reason. A paused record shows why and hides the steps
+- the next step names the team responsible for it
+- new sections on a candidate: **Ghi chú tư vấn**, **Lịch sử xử lý** and **Đơn quan tâm và đơn gợi ý**. They can be moved or hidden in a template like the others. A template saved before shows them at the end of their tab
+- **Các bản Form đã xác nhận** opens earlier confirmed versions of the form
+- the order list can be searched, without accents too, and filtered by recruitment status, region and gender
+- an order has contract length, allowances, deductions, expected cost, what it covers and a contact person
+- the reason a candidate does not fit an order is shown in Vietnamese in the order list
+
+### Ending an application and applying again
+
+Needs the backend from the same date. Deploy that first.
+
+- **Đóng ứng tuyển** in the "Ứng tuyển" section replaces "Rút & tư vấn lại" and the closed statuses in the step list. It asks what happened and why, and says what follows. Cancelling and moving to another order are for admins
+- **Ghi vắng phỏng vấn** and **Hoãn phỏng vấn** record what happened and keep the application open
+- without an open application, the section checks the person against an order first, shows the result in plain words, and nominates from there. A poor match warns but does not block. Orders that no longer recruit cannot be chosen
+- a signed form is no longer asked for here. The server only needs the form's required data, since 2026-10-29
+- **Các lần ứng tuyển trước** lists earlier applications with their reason and dates. **Ứng tuyển lại** starts a new one for the same order
+- a closed application's contract, visa, flight and costs no longer appear as the current ones
+
 ## 2026-12-26
+
+### Contract, visa and flight are separate from costs
+
+Needs the backend from the same date. Deploy that first.
+
+- the old "Đào tạo & tài chính" part of a lead is now three sections: **Hợp đồng và visa**, **Lịch bay** and **Chi phí**
+- a planned flight date no longer marks anyone as departed. **Xác nhận đã xuất cảnh** does, with the actual date and a note. The section lists what is still missing
+- **Chi phí** is only shown to accountants and admins, and unpaid costs never hold anyone back. Document staff enter the contract and visa, accountants the flight and the departure
+- costs are gone from the progress bar and the suggested next steps
+- if someone else saved first, the screen says so and loads the latest information
 
 ### Signing out clears what was loaded
 

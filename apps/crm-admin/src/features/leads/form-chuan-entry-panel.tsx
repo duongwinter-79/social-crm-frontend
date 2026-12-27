@@ -1,3 +1,4 @@
+import { getRequestErrorMessage } from "@/app/request-notifications";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Input } from "@social-crm/ui";
@@ -34,7 +35,6 @@ import {
   readVision,
   readWorkRows,
   visionLegacyDetail,
-  ageFrom,
   exportFileName,
   suggestedExportName,
   CHINESE_OPTIONS,
@@ -46,6 +46,8 @@ import {
   writeEnglish,
   type WorkRow
 } from "./form-chuan-values";
+import { vietnamToday } from "../milestones/milestones";
+import { ageOn, isUnusual, parseDay, parseMeasurement, showDay } from "./person-data";
 
 /**
  * FORM CHUẨN entry screen — the worker's form, filled on screen in the order of
@@ -187,7 +189,7 @@ function buildBaseline(lead: Lead, snapshot: LeadQualificationSnapshot | undefin
     desiredSalary: text(v("desiredSalary")),
     preferredRegion: Array.isArray(regions) ? regions.filter((r): r is string => typeof r === "string") : [],
     address: text(profile?.address),
-    dateOfBirth: text(profile?.dateOfBirth).slice(0, 10),
+    dateOfBirth: showDay(text(profile?.dateOfBirth).slice(0, 10)),
     hasPassport: boolText(v("hasPassport")),
     hasWorkedAbroad: boolText(v("hasWorkedAbroad")),
     healthMeetsCriteria: boolText(v("healthMeetsCriteria")),
@@ -215,14 +217,30 @@ function buildSuggestions(lead: Lead, snapshot: LeadQualificationSnapshot | unde
   return {
     fullName: pick(lead.fullName, p.fullName),
     phone: pick(lead.phone),
+    dateOfBirth: showDay(pick(lead.dateOfBirth)),
+    address: pick(lead.importDetails?.address),
     birthYear: pick(m.birthYear, lead.birthYear, p.birthYear),
     gender: pick(m.gender, lead.gender, p.gender),
-    height: pick(m.height, m.heightCm, p.heightCm),
-    weight: pick(m.weight, m.weightKg, p.weightKg),
+    height: pick(m.height, m.heightCm, lead.heightCm, p.heightCm),
+    weight: pick(m.weight, m.weightKg, lead.weightKg, p.weightKg),
     experienceField: pick(m.experienceField, p.experienceField),
     desiredIndustry: pick(m.desiredIndustry, p.desiredIndustry),
     desiredSalary: pick(m.desiredSalary, p.desiredSalary)
   } as Record<string, string>;
+}
+
+const MEASUREMENT_PROBLEM = {
+  height: { en: "Height: enter a number of centimetres, such as 165 or 165.5.", vi: "Chiều cao: hãy nhập số cm, ví dụ 165 hoặc 165,5." },
+  weight: { en: "Weight: enter a number of kilograms, such as 52 or 52.5.", vi: "Cân nặng: hãy nhập số kg, ví dụ 52 hoặc 52,5." }
+};
+
+/** What to correct in the birth date or year, or null. */
+function birthProblem(draft: Pick<Draft, "dateOfBirth" | "birthYear">): { en: string; vi: string } | null {
+  const [day, year] = [parseDay(draft.dateOfBirth), parseYear(draft.birthYear)];
+  if (day === undefined) return { en: "Date of birth: enter a real day as DD/MM/YYYY, not after today.", vi: "Ngày sinh: hãy nhập một ngày có thật theo dạng ngày/tháng/năm, không sau hôm nay." };
+  if (year === undefined) return { en: "Birth year: enter 4 digits.", vi: "Năm sinh: hãy nhập đủ 4 chữ số." };
+  if (day && year && Number(day.slice(0, 4)) !== year) return { en: "The birth year does not match the date of birth.", vi: "Năm sinh không khớp với ngày sinh." };
+  return null;
 }
 
 /** Family birth years: typed as text, sent as a 4-digit year. */
@@ -427,6 +445,14 @@ export function FormChuanEntryPanel(props: {
 
   const set = <K extends keyof Omit<Draft, "soft">>(k: K, v: Draft[K]) => setEdits((e) => ({ ...e, [k]: v }));
   const soft = draft.soft;
+  /** A complete birth date also says the birth year. */
+  const setBirthDate = (typed: string) => {
+    const day = parseDay(typed);
+    setEdits((e) => ({ ...e, dateOfBirth: typed, ...(day ? { birthYear: day.slice(0, 4) } : {}) }));
+  };
+  const age = ageOn(vietnamToday(), parseDay(draft.dateOfBirth), parseYear(draft.birthYear));
+  const unusual = (k: "height" | "weight") =>
+    isUnusual(k, draft[k]) ? copy({ en: "This is unusual. Please check it.", vi: "Số này khác thường. Bạn hãy kiểm tra lại." }) : undefined;
   const setSoft = (patch: Soft) => setEdits((e) => ({ ...e, soft: { ...(e.soft ?? {}), ...patch } }));
   const dirty = !sameJson(draft, baseline);
   const disabled = !canEdit;
@@ -448,10 +474,15 @@ export function FormChuanEntryPanel(props: {
       if (changed("displayName")) identity.displayName = draft.displayName.trim() || null;
 
       const q: Record<string, unknown> = {};
-      for (const k of ["birthYear", "height", "weight"] as const) {
+      if (changed("dateOfBirth") || changed("birthYear")) {
+        const problem = birthProblem(draft);
+        if (problem) throw new Error(copy(problem));
+      }
+      if (changed("birthYear")) q.birthYear = parseYear(draft.birthYear);
+      for (const k of ["height", "weight"] as const) {
         if (!changed(k)) continue;
-        const n = parseWholeNumber(draft[k]) ?? (/^\d{4}$/.test(draft[k].trim()) ? Number(draft[k].trim()) : undefined);
-        if (n === undefined) throw new Error(copy({ en: `${k} must be a number`, vi: `${k} phải là số` }));
+        const n = parseMeasurement(draft[k]);
+        if (n === undefined) throw new Error(copy(MEASUREMENT_PROBLEM[k]));
         q[k] = n;
       }
       if (changed("gender")) q.gender = draft.gender || null;
@@ -509,7 +540,7 @@ export function FormChuanEntryPanel(props: {
       }
       const typedPatch: Record<string, string | null> = {};
       if (changed("address")) typedPatch.address = draft.address.trim() || null;
-      if (changed("dateOfBirth")) typedPatch.dateOfBirth = draft.dateOfBirth || null;
+      if (changed("dateOfBirth")) typedPatch.dateOfBirth = parseDay(draft.dateOfBirth) ?? null;
       const typed = Object.keys(typedPatch).length ? typedPatch : undefined;
 
       // One after another, never in parallel: the identity and qualification
@@ -529,9 +560,9 @@ export function FormChuanEntryPanel(props: {
       setTattooAnswer(null);
       return true;
     } catch (err) {
-      const message =
-        (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message ?? (err as Error)?.message;
-      setSaveError(Array.isArray(message) ? message.join("; ") : String(message ?? "Save failed"));
+      // What this screen found itself, or the server's answer.
+      const ownProblem = err instanceof Error && !("isAxiosError" in err) ? err.message : null;
+      setSaveError(ownProblem ?? getRequestErrorMessage(err, { en: "The form could not be saved.", vi: "Chưa lưu được Form." }));
       return false;
     }
   }
@@ -555,6 +586,7 @@ export function FormChuanEntryPanel(props: {
   const marital = readMarital(soft.maritalStatus);
   const workRows = readWorkRows(soft.workExperience);
   const shownRows = workRows.length ? workRows : [EMPTY_WORK_ROW];
+  const [excelRow] = readWorkRows(lead.importDetails?.work ? [lead.importDetails.work] : []);
   const beenToTaiwan = soft.hasBeenToTaiwan === true ? "Đã từng" : soft.hasBeenToTaiwan === false ? "Chưa" : null;
 
   const missing = readiness.data?.requiredMissing ?? [];
@@ -675,11 +707,20 @@ export function FormChuanEntryPanel(props: {
               <Input label={`${copy({ en: "Birth year", vi: "Năm sinh" })} *`} inputMode="numeric" value={draft.birthYear} onChange={(e) => set("birthYear", e.target.value)} disabled={disabled} />
               <Unverified value={suggestions.birthYear} current={draft.birthYear} onUse={() => set("birthYear", suggestions.birthYear)} disabled={disabled} />
             </div>
-            <Input label={copy({ en: "Age", vi: "Tuổi" })} value={ageFrom(draft.dateOfBirth, draft.birthYear)} disabled readOnly />
+            <Input label={copy({ en: "Age", vi: "Tuổi" })} value={age === null ? "" : String(age)} disabled readOnly />
           </div>
         </div>
         <div className="max-w-xs">
-          <Input type="date" label={copy({ en: "Date of birth", vi: "Ngày sinh" })} value={draft.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} disabled={disabled} />
+          <Input
+            label={copy({ en: "Date of birth", vi: "Ngày sinh" })}
+            inputMode="numeric"
+            placeholder="15/05/1998"
+            hint={birthProblem(draft) ? copy(birthProblem(draft)!) : copy({ en: "Day/month/year. Leave it empty if only the year is known.", vi: "Ngày/tháng/năm. Hãy để trống nếu chỉ biết năm sinh." })}
+            value={draft.dateOfBirth}
+            onChange={(e) => setBirthDate(e.target.value)}
+            disabled={disabled}
+          />
+          <Unverified value={suggestions.dateOfBirth} current={draft.dateOfBirth} onUse={() => setBirthDate(suggestions.dateOfBirth)} disabled={disabled} />
         </div>
         <div className={ROW_SHORT}>
           <div>
@@ -687,11 +728,11 @@ export function FormChuanEntryPanel(props: {
             <Unverified value={suggestions.gender === "male" ? "Nam" : suggestions.gender === "female" ? "Nữ" : ""} current={draft.gender === "male" ? "Nam" : draft.gender === "female" ? "Nữ" : ""} onUse={() => set("gender", suggestions.gender)} disabled={disabled} />
           </div>
           <div>
-            <Input label={`${copy({ en: "Height (cm)", vi: "Chiều cao (cm)" })} *`} inputMode="numeric" value={draft.height} onChange={(e) => set("height", e.target.value)} disabled={disabled} />
+            <Input label={`${copy({ en: "Height (cm)", vi: "Chiều cao (cm)" })} *`} inputMode="decimal" hint={unusual("height")} value={draft.height} onChange={(e) => set("height", e.target.value)} disabled={disabled} />
             <Unverified value={suggestions.height} current={draft.height} onUse={() => set("height", suggestions.height)} disabled={disabled} />
           </div>
           <div>
-            <Input label={`${copy({ en: "Weight (kg)", vi: "Cân nặng (kg)" })} *`} inputMode="numeric" value={draft.weight} onChange={(e) => set("weight", e.target.value)} disabled={disabled} />
+            <Input label={`${copy({ en: "Weight (kg)", vi: "Cân nặng (kg)" })} *`} inputMode="decimal" hint={unusual("weight")} value={draft.weight} onChange={(e) => set("weight", e.target.value)} disabled={disabled} />
             <Unverified value={suggestions.weight} current={draft.weight} onUse={() => set("weight", suggestions.weight)} disabled={disabled} />
           </div>
         </div>
@@ -701,7 +742,10 @@ export function FormChuanEntryPanel(props: {
           <Seg label={copy({ en: "Handedness", vi: "Thuận tay" })} options={HAND_OPTIONS} value={readHand(soft.handedness)} onChange={(v) => setSoft({ handedness: v })} disabled={disabled} />
         </div>
         <div className={ROW}>
-          <Input label={copy({ en: "Address", vi: "Địa chỉ" })} value={draft.address} onChange={(e) => set("address", e.target.value)} disabled={disabled} />
+          <div>
+            <Input label={copy({ en: "Address", vi: "Địa chỉ" })} value={draft.address} onChange={(e) => set("address", e.target.value)} disabled={disabled} />
+            <Unverified value={suggestions.address} current={draft.address} onUse={() => set("address", suggestions.address)} disabled={disabled} />
+          </div>
           <Input label={copy({ en: "Region", vi: "Khu vực" })} value={draft.region} onChange={(e) => set("region", e.target.value)} disabled={disabled} />
         </div>
         <div className="max-w-sm">
@@ -978,6 +1022,9 @@ export function FormChuanEntryPanel(props: {
             </li>
           ))}
         </ol>
+        {excelRow && !workRows.length ? (
+          <Unverified value={Object.values(excelRow).filter(Boolean).join(" · ")} current="" onUse={() => setWorkRows([excelRow])} disabled={disabled} />
+        ) : null}
         {canEdit ? (
           <Button variant="secondary" size="sm" onClick={() => setWorkRows([...shownRows, { ...EMPTY_WORK_ROW }])}>
             {copy({ en: "+ Add a job", vi: "+ Thêm dòng kinh nghiệm" })}

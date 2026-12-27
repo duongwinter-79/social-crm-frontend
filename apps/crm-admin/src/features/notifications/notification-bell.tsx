@@ -1,8 +1,10 @@
+import { reviewTopic } from "../reviews/reviews";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useNotificationsQuery, type NotificationGroup, type NotificationItem, type NotificationKind } from "@social-crm/api";
 import { useLiveInbox } from "@/features/conversations/live-inbox";
 import { useI18n } from "@/i18n";
+import { knownGroups, NOTIFICATION_TITLES } from "./notification-kinds";
 import "./notification-bell.css";
 
 /** Rows shown before "Show more". */
@@ -10,19 +12,19 @@ const FIRST_ROWS = 3;
 
 type Copy = (value: { en: string; vi: string }) => string;
 
-const titles: Record<NotificationKind, { en: string; vi: string }> = {
-  departure_due: { en: "Confirm departure", vi: "Cần xác nhận đã xuất cảnh" },
-  departure_soon: { en: "Departing in the next 7 days", vi: "Xuất cảnh trong 7 ngày tới" },
-  interview_result: { en: "Interview result missing", vi: "Chưa có kết quả phỏng vấn" },
-  documents_expiring: { en: "Documents expired or expiring in 7 days", vi: "Giấy tờ đã hoặc sắp hết hạn trong 7 ngày" }
-};
-
 /** 2026-12-25 → 25/12/2026 */
 const showDate = (date: string) => date.split("-").reverse().join("/");
 
 function itemNote(kind: NotificationKind, item: NotificationItem, copy: Copy, formatDocumentType: (value: string) => string) {
   const date = showDate(item.date);
-  if (kind === "interview_result") return [copy({ en: `Interview on ${date}`, vi: `Phỏng vấn ngày ${date}` }), item.detail].filter(Boolean).join(" · ");
+  if (kind === "interview_result" || kind === "slot_waiting") return [copy({ en: `Interview on ${date}`, vi: `Phỏng vấn ngày ${date}` }), item.detail].filter(Boolean).join(" · ");
+  if (kind === "criteria_changed") return [item.detail, copy({ en: `updated on ${date}`, vi: `cập nhật ngày ${date}` })].filter(Boolean).join(" · ");
+  if (kind.startsWith("exception_")) {
+    return [item.detail, copy({ en: `since ${date}`, vi: `từ ngày ${date}` }), item.count > 1 ? copy({ en: `${item.count} criteria`, vi: `${item.count} tiêu chí` }) : null].filter(Boolean).join(" · ");
+  }
+  if (kind === "receipt_pending") {
+    return [item.detail, copy({ en: `recorded on ${date}`, vi: `ghi ngày ${date}` }), item.count > 1 ? copy({ en: `${item.count} receipts`, vi: `${item.count} khoản` }) : null].filter(Boolean).join(" · ");
+  }
   if (kind === "documents_expiring") {
     const more = item.count - 1;
     return [
@@ -33,6 +35,9 @@ function itemNote(kind: NotificationKind, item: NotificationItem, copy: Copy, fo
       .filter(Boolean)
       .join(" · ");
   }
+  if (kind === "departure_correction") return copy({ en: `Asked by ${item.detail} on ${date}`, vi: `${item.detail} gửi yêu cầu ngày ${date}` });
+  if (kind === "care_due") return [copy({ en: `Next contact ${date}`, vi: `Hẹn liên hệ ngày ${date}` }), item.detail].filter(Boolean).join(" · ");
+  if (kind === "issue_due") return `${copy(reviewTopic(item.detail ?? ""))} · ${copy({ en: `due ${date}`, vi: `hạn xử lý ${date}` })}`;
   return copy({ en: `Departure date ${date}`, vi: `Ngày xuất cảnh ${date}` });
 }
 
@@ -42,7 +47,7 @@ export function NotificationBell() {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const query = useNotificationsQuery();
-  const groups = query.data?.groups ?? [];
+  const groups = knownGroups(query.data?.groups ?? []);
   const { unread } = useLiveInbox();
   const total = groups.reduce((sum, group) => sum + group.total, 0);
   const close = () => panel.current?.hidePopover();
@@ -97,12 +102,12 @@ function Group(props: { group: NotificationGroup; copy: Copy; onOpen: () => void
   return (
     <section data-kind={group.kind}>
       <h3>
-        {copy(titles[group.kind])} <span>{group.total}</span>
+        {copy(NOTIFICATION_TITLES[group.kind])} <span>{group.total}</span>
       </h3>
       <ul>
         {rows.map((item) => (
           <li key={item.leadId}>
-            <Link className="admin-bell-item" to={`/leads/${item.leadId}`} onClick={props.onOpen}>
+            <Link className="admin-bell-item" to={group.kind === "care_due" ? `/care/${item.leadId}` : `/leads/${item.leadId}`} onClick={props.onOpen}>
               <strong>{item.leadName || copy({ en: "No name yet", vi: "Chưa có tên" })}</strong>
               <span>{itemNote(group.kind, item, copy, formatDocumentType)}</span>
             </Link>

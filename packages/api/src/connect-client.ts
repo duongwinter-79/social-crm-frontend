@@ -46,6 +46,26 @@ export interface ChannelSummary {
   total: number;
   /** Conversations with something the signed-in person has not read. */
   unread: number;
+  /** Conversations nobody is linked to yet. */
+  unlinked: number;
+}
+
+/** A new person for a conversation. */
+export interface NewLeadForThread {
+  /** The same for every try, so sending it twice creates one person. */
+  requestId: string;
+  fullName: string;
+  phone?: string;
+  leadSource: string;
+  /** Needed when somebody else already has the phone. */
+  duplicatePhoneReason?: string;
+}
+
+/** Somebody said who a conversation belongs to. */
+export interface ConnectLinkedEvent {
+  channel: ConnectChannel;
+  threadId: string;
+  leadId: string;
 }
 
 /** One thing the AI read in the chats, next to what the CRM holds. */
@@ -105,6 +125,7 @@ export interface ConnectStreamHandlers {
   onOutbox: (event: ConnectOutboxEvent) => void;
   onAvatar: (event: ConnectAvatarEvent) => void;
   onRead: (event: ConnectReadEvent) => void;
+  onLinked: (event: ConnectLinkedEvent) => void;
   /** Anything arrived, including the server's keep-alive pings. */
   onActivity: () => void;
 }
@@ -115,7 +136,7 @@ export interface ConnectStreamHandlers {
  */
 export class ConnectApiClient extends AuthenticatedHttp {
   /** Every channel, unless one is given. */
-  async listThreads(params: { channel?: ConnectChannel; offset: number; limit: number; search?: string; unread?: true }) {
+  async listThreads(params: { channel?: ConnectChannel; offset: number; limit: number; search?: string; unread?: true; linked?: false }) {
     const response = await this.http.get<ApiEnvelope<ThreadListResponse> | ThreadListResponse>("/connect/threads", {
       params
     });
@@ -124,6 +145,18 @@ export class ConnectApiClient extends AuthenticatedHttp {
 
   async getThread(threadId: string) {
     const response = await this.http.get<ApiEnvelope<ThreadSummary> | ThreadSummary>(`/connect/threads/${encodeURIComponent(threadId)}`);
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Links a conversation to somebody in the CRM. Refused when it already belongs to somebody else. */
+  async linkThread(threadId: string, leadId: string): Promise<{ leadId: string }> {
+    const response = await this.http.post<ApiEnvelope<{ leadId: string }> | { leadId: string }>(`/connect/threads/${encodeURIComponent(threadId)}/link`, { leadId });
+    return unwrapEnvelope(response.data);
+  }
+
+  /** Creates the person and links the conversation in one step. */
+  async createLeadForThread(threadId: string, input: NewLeadForThread): Promise<{ leadId: string }> {
+    const response = await this.http.post<ApiEnvelope<{ leadId: string }> | { leadId: string }>(`/connect/threads/${encodeURIComponent(threadId)}/lead`, input);
     return unwrapEnvelope(response.data);
   }
 
@@ -261,6 +294,7 @@ export class ConnectApiClient extends AuthenticatedHttp {
           else if (type === "outbox" && data) on.onOutbox(JSON.parse(data) as ConnectOutboxEvent);
           else if (type === "avatar" && data) on.onAvatar(JSON.parse(data) as ConnectAvatarEvent);
           else if (type === "read" && data) on.onRead(JSON.parse(data) as ConnectReadEvent);
+          else if (type === "linked" && data) on.onLinked(JSON.parse(data) as ConnectLinkedEvent);
         }
       }
     } finally {

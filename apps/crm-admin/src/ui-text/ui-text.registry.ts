@@ -47,7 +47,7 @@ export const uiTextRegistry = [
     namespace: "shell",
     screen: "app-shell",
     slot: "nav",
-    defaultText: { en: "Leads", vi: "Ứng viên tiềm năng" },
+    defaultText: { en: "Candidates", vi: "Hồ sơ ứng viên" },
     maxLength: 40,
     description: "Main navigation label for leads."
   },
@@ -119,7 +119,7 @@ export const uiTextRegistry = [
     namespace: "shell",
     screen: "app-shell",
     slot: "nav",
-    defaultText: { en: "Import", vi: "Nhập dữ liệu" },
+    defaultText: { en: "Import the basic file", vi: "Nhập file cơ bản" },
     maxLength: 40,
     description: "Main navigation label for import."
   },
@@ -128,7 +128,7 @@ export const uiTextRegistry = [
     namespace: "shell",
     screen: "app-shell",
     slot: "helper",
-    defaultText: { en: "Bulk import from XLSX", vi: "Nhập hàng loạt từ XLSX" },
+    defaultText: { en: "Only for the file “DATA CƠ BẢN”", vi: "Chỉ dùng cho file “DATA CƠ BẢN”" },
     maxLength: 80,
     description: "Main navigation hint for import."
   },
@@ -509,18 +509,18 @@ export const uiTextRegistry = [
     namespace: "dashboard",
     screen: "dashboard",
     slot: "header",
-    defaultText: { en: "Today’s work queue", vi: "Hàng đợi công việc hôm nay" },
+    defaultText: { en: "Overview", vi: "Tổng quan hoạt động" },
     maxLength: 70,
     description: "Dashboard page main title."
   },
   {
-    key: "dashboard.role-queues.title",
+    key: "dashboard.start.title",
     namespace: "dashboard",
     screen: "dashboard",
     slot: "header",
-    defaultText: { en: "Role queues", vi: "Hàng đợi theo vai trò" },
+    defaultText: { en: "Start here", vi: "Bắt đầu từ đây" },
     maxLength: 60,
-    description: "Dashboard panel title for the per-role work queues."
+    description: "Dashboard panel title for the starting points of a role."
   },
   {
     key: "dashboard.application-health.title",
@@ -554,7 +554,7 @@ export const uiTextRegistry = [
     namespace: "leads",
     screen: "leads",
     slot: "header",
-    defaultText: { en: "Lead inbox", vi: "Hộp thư ứng viên" },
+    defaultText: { en: "Candidates", vi: "Hồ sơ ứng viên" },
     maxLength: 60,
     description: "Leads page main title."
   },
@@ -631,138 +631,6 @@ export const uiTextRegistry = [
     description: "Orders list empty-state description."
   },
   {
-    key: "tf.detail.loading",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "header",
-    defaultText: { en: "Loading milestone record", vi: "Đang tải bản ghi tiến độ" },
-    maxLength: 60,
-    description: "Training-finance detail loading-state title."
-  },
-  {
-    key: "tf.detail.not-found.title",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "empty_state",
-    defaultText: { en: "Milestone record not found", vi: "Không tìm thấy bản ghi tiến độ" },
-    maxLength: 60,
-    description: "Training-finance not-found title."
-  },
-  {
-    key: "tf.detail.not-found.desc",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "empty_state",
-    defaultText: {
-      en: "The record may have been deleted or the backend did not return it.",
-      vi: "Bản ghi có thể đã bị xóa hoặc backend không trả về dữ liệu."
-    },
-    maxLength: 160,
-    description: "Training-finance not-found description."
-  },
-  {
-    key: "tf.detail.eyebrow",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "subtitle",
-    defaultText: { en: "Training & Finance", vi: "Đào tạo & tài chính" },
-    maxLength: 50,
-    description: "Training-finance detail eyebrow."
-  },
-  {
-    key: "tf.detail.new-title",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "header",
-    defaultText: { en: "New milestone record", vi: "Tạo bản ghi tiến độ" },
-    maxLength: 60,
-    description: "Training-finance title when creating a record."
-  },
-  {
-    key: "tf.detail.title",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "header",
-    defaultText: { en: "Milestone record detail", vi: "Chi tiết bản ghi tiến độ" },
-    maxLength: 60,
-    description: "Training-finance detail title."
-  },
-  {
-    key: "tf.detail.desc",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "subtitle",
-    defaultText: {
-      en: "Create or update the downstream record that tracks deposit, training, visa, and departure milestones for an application.",
-      vi: "Tạo hoặc cập nhật bản ghi hậu kỳ theo dõi đặt cọc, đào tạo, visa và xuất cảnh cho một ứng tuyển."
-    },
-    maxLength: 220,
-    description: "Training-finance detail description."
-  },
-  {
-    key: "tf.detail.back",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "button",
-    defaultText: { en: "Back to ledger", vi: "Về sổ tiến độ" },
-    maxLength: 40,
-    description: "Training-finance back link."
-  },
-  {
-    key: "tf.detail.best-practice",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "helper",
-    defaultText: {
-      en: "Best practice: select the linked application first. The order is then inherited from that application to keep downstream records consistent.",
-      vi: "Nên chọn ứng tuyển liên kết trước. Đơn hàng sẽ được lấy theo ứng tuyển đó để giữ dữ liệu hậu kỳ nhất quán."
-    },
-    maxLength: 240,
-    description: "Training-finance best-practice info strip."
-  },
-  {
-    key: "tf.fields.title",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "header",
-    defaultText: { en: "Milestone fields", vi: "Thông tin tiến độ" },
-    maxLength: 60,
-    description: "Training-finance milestone-fields panel title."
-  },
-  {
-    key: "tf.fields.subtitle",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "subtitle",
-    defaultText: {
-      en: "Finance staff can update live operational milestones. Departure date still requires the linked application to be Ready to depart.",
-      vi: "Nhân sự tài chính cập nhật các mốc vận hành. Ngày xuất cảnh vẫn yêu cầu ứng tuyển liên kết ở trạng thái Sẵn sàng xuất cảnh."
-    },
-    maxLength: 240,
-    description: "Training-finance milestone-fields panel subtitle."
-  },
-  {
-    key: "tf.linked.title",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "header",
-    defaultText: { en: "Linked workflow", vi: "Luồng liên kết" },
-    maxLength: 60,
-    description: "Training-finance linked-workflow panel title."
-  },
-  {
-    key: "tf.linked.subtitle",
-    namespace: "training-finance",
-    screen: "training-finance",
-    slot: "subtitle",
-    defaultText: {
-      en: "Shows how this milestone record connects to the parent application.",
-      vi: "Hiển thị cách bản ghi tiến độ liên kết với ứng tuyển cha."
-    },
-    maxLength: 160,
-    description: "Training-finance linked-workflow panel subtitle."
-  },
-  {
     key: "orders.detail.loading",
     namespace: "orders",
     screen: "order-detail",
@@ -793,15 +661,6 @@ export const uiTextRegistry = [
     description: "Order detail not-found description."
   },
   {
-    key: "orders.detail.eyebrow",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "subtitle",
-    defaultText: { en: "Order detail", vi: "Chi tiết đơn hàng" },
-    maxLength: 50,
-    description: "Order detail page eyebrow."
-  },
-  {
     key: "orders.detail.new-title",
     namespace: "orders",
     screen: "order-detail",
@@ -811,18 +670,6 @@ export const uiTextRegistry = [
     description: "Order detail title when creating a new order."
   },
   {
-    key: "orders.detail.desc",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "subtitle",
-    defaultText: {
-      en: "View and maintain the requirement profile used by matching and application creation.",
-      vi: "Xem và chỉnh hồ sơ yêu cầu dùng cho ghép đơn và tạo ứng tuyển."
-    },
-    maxLength: 180,
-    description: "Order detail page description."
-  },
-  {
     key: "orders.detail.back",
     namespace: "orders",
     screen: "order-detail",
@@ -830,57 +677,6 @@ export const uiTextRegistry = [
     defaultText: { en: "Back to orders", vi: "Về danh sách đơn" },
     maxLength: 40,
     description: "Order detail back link."
-  },
-  {
-    key: "orders.requirement.title",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "header",
-    defaultText: { en: "Requirement profile", vi: "Hồ sơ yêu cầu" },
-    maxLength: 60,
-    description: "Order requirement-profile panel title."
-  },
-  {
-    key: "orders.requirement.subtitle",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "subtitle",
-    defaultText: {
-      en: "Keep this page focused on real order data. Empty fields are saved as unset.",
-      vi: "Màn hình này chỉ chỉnh dữ liệu thật của đơn hàng. Trường trống sẽ được lưu là chưa đặt."
-    },
-    maxLength: 180,
-    description: "Order requirement-profile panel subtitle."
-  },
-  {
-    key: "orders.summary.title",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "header",
-    defaultText: { en: "Order summary", vi: "Tóm tắt đơn hàng" },
-    maxLength: 60,
-    description: "Order summary panel title."
-  },
-  {
-    key: "orders.summary.subtitle",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "subtitle",
-    defaultText: {
-      en: "Fast read-only view of the fields that matter during matching.",
-      vi: "Tóm tắt nhanh các trường quan trọng khi ghép đơn."
-    },
-    maxLength: 160,
-    description: "Order summary panel subtitle."
-  },
-  {
-    key: "orders.stored-record.title",
-    namespace: "orders",
-    screen: "order-detail",
-    slot: "header",
-    defaultText: { en: "Stored record", vi: "Bản ghi đã lưu" },
-    maxLength: 60,
-    description: "Order stored-record (metadata) panel title."
   },
   {
     key: "conversations.inbox.title",
@@ -1032,8 +828,8 @@ export const uiTextRegistry = [
     screen: "journey-workbench",
     slot: "helper",
     defaultText: {
-      en: "Set the departure date in the Training & Finance section above. It unlocks once the application is Ready to depart.",
-      vi: "Đặt ngày xuất cảnh ở mục Đào tạo & tài chính phía trên. Mục này mở khi ứng tuyển ở trạng thái Sẵn sàng xuất cảnh."
+      en: "Schedule the flight and confirm the departure in the Contract & visa section above.",
+      vi: "Bạn lên lịch bay và xác nhận xuất cảnh ở mục Hợp đồng & visa phía trên."
     },
     maxLength: 220,
     description: "Helper text under the departure phase."
@@ -1275,8 +1071,8 @@ export const uiTextRegistry = [
     screen: "lead-workbench",
     slot: "subtitle",
     defaultText: {
-      en: "Visa and departure milestones from the progress & finance record.",
-      vi: "Các mốc visa và xuất cảnh lấy từ hồ sơ tiến độ & tài chính."
+      en: "Contract, visa, flight and departure of the application.",
+      vi: "Hợp đồng, visa, lịch bay và xuất cảnh của ứng tuyển."
     },
     maxLength: 180,
     description: "Lead workbench departure section subtitle."

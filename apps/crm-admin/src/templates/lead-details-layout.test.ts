@@ -19,7 +19,7 @@ describe("lead details layout", () => {
     const tabs = resolveLeadDetailsLayout(null);
     expect(tabs.map((tab) => tab.id)).toEqual(["formStandard", "documents", "application", "history"]);
     expect(tabs[0].blocks.map((block) => block.id)).toEqual(["aiExtraction", "formChuan"]);
-    expect(tabs[3].blocks.map((block) => block.id)).toEqual(["summary", "verifiedSnapshot", "conversation", "aiQuestion"]);
+    expect(tabs[3].blocks.map((block) => block.id)).toEqual(["consultingNotes", "workHistory", "summary", "verifiedSnapshot", "conversation", "aiQuestion"]);
     expect(isDefaultLeadDetailsLayout(tabs)).toBe(true);
   });
 
@@ -36,14 +36,17 @@ describe("lead details layout", () => {
     expect(tabs.map((tab) => tab.id)).toEqual(["history", "custom-1", "formStandard", "documents", "application"]);
     expect(tabs[0].blocks).toEqual([
       { id: "summary", width: "half", hidden: false },
-      { id: "verifiedSnapshot", width: "half", hidden: false }
+      { id: "verifiedSnapshot", width: "half", hidden: false },
+      // Added after this layout was saved.
+      { id: "consultingNotes", width: "full", hidden: false },
+      { id: "workHistory", width: "full", hidden: false }
     ]);
     expect(tabs[1]).toMatchObject({ builtIn: false, label: { en: "Chat", vi: "Trò chuyện" } });
     expect(tabs[1].blocks[1]).toEqual({ id: "aiQuestion", width: "full", hidden: true });
     expect(tabs[2].blocks.map((block) => block.id)).toEqual(["formChuan", "aiExtraction"]);
     // The layout did not mention these, so they are back in their own tabs.
     expect(tabs[3].blocks.map((block) => block.id)).toEqual(["dossierStatus", "documents"]);
-    expect(tabs[4].blocks.map((block) => block.id)).toEqual(["applicationPhase", "trainingFinance"]);
+    expect(tabs[4].blocks.map((block) => block.id)).toEqual(["applicationPhase", "trainingFinance", "reviews", "orderInterest"]);
     // Round trip: what the editor saves is what the backend normalises to.
     expect(toStoredLeadDetailsLayout(resolveLeadDetailsLayout(toStoredLeadDetailsLayout(tabs)))).toEqual(toStoredLeadDetailsLayout(tabs));
   });
@@ -77,7 +80,7 @@ describe("lead details layout", () => {
       version: 1,
       tabs: [
         { id: "custom-1", label: { en: "Empty" }, blocks: [] },
-        { id: "history", blocks: ["summary", "verifiedSnapshot", "conversation", "aiQuestion"].map((id) => ({ id, hidden: true as const })) }
+        { id: "history", blocks: ["consultingNotes", "workHistory", "summary", "verifiedSnapshot", "conversation", "aiQuestion"].map((id) => ({ id, hidden: true as const })) }
       ]
     });
     const visible = visibleLeadDetailsTabs(tabs);
@@ -100,7 +103,7 @@ describe("lead details layout editing", () => {
     const { moveLayoutBlock, findBlockTab } = await import("./lead-details-layout");
     let tabs = defaultLeadDetailsLayout();
     tabs = moveLayoutBlock(tabs, "aiQuestion", "history", 0);
-    expect(tabs[3].blocks.map((b) => b.id)).toEqual(["aiQuestion", "summary", "verifiedSnapshot", "conversation"]);
+    expect(tabs[3].blocks.map((b) => b.id)).toEqual(["aiQuestion", "consultingNotes", "workHistory", "summary", "verifiedSnapshot", "conversation"]);
     tabs = moveLayoutBlock(tabs, "conversation", "formStandard", 1);
     expect(tabs[0].blocks.map((b) => b.id)).toEqual(["aiExtraction", "conversation", "formChuan"]);
     expect(findBlockTab(tabs, "conversation")?.id).toBe("formStandard");
@@ -112,7 +115,7 @@ describe("lead details layout editing", () => {
     const { updateLayoutBlock, moveLayoutTab, addCustomTab, removeCustomTab, renameCustomTab, moveLayoutBlock } = await import("./lead-details-layout");
     let tabs = defaultLeadDetailsLayout();
     tabs = updateLayoutBlock(tabs, "summary", { width: "half", hidden: true });
-    expect(tabs[3].blocks[0]).toEqual({ id: "summary", width: "half", hidden: true });
+    expect(tabs[3].blocks.find((b) => b.id === "summary")).toEqual({ id: "summary", width: "half", hidden: true });
     tabs = updateLayoutBlock(tabs, "formChuan", { hidden: true });
     expect(tabs[0].blocks[1].hidden).toBe(false);
     tabs = moveLayoutTab(tabs, 3, 0);
