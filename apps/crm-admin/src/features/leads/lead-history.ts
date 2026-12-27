@@ -10,6 +10,7 @@ type Copy = { en: string; vi: string };
 const ACTIONS: Record<string, Copy> = {
   "lead.create": { en: "Record created", vi: "Tạo hồ sơ" },
   "lead.excel_import": { en: "Created from an Excel file", vi: "Tạo hồ sơ từ file Excel" },
+  "lead.chat_link": { en: "Conversation linked", vi: "Gắn hội thoại với hồ sơ" },
   "lead.update": { en: "Contact details edited", vi: "Sửa thông tin liên hệ" },
   "lead.dossier.update": { en: "Form edited", vi: "Sửa thông tin trong Form" },
   "lead.qualification_update": { en: "Form details confirmed", vi: "Xác nhận thông tin trong Form" },

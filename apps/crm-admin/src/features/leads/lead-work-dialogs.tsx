@@ -78,7 +78,7 @@ export function LeadPausedNotice({ lead, onResume }: { lead: Lead; onResume: () 
   );
 }
 
-const SOURCES = [
+export const LEAD_SOURCES = [
   { value: "facebook", en: "Facebook", vi: "Facebook" },
   { value: "zalo", en: "Zalo", vi: "Zalo" },
   { value: "tiktok", en: "TikTok", vi: "TikTok" },
@@ -128,7 +128,7 @@ export function QuickAddLeadDialog({ onClose }: { onClose: () => void }) {
         />
         <Select label={copy({ en: "Heard of us through", vi: "Nguồn ứng viên" })} value={form.leadSource} onChange={(e) => set({ leadSource: e.target.value })}>
           <option value="">{copy({ en: "Choose a source", vi: "Chọn nguồn" })}</option>
-          {SOURCES.map((source) => <option key={source.value} value={source.value}>{copy(source)}</option>)}
+          {LEAD_SOURCES.map((source) => <option key={source.value} value={source.value}>{copy(source)}</option>)}
         </Select>
         {found ? (
           <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">

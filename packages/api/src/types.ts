@@ -297,11 +297,14 @@ export interface HealthStatus {
 
 export interface Thread {
   id: string;
-  lead_id: string;
+  /** Null until staff say who it is ("Chưa liên kết hồ sơ"). */
+  lead_id: string | null;
   channel: string;
   status: string;
   analyzeStatus: string;
   externalId?: string | null;
+  /** The person's name on the platform. */
+  displayName?: string | null;
   lastMessageAt?: string | null;
   lastAiExtractedAt?: string | null;
   metadata?: Record<string, unknown> | null;
@@ -630,8 +633,8 @@ export interface ThreadSummary extends Thread {
   unreadCount?: number;
   /** Version of the contact's photo. Null when there is none. Only from `/connect`. */
   avatar?: string | null;
-  /** This lead's conversations on every channel, this one included. Only from `/connect`. */
-  leadThreads?: Array<{ id: string; channel: string }>;
+  /** This lead's conversations, this one included. There can be several on one channel. Only from `/connect`. */
+  leadThreads?: Array<{ id: string; channel: string; displayName?: string | null }>;
 }
 
 export interface ThreadListResponse {

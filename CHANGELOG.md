@@ -2,6 +2,15 @@
 
 ## 2026-12-27
 
+### Conversations wait until staff link them
+
+- Someone new who writes on Zalo or Facebook no longer gets a record at once. The conversation shows "Chưa liên kết hồ sơ", and a button in the list shows only those, with their number.
+- Recruiters and admins press "Gắn hồ sơ" to choose an existing record or create a new one. Other roles see the conversation but cannot link it. A link cannot be moved to another record.
+- When the phone already belongs to somebody, the dialog names that person. Staff link to that record, or write why two people share the phone.
+- A person can have several conversations, also on one channel. The inbox and the person's page let staff choose between them.
+- The history shows when a conversation was linked.
+- Needs the backend from the same date. Deploy that first.
+
 ### Document staff and finance staff share contract, visa and departure
 
 - Both can fill in "Hợp đồng và visa" and "Lịch bay", and confirm a departure. "Chi phí" stays with finance staff and admins.

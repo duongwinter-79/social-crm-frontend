@@ -58,6 +58,7 @@ import { createReturnState, resolveReturnState, type ResolvedReturnState } from 
 import {
   findPhoneMergeCandidate,
 } from "./field-with-provenance";
+import { threadLabel } from "../conversations/format";
 import { LeadConversationInline } from "./lead-conversation-inline";
 import { LeadAiSnapshotCard } from "./lead-ai-snapshot-card";
 import { FormExtractionProgress } from "./form-extraction-progress";
@@ -241,7 +242,11 @@ export function LeadWorkbenchPage() {
   const formStatusLabel = form && formHasFile
     ? formatDocumentStatus(form.documentStatus)
     : copy({ en: "Form missing", vi: "Chưa có form" });
-  const selectedThreadId = useMemo(() => lead?.threads?.[0]?.id ?? "", [lead]);
+  // The latest conversation first. A person can have several, also on one channel.
+  const threads = useMemo(() => [...(lead?.threads ?? [])].sort((a, b) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "")), [lead]);
+  const [chosenThreadId, setChosenThreadId] = useState("");
+  const thread = threads.find((item) => item.id === chosenThreadId) ?? threads[0];
+  const selectedThreadId = thread?.id ?? "";
   // How many AI values are still waiting on an operator — the strip's label.
   // getActiveAiSuggestions drops only superseded and dismissed rows, so a
   // verified suggestion is still "active"; counting those would leave the
@@ -499,24 +504,33 @@ export function LeadWorkbenchPage() {
         </div>
 
         {conversationVisible ? (
-          <div className="mt-4">
-            <LeadConversationInline thread={lead.threads?.[0]} />
+          <div className="mt-4 space-y-3">
+            {threads.length > 1 ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-label={copy({ en: "This person's conversations", vi: "Các hội thoại của người này" })}>
+                {threads.map((item) => (
+                  <Button key={item.id} size="sm" variant={item === thread ? "primary" : "secondary"} aria-pressed={item === thread} onClick={() => setChosenThreadId(item.id)}>
+                    {threadLabel(item, threads)}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+            <LeadConversationInline thread={thread} />
           </div>
         ) : null}
 
-        {lead.threads?.length ? (
+        {thread ? (
           <div className="mt-4 grid gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs md:grid-cols-3">
             <div>
               <span className="text-slate-400">{copy({ en: "Status", vi: "Trạng thái AI" })}: </span>
-              <Badge tone="warning">{lead.threads[0].analyzeStatus}</Badge>
+              <Badge tone="warning">{thread.analyzeStatus}</Badge>
             </div>
             <div>
               <span className="text-slate-400">{copy({ en: "Last message", vi: "Tin nhắn cuối" })}: </span>
-              <span className="text-slate-600">{lead.threads[0].lastMessageAt ?? "—"}</span>
+              <span className="text-slate-600">{thread.lastMessageAt ?? "—"}</span>
             </div>
             <div>
               <span className="text-slate-400">{copy({ en: "Last AI scan", vi: "AI quét gần nhất" })}: </span>
-              <span className="text-slate-600">{lead.threads[0].lastAiExtractedAt ?? "—"}</span>
+              <span className="text-slate-600">{thread.lastAiExtractedAt ?? "—"}</span>
             </div>
           </div>
         ) : null}
@@ -603,14 +617,14 @@ export function LeadWorkbenchPage() {
               caption={copy({ en: "Lead score", vi: "Điểm ứng viên" })}
             />
           </div>
-          {lead.threads?.[0] ? (
+          {threads[0] ? (
             <Link
-              to={`/conversations?threadId=${lead.threads[0].id}`}
+              to={`/conversations?threadId=${threads[0].id}`}
               state={toConversation}
               className="ml-auto inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-indigo-600 bg-indigo-600 px-3.5 text-sm font-semibold text-white shadow-control hover:bg-indigo-700 max-md:ml-0 max-md:min-h-[44px]"
             >
               {copy({ en: "Open conversation", vi: "Mở hội thoại" })}
-              {lead.threads.length > 1 ? ` (${lead.threads.length})` : ""}
+              {threads.length > 1 ? ` (${threads.length})` : ""}
             </Link>
           ) : null}
         </div>

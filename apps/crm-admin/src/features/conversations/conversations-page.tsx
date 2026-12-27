@@ -33,6 +33,7 @@ export function ConversationsPage() {
   const channel = readStringOption(params, "channel", CHANNEL_FILTERS, "all") as ChannelFilter;
   const query = params.get("q") ?? "";
   const unreadOnly = params.get("unread") === "1";
+  const notLinkedOnly = params.get("linked") === "0";
   const threadId = params.get("threadId") ?? "";
   const update = (changes: Record<string, SearchParamValue>, replace = false) =>
     setParams((current) => applySearchParamUpdates(current, changes, PARAM_DEFAULTS), { replace, state: location.state });
@@ -57,23 +58,24 @@ export function ConversationsPage() {
   }, [search]);
 
   const [threadLimit, setThreadLimit] = useState(THREAD_PAGE);
-  useEffect(() => setThreadLimit(THREAD_PAGE), [query, channel, unreadOnly]);
+  useEffect(() => setThreadLimit(THREAD_PAGE), [query, channel, unreadOnly, notLinkedOnly]);
 
   const threads = useQuery({
     ...liveQuery,
-    queryKey: ["connect-threads", channel, query, threadLimit, unreadOnly],
+    queryKey: ["connect-threads", channel, query, threadLimit, unreadOnly, notLinkedOnly],
     refetchInterval: live ? POLL_LIVE_MS : POLL_LIST_MS,
     // Keep rows on screen while searching or loading more, but never show one
     // channel's conversations as another's, or read ones as unread.
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === channel && previousQuery.queryKey[4] === unreadOnly ? previous : undefined,
+      previousQuery?.queryKey[1] === channel && previousQuery.queryKey[4] === unreadOnly && previousQuery.queryKey[5] === notLinkedOnly ? previous : undefined,
     queryFn: () =>
       connectApi.listThreads({
         channel: channel === "all" ? undefined : channel,
         offset: 0,
         limit: threadLimit,
         search: query || undefined,
-        unread: unreadOnly || undefined
+        unread: unreadOnly || undefined,
+        linked: notLinkedOnly ? false : undefined
       })
   });
   const rows = threads.data?.data ?? [];
@@ -96,7 +98,8 @@ export function ConversationsPage() {
 
   const problems = useQuery(healthQuery);
   const unreadOf = (id: ConnectChannel) => summary.find((item) => item.channel === id)?.unread ?? 0;
-  const unreadTotal = summary.reduce((sum, item) => sum + (channel === "all" || item.channel === channel ? item.unread : 0), 0);
+  const shown = summary.filter((item) => channel === "all" || item.channel === channel);
+  const unreadTotal = shown.reduce((sum, item) => sum + item.unread, 0);
 
   const close = () => update({ threadId: null });
 
@@ -145,6 +148,9 @@ export function ConversationsPage() {
           unreadOnly={unreadOnly}
           onUnreadOnly={(value) => update({ unread: value ? 1 : null })}
           unreadTotal={unreadTotal}
+          notLinkedOnly={notLinkedOnly}
+          onNotLinkedOnly={(value) => update({ linked: value ? 0 : null })}
+          notLinkedTotal={shown.reduce((sum, item) => sum + (item.unlinked ?? 0), 0)}
           selectedId={threadId || null}
           onSelect={(thread) => thread.id !== threadId && update({ threadId: thread.id })}
           canLoadMore={rows.length < total}

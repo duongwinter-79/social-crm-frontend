@@ -252,6 +252,7 @@
 
 .connect-filter {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
@@ -271,7 +272,7 @@
 .connect-filter select {
   min-width: 0;
   min-height: 34px;
-  flex: 1;
+  flex: 1 1 100%;
   border: 1px solid rgb(var(--crm-slate-300));
   border-radius: 8px;
   background: #fff;
@@ -426,6 +427,15 @@
 .connect-thread-channel {
   font-size: 12.5px;
   color: rgb(var(--crm-slate-500));
+}
+
+.connect-not-linked {
+  margin-left: 6px;
+  border-radius: 6px;
+  background: rgb(var(--crm-amber-50));
+  padding: 1px 6px;
+  font-weight: 600;
+  color: rgb(var(--crm-amber-800));
 }
 
 .connect-skel-title { width: 55%; height: 12px; }
@@ -1269,6 +1279,20 @@ button.connect-crm-link {
 .connect-composer-hint .is-limit {
   font-weight: 700;
   color: rgb(var(--crm-rose-600));
+}
+
+.connect-link-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid rgb(var(--crm-amber-200));
+  background: rgb(var(--crm-amber-50));
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgb(var(--crm-amber-800));
 }
 
 .connect-readonly {
